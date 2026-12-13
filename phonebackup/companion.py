@@ -440,11 +440,15 @@ def _port_open(address, timeout=1.0):
         return False
 
 
-def _refused(address, timeout=1.5):
+def _refused(address, timeout=None):
     """The phone answers, but nothing listens on the port: an announcement left over in the mDNS
     cache after backup mode was switched off (user test 2026-11-24: after the automatic backup the
     program tried to connect again and again). A connection that is silently dropped (VPN on the
-    phone) or works is NOT refused – the VPN hint still comes from the connection attempt."""
+    phone) or works is NOT refused – the VPN hint still comes from the connection attempt.
+    Windows tries a refused connection again for about 2 s before it reports it (GitHub's Windows
+    test machine, 2026-12-13) – there the wait is longer."""
+    if timeout is None:
+        timeout = 3.5 if sys.platform.startswith("win") else 1.5
     host, _, port = address.rpartition(":")
     try:
         with socket.create_connection((host, int(port)), timeout=timeout):
