@@ -24,7 +24,7 @@ class HashCancelled(Cancelled):
     not after a 2 GB video was read to the end)."""
 
 
-def sha256_file(path, cancel=None):
+def sha256_file(path, cancel=None, on_bytes=None):
     h = hashlib.sha256()
     with open(path, "rb") as f:
         while True:
@@ -34,6 +34,8 @@ def sha256_file(path, cancel=None):
             if not b:
                 break
             h.update(b)
+            if on_bytes:
+                on_bytes(len(b))
     return h.hexdigest()
 
 
@@ -55,7 +57,7 @@ class WriteResult:
         self.bytes = 0
 
 
-def _writer(q, res, fsync):
+def _writer(q, res, fsync, on_verify=None):
     f = None
     got_end = False
     try:
@@ -74,7 +76,7 @@ def _writer(q, res, fsync):
             drop_cache(f.fileno())               # only clean (fsync'ed) pages can be dropped
         f.close()
         f = None
-        res.sha256 = sha256_file(res.path)      # read back = verification of the written copy
+        res.sha256 = sha256_file(res.path, on_bytes=on_verify)   # read back = verification of the copy
     except Exception as e:  # noqa: BLE001 - every failure must be reported, not crash the run
         res.error = f"{type(e).__name__}: {e}"
         # keep draining so the reader never blocks on a dead writer
@@ -89,15 +91,17 @@ def _writer(q, res, fsync):
                 pass
 
 
-def stream_copy(chunks, dest_paths, fsync=True, on_bytes=None, cancel=None):
+def stream_copy(chunks, dest_paths, fsync=True, on_bytes=None, cancel=None, on_verify=None, on_check=None):
     """Write the iterable `chunks` to all dest_paths in parallel.
+    on_verify(n): bytes read back for the check (all drives together); on_check(): all data arrived,
+    the drives now finish writing and read the copies back (user 2026-12-13: "1 s left" for minutes).
 
     Returns (sha256_of_stream, bytes_read, [WriteResult, ...]).
     Exceptions raised by the source iterator propagate after writers are stopped.
     """
     results = [WriteResult(p) for p in dest_paths]
     queues = [queue.Queue(maxsize=16) for _ in dest_paths]
-    threads = [threading.Thread(target=_writer, args=(q, r, fsync), daemon=True)
+    threads = [threading.Thread(target=_writer, args=(q, r, fsync, on_verify), daemon=True)
                for q, r in zip(queues, results)]
     for t in threads:
         t.start()
@@ -116,6 +120,8 @@ def stream_copy(chunks, dest_paths, fsync=True, on_bytes=None, cancel=None):
                     q.put(chunk)
             if on_bytes:
                 on_bytes(len(chunk))
+        if on_check:
+            on_check()
     finally:
         for q in queues:
             q.put(_END)

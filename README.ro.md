@@ -9,7 +9,7 @@ Pentru Windows și Linux.
 ## Funcții principale
 
 * **Un singur clic** – telefonul și computerul arată câte fotografii și videoclipuri sunt încă fără
-  backup (și cât de mari sunt); o atingere pe telefon sau un clic pe computer actualizează backup-ul.
+  backup (și cât de mari sunt); un clic pe computer actualizează backup-ul – sau Backup automat o face singur.
 * **Se copiază doar fotografiile și videoclipurile noi** – al doilea backup durează minute, nu ore.
 * **Fiecare fișier este verificat.** Telefonul calculează o amprentă (SHA-256) a fiecărui fișier,
   iar programul o compară cu ce a sosit și încă o dată cu ce a fost scris pe unitate.
@@ -56,7 +56,7 @@ Conectează unitatea. Pe ecranul de start, telefonul tău are propriul buton **A
 apasă-l. Se copiază doar fotografiile și videoclipurile noi. Cu aplicația de pe telefon (vezi *Sfaturi*)
 telefonul nici nu trebuie conectat: când este în același Wi-Fi, rândul lui spune de exemplu
 *În apropiere – 23 de fotografii și 4 videoclipuri (1,5 GB) încă fără backup*, și un clic este de ajuns.
-Sau atinge **Fă backup acum** pe telefon.
+Cu **Backup automat** pornit, nici măcar acest clic nu mai e necesar.
 
 ### Sfaturi
 
@@ -74,17 +74,20 @@ Sau atinge **Fă backup acum** pe telefon.
 * **Ecranul de start:** starea conexiunii (roșu = niciun telefon conectat, galben = ai ceva de făcut
   pe telefon, verde = conectat – spune și cum: cablu USB sau Wi-Fi și dacă transferul datelor este
   verificat), **Ajutor la conectare…** și **Conexiuni posibile**. Un telefon cunoscut din aceeași rețea
-  apare ca *în apropiere*, cu **Fă backup acum** – acasă, la birou, oriunde a mai fost conectat. **Backup nou…** pornește
+  apare ca *în apropiere* – acasă, la birou, oriunde a mai fost conectat. **Backup nou…** pornește
   un backup pentru alt telefon sau cu alte foldere ori unități. Dedesubt, **Telefoanele tale** – câte o
   intrare pentru fiecare backup, cu data ultimului backup, câte fotografii și videoclipuri sunt încă fără
   backup (când telefonul este în apropiere sau conectat) și propriul buton **Actualizează backup-ul**.
   Butonul este gri cât timp un clic nu poate porni backup-ul; un clic spune atunci ce lipsește. Comutatorul
   **Backup automat** al fiecărui telefon face ca backup-ul să pornească singur când telefonul este în apropiere;
-  blocuri mici arată ce mai lipsește și pasul următor.
+  blocuri mici arată ce mai lipsește și pasul următor. Cât timp nu sunt făcuți toți pașii necesari,
+  comutatorul este gri și oprit. Două telefoane de același model (de ex. două Pixel 10 Pro) sunt deosebite
+  după asociere, niciodată confundate.
 * **Bara laterală:** Backup-uri smartphone, Gestionează backup-urile, Backup-uri sigure, rotița (setările
   programului), Manual și Despre.
   Globul din dreapta sus schimbă limba.
-* **Jos:** progresul, viteza și timpul rămas, cu **Anulează** (se oprește după fișierul curent),
+* **Jos:** progresul, viteza și timpul rămas – se socotește și verificarea fiecărei copii de pe unități;
+  o linie portocalie arată când copiile sunt citite înapoi. Cu **Anulează** (se oprește după fișierul curent),
   **Deschide raportul** și **Deschide folderul de backup**. Fiecare sarcină scrie și un fișier jurnal.
 
 ### Conectarea telefonului
@@ -130,13 +133,11 @@ arată ce este încă fără backup.
   descarcă de pe pagina Releases. Prin cablul USB programul poate instala singur aplicația; **întreabă
   întotdeauna înainte** și spune ce telefon, ce versiune și de ce.
 * **Backup:** arată câte fotografii și videoclipuri sunt încă fără backup și cât de mari sunt, de
-  exemplu *23 de fotografii și 4 videoclipuri (1,5 GB) încă fără backup*. **Fă backup acum** pornește
-  backup-ul: telefonul se conectează, iar computerul actualizează singur backup-ul. Când lipsește ceva
-  (programul de pe computer nu rulează, unitatea de backup nu este conectată, …) butonul este gri, iar o
-  atingere spune ce ai de făcut.
+  exemplu *23 de fotografii și 4 videoclipuri (1,5 GB) încă fără backup*. Backup-ul propriu-zis pornește
+  de pe computer (**Actualizează backup-ul**) sau prin **Backup automat**.
 * **Permite backup-ul:** un singur comutator. Pornit = cea mai rapidă conexiune – depanarea USB și Depanarea
   wireless, acolo unde aplicația are voie să le comute, și accesul propriu al aplicației, doar pentru citire,
-  prin Wi-Fi. Lângă el: *Conexiune stabilită* sau *Neconectat*; dedesubt, cât timp rămâne pornit.
+  prin Wi-Fi. Lângă el: *Conexiune stabilită* sau *Neconectat*.
   **Deconectează** oprește totul. După fiecare backup computerul oprește din nou depanarea
   (*Oprește … după backup*, activat implicit). Opțiunile pentru dezvoltatori rămân pornite.
 * **Când computerul tău vrea un backup:**
@@ -148,8 +149,10 @@ arată ce este încă fără backup.
   Întrebarea *Permiți backup-ul?* apare și direct în aplicația deschisă.
 * **Economisirea bateriei:** nimic nu ascultă tot timpul. Telefonul se anunță la computer când
   intră într-un Wi-Fi, când se încarcă și la fiecare 30 de minute – în orice Wi-Fi, fără nimic care
-  să-l identifice. Doar într-un **Wi-Fi de încredere** (*Marchează Wi-Fi-ul actual ca de încredere*) un backup
-  poate porni fără întrebare; în rest, telefonul întreabă întotdeauna înainte.
+  să-l identifice. Doar într-un **Wi-Fi de încredere** (*Marchează Wi-Fi-ul actual ca de încredere* – butonul
+  apare doar cât timp Wi-Fi-ul actual nu este încă de încredere) un backup poate porni fără întrebare; în
+  rest, telefonul întreabă întotdeauna înainte. **Elimină** (roșu) scoate din listă un Wi-Fi sau un
+  computer asociat.
 * **VPN pe telefon:** un VPN care trimite totul prin tunel împiedică computerul să ajungă la aplicație
   prin Wi-Fi. Aplicația arată atunci un avertisment roșu sus, cu **Deschide setările VPN**, iar computerul
   spune și el: exclude *My Mobile Media Backup* din VPN sau folosește cablul.

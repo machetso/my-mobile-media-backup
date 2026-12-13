@@ -8,7 +8,7 @@ für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem 
 ## Die wichtigsten Funktionen
 
 * **Ein Klick** – Telefon und Computer zeigen, wie viele Fotos und Videos noch nicht gesichert sind
-  (und wie groß sie sind); ein Tippen auf dem Telefon oder ein Klick am Computer aktualisiert das Backup.
+  (und wie groß sie sind); ein Klick am Computer aktualisiert das Backup – oder Auto-Backup erledigt es von selbst.
 * **Nur neue Fotos und Videos werden kopiert** – das zweite Backup dauert Minuten, nicht Stunden.
 * **Jede Datei wird geprüft.** Das Telefon berechnet einen Fingerabdruck (SHA-256) jeder Datei, das
   Programm vergleicht ihn mit dem, was angekommen ist, und noch einmal mit dem, was auf das Laufwerk
@@ -59,7 +59,8 @@ Schließe das Laufwerk an. Auf dem Startbildschirm hat dein Telefon eine eigene 
 **Backup aktualisieren** – klicke darauf. Nur neue Fotos und Videos werden kopiert. Mit der
 Telefon-App (siehe *Tipps*) muss das Telefon nicht einmal angesteckt sein: Wenn es im selben Wi-Fi
 ist, steht in seiner Zeile zum Beispiel *In der Nähe – 23 Fotos und 4 Videos (1,5 GB) noch nicht
-gesichert*, und ein Klick genügt. Oder tippe auf dem Telefon auf **Jetzt sichern**.
+gesichert*, und ein Klick genügt. Mit eingeschaltetem **Auto-Backup** braucht es nicht einmal diesen
+Klick.
 
 ### Tipps
 
@@ -77,7 +78,7 @@ gesichert*, und ein Klick genügt. Oder tippe auf dem Telefon auf **Jetzt sicher
 * **Startbildschirm:** der Verbindungsstatus (rot = kein Telefon verbunden, gelb = am Telefon ist
   etwas zu tun, grün = verbunden – er sagt auch, wie: USB-Kabel oder Wi-Fi, und ob die Datenübertragung
   geprüft ist), **Hilfe beim Verbinden…** und **Mögliche Verbindungen**. Ein bekanntes Telefon im
-  selben Netzwerk wird als *In der Nähe* angezeigt, mit **Jetzt sichern** – zu Hause, im Büro, überall
+  selben Netzwerk wird als *In der Nähe* angezeigt – zu Hause, im Büro, überall
   dort, wo es schon einmal verbunden war. **Neues Backup…**
   startet ein Backup eines anderen Telefons oder mit anderen Ordnern oder Laufwerken. Darunter
   **Deine Telefone** – ein Eintrag pro Backup mit dem Datum des letzten Backups, wie viele Fotos und
@@ -85,10 +86,13 @@ gesichert*, und ein Klick genügt. Oder tippe auf dem Telefon auf **Jetzt sicher
   Schaltfläche **Backup aktualisieren**. Die Schaltfläche ist grau, solange ein Klick das Backup nicht
   starten kann; ein Klick sagt dann, was fehlt. Mit dem Schalter **Auto-Backup** jedes Telefons läuft
   das Backup von selbst, wenn das Telefon in der Nähe ist; kleine Kästchen zeigen, was noch fehlt, und
-  den nächsten Schritt.
+  den nächsten Schritt. Solange nicht alle nötigen Schritte erledigt sind, ist der Schalter grau und aus.
+  Zwei Telefone desselben Modells (z. B. zwei Pixel 10 Pro) werden an ihrer Kopplung unterschieden, nie
+  verwechselt.
 * **Seitenleiste:** Smartphone-Backups, Backups verwalten, Backups sichern, das Zahnrad
   (Programmeinstellungen), Anleitung und Über. Die Weltkugel oben rechts ändert die Sprache.
-* **Unten:** Fortschritt, Geschwindigkeit und Restzeit, mit **Abbrechen** (stoppt nach der aktuellen
+* **Unten:** Fortschritt, Geschwindigkeit und Restzeit – die Prüfung jeder Kopie auf den Laufwerken
+  zählt mit; eine orange Zeile zeigt, wenn die Kopien zurückgelesen werden. Mit **Abbrechen** (stoppt nach der aktuellen
   Datei), **Bericht öffnen** und **Backup-Ordner öffnen**. Jeder Auftrag schreibt außerdem eine
   Protokolldatei.
 
@@ -137,13 +141,11 @@ Computer zeigen, was noch nicht gesichert ist.
   sie von der Releases-Seite herunter. Über das USB-Kabel kann das Programm die App selbst
   installieren; es **fragt immer vorher** und sagt, auf welchem Telefon, welche Version und warum.
 * **Backup:** zeigt, wie viele Fotos und Videos noch nicht gesichert sind und wie groß sie sind, zum
-  Beispiel *23 Fotos und 4 Videos (1,5 GB) noch nicht gesichert*. **Jetzt sichern** startet das
-  Backup: Das Telefon verbindet sich, der Computer aktualisiert das Backup von selbst. Wenn etwas
-  fehlt (das Computerprogramm läuft nicht, das Backup-Laufwerk ist nicht angeschlossen, …), ist die
-  Schaltfläche grau, und ein Tippen sagt, was zu tun ist.
+  Beispiel *23 Fotos und 4 Videos (1,5 GB) noch nicht gesichert*. Das Backup
+  selbst startet am Computer (**Backup aktualisieren**) oder durch **Auto-Backup**.
 * **Backup zulassen:** ein Schalter. An = die schnellste Verbindung – USB-Debugging und Kabelloses
   Debugging, wo die App sie schalten darf, und der eigene Nur-Lese-Zugriff der App über das Wi-Fi.
-  Daneben: *Verbindung hergestellt* oder *Nicht verbunden*; darunter, wie lange er an bleibt.
+  Daneben: *Verbindung hergestellt* oder *Nicht verbunden*.
   **Trennen** schaltet alles aus. Nach jedem Backup schaltet der Computer das Debugging wieder aus
   (*… nach dem Backup auf dem Telefon ausschalten*, standardmäßig an). Die Entwickleroptionen bleiben an.
 * **Wenn dein Computer ein Backup möchte:**
@@ -155,8 +157,10 @@ Computer zeigen, was noch nicht gesichert ist.
   Die Frage *Backup zulassen?* erscheint auch direkt in der geöffneten App.
 * **Akku sparen:** Nichts lauscht ständig. Das Telefon meldet sich beim Computer, wenn es sich mit
   einem Wi-Fi verbindet, wenn es lädt und alle 30 Minuten – in jedem Wi-Fi, ohne etwas, das es
-  erkennbar macht. Nur in einem Wi-Fi unter **Vertraute Wi-Fis** (*Aktuellem Wi-Fi vertrauen*) darf ein
-  Backup ohne Nachfrage starten; anderswo fragt das Telefon immer zuerst.
+  erkennbar macht. Nur in einem Wi-Fi unter **Vertraute Wi-Fis** (*Aktuellem Wi-Fi vertrauen* – die
+  Schaltfläche erscheint nur, solange das aktuelle Wi-Fi noch nicht vertraut ist) darf ein Backup ohne
+  Nachfrage starten; anderswo fragt das Telefon immer zuerst. **Entfernen** (rot) nimmt ein Wi-Fi oder
+  einen gekoppelten Computer von der Liste.
 * **VPN auf dem Telefon:** Ein VPN, das alles durch den Tunnel schickt, hindert den Computer daran,
   die App über das Wi-Fi zu erreichen. Die App zeigt dann oben einen roten Hinweis mit
   **VPN-Einstellungen öffnen**, und auch der Computer sagt es: Nimm *My Mobile Media Backup* vom VPN

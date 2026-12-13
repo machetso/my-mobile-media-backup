@@ -81,10 +81,10 @@ class BlockBar(QWidget):
             b.setStyleSheet(f"background:{color};border-radius:4px;"
                             + ("" if r.ok or r.optional else "border:1px solid #5c5c66;"))
             b.setToolTip(r.hint)
-        need = [r for r in reqs if not r.optional]
-        n = sum(r.ok for r in need)
-        text = tr("%d of %d ready", n, len(need))
-        if n == len(need):                    # only once it can be used: what the missing options mean
+        # all blocks are counted: "4 of 4" next to six green blocks looked like an error (user 2026-11-24)
+        n = sum(r.ok for r in reqs)
+        text = tr("%d of %d ready", n, len(reqs))
+        if all(r.ok for r in reqs if not r.optional):     # it works – what the missing blocks still mean
             notes = {"wifi": tr("cable only"), "battery": tr("asks once per backup")}
             text += "".join(" · " + notes[r.id] for r in reqs if r.optional and not r.ok and r.id in notes)
         self.caption.setText(text)
@@ -133,11 +133,11 @@ class AutoBackupRow(QWidget):
         self._reqs = list(reqs)
         self._show_next(on)
         self.switch.blockSignals(True)
-        self.switch.setChecked(bool(on))
+        self.switch.setChecked(bool(on) and ready)     # greyed = off, as it acts (2026-12-13)
         self.switch.blockSignals(False)
         self.switch.setEnabled(ready)
-        n = sum(r.ok for r in reqs if not r.optional)
-        need = sum(1 for r in reqs if not r.optional)
+        n = sum(r.ok for r in reqs)
+        need = len(reqs)
         self.switch.setToolTip(
             (tr("On: the backup runs by itself when the phone is near (at most once an hour).") if on else
              tr("Off: backups only when you start them.")) if ready else

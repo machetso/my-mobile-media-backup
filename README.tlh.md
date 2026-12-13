@@ -7,8 +7,8 @@ nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
 
 ## Dotlhmey potlh
 
-* **wa' Hot** – mIlloghmey HaStamey je polbe'lu'bogh mI' (tIn je) 'agh HablI' De'wI' je; HablI'Daq
-  wa' Hot pagh De'wI'Daq wa' Hot polghach chu'qa'moH.
+* **wa' Hot** – mIlloghmey HaStamey je polbe'lu'bogh mI' (tIn je) 'agh HablI' De'wI' je; De'wI'Daq
+  wa' Hot polghach chu'qa'moH – pagh ghaH ta' polghach SoH ta'.
 * **mIlloghmey HaStamey chu' neH ghItlhqa'lu'** – cha'DIch polghach tupmey neH poQ, repmey poQbe'.
 * **Hoch ghItlh nIDlu'.** Hoch ghItlh ngoq (SHA-256) 'ar HablI', 'ej ghun De' tlhaplu'bogh rap
   nID, De' jengva'Daq ghItlhlu'bogh rap nIDqa' je.
@@ -51,7 +51,7 @@ De' jengva'Daq nuq tu'lu' 'e' qaw ghun. polghach veb Hoch chu' neH chel – vaj 
 De' jengva' yIrar. tagh 'echletDaq, HablI'lIj **polghach yIchu'qa'** Hot Daj ghaj – yIHot.
 mIlloghmey HaStamey je chu' neH ghItlhqa'lu'. HablI' ghun lo'lu'chugh (*qeSmey* yIlegh) HablI'
 rarnISbe': Wi-Fi rapDaq ghaHchugh, tetlh Daj ja' rur *Sum – 23 mIllogh 4 HaSta je (1.5 GB)
-polbe'lu' wej*, 'ej wa' Hot yap. pagh HablI'Daq **DaH yIpol** yIHot.
+polbe'lu' wej*, 'ej wa' Hot yap. **ghaH ta' polghach** chu'lu'chugh, Hot poQbe'lu' je.
 
 ### qeSmey
 
@@ -67,17 +67,20 @@ polbe'lu' wej*, 'ej wa' Hot yap. pagh HablI'Daq **DaH yIpol** yIHot.
 
 * **tagh 'echlet:** rarghach Dotlh (Doq = HablI' rarlu'be', SuD = HablI'Daq vay' ta'nIS,
   SuDqu' = rarlu' – chay' 'e' ja' je: USB tlhegh pagh Wi-Fi, 'ej De' ngeHlu'bogh nIDlu''a'),
-  **rarmeH QaH…** **rarghachmey DuHbogh** je. De' mIr rapDaq HablI' Sovlu'bogh *Sum* 'oH 'aghlu',
-  **DaH yIpol** je – juHDaq, yaHDaq, rarlu'pu'bogh Hoch Daq. **polghach chu'…** latlh HablI'
+  **rarmeH QaH…** **rarghachmey DuHbogh** je. De' mIr rapDaq HablI' Sovlu'bogh *Sum* 'oH 'aghlu'
+  – juHDaq, yaHDaq, rarlu'pu'bogh Hoch Daq. **polghach chu'…** latlh HablI'
   polghach tagh, pagh latlh
   'aplo'mey pagh De' jengva'mey lo'. bIngDaq **HablI'mey** – polghach Hoch wa' Doch, polghach Qav
   jaj, mIlloghmey HaStamey je polbe'lu'bogh mI' (HablI' Sum pagh rarlu'chugh) 'ej **polghach
   yIchu'qa'** Hot Daj je. wa' Hot polghach taghlaHbe'taHvIS Hot qIj; yIHotchugh nuq tu'lu'be' ja'. Hoch HablI' **ghaH ta' polghach** leQ chu'lu'chugh,
   HablI' Sum DI' polghach ta' ghaH; ngoghmey mach nuq tu'lu'be' wej, mIw veb je 'agh.
+  Hoch mIw poQlu'bogh rInbe'lu'taHvIS, leQ qIj 'ej Qempa'. HablI' cha' rap (rur cha' Pixel 10 Pro)
+  rarghachchaj lo'lu'mo' wIvlu', not lughbe'.
 * **retlh ngoS:** Smartphone polghachmey, polghachmey yIlo', polghachmey QaD, mIr (ghunmeH mIw),
   ghojmeH paq, De' je. nIH Dung
   yuQ Hol choH.
-* **bIng:** ghIH, Do, poH ratlhbogh je, **yImev** (ghItlh DaH rInDI' mev), **QIn yIpoSmoH**
+* **bIng:** ghIH, Do, poH ratlhbogh je – De' jengDaq Hoch ghItlhqa' nuDlu'bogh mI'moH je; ghItlhqa'
+  laDqa'lu'DI' tlhegh Doq-SuD 'agh. **yImev** (ghItlh DaH rInDI' mev), **QIn yIpoSmoH**
   **polghach 'aplo' yIpoSmoH** je. Hoch Qu' ghItlh tetlh ghItlh je.
 
 ### HablI' rarghach
@@ -120,12 +123,11 @@ polghachmey, rarghach nomqu' chu' Qempa' je ghun, 'ej polbe'lu'bogh 'agh HablI' 
 * **jom:** *rarmeH QaH…* QR ngoq cha' 'agh: wa' ghun rar, latlh Releases ghItlh vo' Suq. USB
   tlhegh Dung ghun jomlaH ghun Daj; reH **wa'DIch tlhob** 'ej nuq HablI', nuq mI', qatlh je ja'.
 * **polghach:** mIlloghmey HaStamey je polbe'lu'bogh mI' tIn je 'agh, rur *23 mIllogh 4 HaSta
-  je (1.5 GB) polbe'lu' wej*. **DaH yIpol** polghach tagh: HablI' rar, De'wI' SoH polghach
-  chu'qa'moH. vay' tu'lu'be'chugh (De'wI' ghun Qu'be', polghach De' jengva' rarlu'be', …) Hot qIj
-  'ej yIHotchugh nuq Data'nIS ja'.
+  je (1.5 GB) polbe'lu' wej*. De'wI'Daq polghach taghlu' (**polghach
+  yIchu'qa'**) pagh **ghaH ta' polghach** tagh.
 * **polghach yIchaw':** wa' leQ. chu' = rarghach nomqu' – USB debugging Wireless debugging je
   (ghun choHlaHchugh), 'ej Wi-Fi Dung ghun laDlu' neH 'elghach Daj. retlhDaq: *rarghach
-  chenmoHlu'* pagh *rarlu'be'*; bIngDaq poH 'ar chu'taH. **yIrarHa'** Hoch Qempa'. Hoch polghach
+  chenmoHlu'* pagh *rarlu'be'*; **yIrarHa'** Hoch Qempa'. Hoch polghach
   rInDI' De'wI' debugging Qempa'qa' (*polghach rIn 'e' HablI'Daq … yIQempa'*, motlh chu'). Developer
   options ratlh.
 * **De'wI'lIj polghach neHDI':**
@@ -136,8 +138,9 @@ polghachmey, rarghach nomqu' chu' Qempa' je ghun, 'ej polbe'lu'bogh 'agh HablI' 
   * **not** – tlhoblaHbe' De'wI' 'ej HablI' Sum tu'be'.
   ghun poSlu'bogh Daq je *polghach Dachaw''a'?* tlhoblu'.
 * **HoS ngaSwI' yIpol:** reH 'Ijlu'be'. Wi-Fi rarDI', HoS SuqtaHvIS, Hoch 30 tup je HablI' De'wI'
-  ja' – Wi-Fi Hoch, HablI' ngu'bogh pagh. **Wi-Fi voqlu'bogh**Daq neH (*DaH Wi-Fi yIvoq*)
-  tlhoblu'be' polghach taghlaH; latlh DaqDaq reH wa'DIch tlhob HablI'.
+  ja' – Wi-Fi Hoch, HablI' ngu'bogh pagh. **Wi-Fi voqlu'bogh**Daq neH (*DaH Wi-Fi yIvoq* – DaH
+  Wi-Fi voqbe'lu'taHvIS neH Hot 'aghlu') tlhoblu'be' polghach taghlaH; latlh DaqDaq reH wa'DIch tlhob
+  HablI'. **yIteq** (Doq) tetlh vo' Wi-Fi pagh De'wI' rarlu'bogh teq.
 * **HablI'Daq VPN:** VPN Hoch tunnel Dung ngeHbogh Wi-Fi Dung ghun ghoS 'e' bot. vaj Dung qeS Doq 'agh
   ghun, **VPN ghuHmey yIpoSmoH** je, 'ej De'wI' ja' je: VPN vo' *My Mobile Media Backup* yIteq,
   pagh tlhegh yIlo'.

@@ -49,7 +49,7 @@ from .companion import (APP_NAME as COMPANION_NAME, APP_VERSION_NAME as COMPANIO
                         link_over_cable, pair_over_cable, paired_for, phones as paired_phones, _port_open)
 from .gui_setup import ConnectionOverview, UsbDebugGuide
 from .gui_backups import AppUpdateBox, BackupsTabMixin, FolderListEditor, KnownPhonesBox, PhoneAppMixin
-from . import backuplist, completeness, connspeed, knownlist, migrate, presence
+from . import backuplist, completeness, connspeed, knownlist, migrate, phonelink, presence
 from . import theme
 
 PHONE_FOLDER_ROOTS = ["DCIM", "Pictures", "Movies", "Download",
@@ -934,6 +934,17 @@ def manual_text(code="en"):
     return ""
 
 
+def frame_menu():
+    """The left column's buttons: (nav, lower, bottom) for theme.LcarsFrame, in the current language."""
+    # "Smartphone Backups" (was "Backup"; plural like the others, 2026-11-23), "Secure backups" right
+    # below "Manage backups" (user request 2026-11-23)
+    nav = [("home", tr("Smartphone Backups")), ("manage", tr("Manage backups")),
+           ("secure", tr("Secure backups")),
+           ("settings", tr("Program settings"), gear_icon(theme.BLACK))]
+    lower = [("manual", tr("Manual"))]          # down, right above About (2026-11-20)
+    return nav, lower, ("about", tr("About"))
+
+
 class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     def __init__(self):
         super().__init__()
@@ -968,7 +979,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self._one_click_waiting = None   # name of the phone that was asked by that click
         self._new_counts = {}            # backup key → (photos, videos) not backed up yet (from the phone)
         self._list_notes = {}            # backup key → "Checked with the phone: …" (MTP, 2026-11-23)
-        self._hellos = {}                # phone name → its last check-in (hello.Hello, 2026-11-23)
+        self._hellos = {}                # pairing id → the phone's last check-in (hello.Hello, 2026-11-23/24)
         self._wanted = {}                # backup key → time "Update backup" was clicked while it was away
         self._want_seen = 0              # "Back up now" on the phone: the last tap already handled
         self._switch = None              # SourceSwitch of the running backup (cable plugged in → faster)
@@ -1039,14 +1050,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if theme.starship():            # the control-panel frame with side navigation (2026-11-18)
             # "Backup" instead of "Start", the gear instead of "Program settings", the language
             # behind the globe top right (user request 2026-11-19)
-            self.frame = theme.LcarsFrame(central, APP_NAME, __version__, [
-                # "Smartphone Backups" (was "Backup"; plural like the others, 2026-11-23), "Secure backups" right below "Manage backups"
-                # (user request 2026-11-23)
-                ("home", tr("Smartphone Backups")), ("manage", tr("Manage backups")),
-                ("secure", tr("Secure backups")),
-                ("settings", tr("Program settings"), gear_icon(theme.BLACK))],
-                lower=[("manual", tr("Manual"))],          # down, right above About (2026-11-20)
-                bottom=("about", tr("About")))
+            nav, lower, bottom = frame_menu()
+            self.frame = theme.LcarsFrame(central, APP_NAME, __version__, nav, lower=lower, bottom=bottom)
             self.frame.globe.setMenu(self.lang_menu)
             self.frame.globe.setToolTip(tr("Language"))
             self.frame.globe.setAccessibleName(tr("Language"))
@@ -2036,7 +2041,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     + f"<b>{ui.human_size(d['speed'])}/s</b>  ·  ") if tb else "")   # files only: no 0 B
                 + tr("about %s left", ui.human_duration(d["eta"])))
         active = d.get("active") or ([d["current"]] if d.get("current") else [])
-        if d.get("lines"):                   # several drives at the same time: one line each (2026-11-23)
+        if d.get("status"):                  # the check after a file, waiting for the phone (2026-12-13)
+            line += f"<br><span style='color:{ORANGE}'>{html.escape(d['status'])}</span>"
+        elif d.get("lines"):                 # several drives at the same time: one line each (2026-11-23)
             line += "".join(f"<br><span style='color:{GRAY}'>{html.escape(x)}</span>" for x in d["lines"])
         elif active:
             short = [a if len(a) <= 40 else a[:24] + "…" + a[-14:] for a in active[:4]]
@@ -2599,11 +2606,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 if link is not None:
                     link.close()                      # the old app was stopped by the update
                     link = None
-                if state == "outdated":
-                    ui.warn(tr("The update restarted the phone app, so its safety countdown for USB "
-                               "debugging starts anew: on the phone switch on “Allow backup” once "
-                               "more (USB debugging stays on), then start the backup."))
+            # the update stopped the phone app – opening it over the cable switches backup mode on again
+            # by itself (phone log 2026-11-24: one second later); no "switch it on once more" for the user
             src.control("companion_open")
+            if state == "outdated":
+                ui.info(tr("The phone app was restarted after the update – backup mode is on again."))
             step(tr("starting the phone app"))
             for _ in range(10):                       # the app starts its server
                 time.sleep(1)
@@ -2644,8 +2651,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             if not src.wireless:                  # verified over the cable: serial number known
                 self._check_same_phone(getattr(link, "entry", None), src.serial)
             if getattr(link, "auto_backup", None) is not None:      # "Automatic backup" in the phone app
-                presence.note_auto(self.cfg, src.device_name or "", link.auto_backup)
-                presence.note_modes(self.cfg, src.device_name or "", allow=link.auto_backup,
+                sk = phonelink.state_key(src.device_name or "", (getattr(link, "entry", None) or {}).get("phone_id"))
+                presence.note_auto(self.cfg, sk, link.auto_backup)
+                presence.note_modes(self.cfg, sk, allow=link.auto_backup,
                                     homes=getattr(link, "home_wifi", None),
                                     unrestricted=getattr(link, "unrestricted", None))
             self._set_phone_status(self._conn_subtitle(src), GREEN)
@@ -3301,8 +3309,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.source = src
         if isinstance(src, CompanionSource) and getattr(src, "home_wifi", None) is not None:
             # phone app over Wi-Fi: the Auto backup requirements at once (2026-11-23)
-            presence.note_modes(self.cfg, src.device_name or "", allow=src.auto_backup,
-                                homes=src.home_wifi, unrestricted=src.unrestricted)
+            presence.note_modes(self.cfg, phonelink.state_key(src.device_name or "", (src.entry or {}).get("phone_id")),
+                                allow=src.auto_backup, homes=src.home_wifi, unrestricted=src.unrestricted)
         typed = self.phone_edit.text().strip()
         if src.device_name and (not typed or typed == self._auto_phone_name):
             self.phone_edit.setText(src.device_name)
@@ -3703,7 +3711,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 if guards[0]:
                     off = bool(self.cfg.get("debugging_off_after", True))
                     last = self._switched_to or src
-                    if off and isinstance(last, AdbSource) and getattr(last, "link", None):
+                    if self._keep_on_cable(last, auto):
+                        # automatic backup over the cable: USB debugging stays on while the cable is in –
+                        # the phone app switches it off 5 minutes after unplugging (user 2026-11-24)
+                        guards[0].end(switch_off=False)
+                    elif off and isinstance(last, AdbSource) and getattr(last, "link", None):
                         # over the cable / Wireless debugging: NOT /guard/end first – it switched the
                         # debugging off, and the following "/done" (_backup_done) could no longer reach
                         # the phone: backup mode stayed on, "Allow backup" showed on, but no connection
@@ -3869,6 +3881,13 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self._start_question = (text, not fastest)
         return pid, results
 
+    @staticmethod
+    def _keep_on_cable(src, auto):
+        """After an AUTOMATIC backup over the USB cable with the phone app: leave USB debugging on –
+        the phone app's guard switches it off 5 minutes after the cable is unplugged. Without the
+        phone app there is no guard on the phone, so then it is switched off as after any backup."""
+        return bool(auto) and isinstance(src, AdbSource) and not src.wireless and getattr(src, "link", None) is not None
+
     def _backup_done(self, res):
         status, paths, results, verdict = res
         phone, owner, folders, dests = self._running_backup
@@ -3897,6 +3916,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             src, self.source = self.source, None
             threading.Thread(target=src.finish, daemon=True).start()
             self._set_phone_status(tr("Backup done – backup mode on the phone was switched off."), GRAY)
+        elif self._keep_on_cable(self.source, auto):
+            # the cable stays usable (user 2026-11-24: plugged in for an update, the automatic backup
+            # ran and switched USB debugging off) – the phone app's guard switches it off after unplugging
+            self._auto_cable_seen = self.source          # not again over this connection
         elif isinstance(self.source, AdbSource) and self.cfg.get("debugging_off_after", True):
             src, self.source = self.source, None
             self._adb_retry_at = time.monotonic() + 30
@@ -5005,7 +5028,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             addr = (getattr(src, "address", None) if isinstance(src, CompanionSource)
                     else getattr(src, "serial", None) if getattr(src, "wireless", False) else None)
             if addr and getattr(self, "_presence_remembered", None) != addr:
-                if presence.remember_wifi(self.cfg, src.device_name or "", addr):
+                if presence.remember_wifi(self.cfg, src.device_name or "", addr, self._src_ids(src)[0]):
                     self._presence_remembered = addr
         elif not self.busy and not getattr(self, "_presence_running", False) and \
                 time.monotonic() >= getattr(self, "_presence_next", 0):
@@ -5040,66 +5063,95 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         return want
 
     def _hello_want(self, h):
-        hit = self._backup_of(h.name)
+        pid = h.entry.get("phone_id")
+        hit = self._backup_of(h.name, pid)
         if hit is None:
             return False, tr("no backup of this phone on this computer")
         if self.busy:
             return False, tr("the program is busy with another job")
         key, e = hit
         if self.source is not None:
-            if self._auto_same(self.source.device_name or "", e):
+            if self._is_source(e, key, self.source):
                 return False, tr("it is connected already – the automatic backup runs over this connection")
             return False, tr("another phone is connected")
         if time.time() - self._wanted.get(key, 0) < 2 * 3600:
-            self._auto_pending = {"name": h.name, "until": time.monotonic() + 300, "key": key}
+            self._auto_pending = {"name": h.name, "id": pid, "until": time.monotonic() + 300, "key": key}
             return True, tr("“Update backup” was clicked")
-        if not backuplist.profile(self.cfg, key).get("auto"):
+        # what the phone says right now counts (the window notes it a moment later)
+        fresh = {"a": getattr(h, "mode", "") == "auto", "w": getattr(h, "homes", 0),
+                 "b": getattr(h, "unrestricted", False)}
+        if not self._auto_on(key, e, fresh):
             return False, tr("Auto backup is off")
-        if not presence.auto_due(self.cfg, h.name):
-            return False, tr("the last automatic backup was less than an hour ago")
-        if not self._auto_target(h.name):
+        # a phone app that counts what is new first (check-in version 3, 2026-11-24): a short pause only
+        counts = getattr(h, "version", 1) >= 3
+        pause = self._auto_pause(e, counts)
+        if not presence.auto_due(self.cfg, phonelink.state_key(h.name, pid), every=pause):
+            return False, tr("the last automatic backup started less than %d minutes ago", pause // 60)
+        if not self._auto_target(h.name, pid, m=fresh):
             return False, tr("no backup drive of this backup is connected")
-        self._auto_pending = {"name": h.name, "until": time.monotonic() + 300}
+        if counts:                      # the phone opens backup mode only if something is new since then
+            _k, since, folders, _ready = self._phone_news(h.name, pid)
+            h.news = (since or 0, folders)
+        self._auto_pending = {"name": h.name, "id": pid, "until": time.monotonic() + 300}
         return True, tr("Auto backup")
 
+    @staticmethod
+    def _auto_pause(e, counts_first):
+        """Seconds between two automatic backups: 10 minutes when the phone counts what is new first
+        and the last backup finished; else an hour (a backup that keeps failing is not retried
+        every few minutes)."""
+        done = str(e.get("status", "")).startswith("COMPLETED")
+        return presence.AUTO_MIN_S if counts_first and done else presence.AUTO_EVERY_S
+
     def _on_hello(self, h):
-        self._hellos[h.name] = h
-        presence.note_modes(self.cfg, h.name, allow=h.mode == "auto", homes=h.homes, unrestricted=h.unrestricted)
+        pid = h.entry.get("phone_id")
+        self._hellos[pid or h.name] = h
+        presence.note_modes(self.cfg, phonelink.state_key(h.name, pid), allow=h.mode == "auto", homes=h.homes,
+                            unrestricted=h.unrestricted)
         # any Wi-Fi (user test 2026-11-24, office): remember the phone's address in this network too –
         # "nearby" then also works between two check-ins
         if getattr(h, "address", None) and not os.environ.get("PHONEBACKUP_NO_PRESENCE"):
-            presence.remember_wifi(self.cfg, h.name, h.address)      # one quick neighbour-table look-up
+            presence.remember_wifi(self.cfg, h.name, h.address, pid)  # one quick neighbour-table look-up
         when = time.strftime("%H:%M", time.localtime(h.time))
         if getattr(h, "want", False) and not getattr(h, "trusted", True):
             ui.info(tr("%s checked in (%s) – backup wanted (%s): not a trusted Wi-Fi, so the phone asks "
                        "“Allow backup?”.", h.name, when, h.why))
         elif getattr(h, "want", False):
-            ui.info(tr("%s checked in (%s) – backup wanted (%s): the backup starts as soon as the phone "
-                       "opens backup mode.", h.name, when, h.why))
+            if getattr(h, "news", None):
+                ui.info(tr("%s checked in (%s) – Auto backup: the phone looks for new photos and videos; "
+                           "if there are any, the backup starts.", h.name, when))
+            else:
+                ui.info(tr("%s checked in (%s) – backup wanted (%s): the backup starts as soon as the phone "
+                           "opens backup mode.", h.name, when, h.why))
             pend = self._auto_pending
-            if pend and pend.get("name") == h.name:
-                if pend.get("key"):
-                    self._wanted.pop(pend["key"], None)
-                else:
-                    presence.auto_started(self.cfg, h.name)
+            if pend and pend.get("name") == h.name and pend.get("id") == pid and pend.get("key"):
+                self._wanted.pop(pend["key"], None)
+            # the pause starts when a backup really starts (_auto_check), not at a check-in – with
+            # nothing new on the phone nothing starts (2026-11-24)
         else:
             ui.info(tr("%s checked in (%s) – no backup: %s.", h.name, when, getattr(h, "why", "")))
         self._fill_phone_rows()
 
     def _hello_recent(self, e):
-        """The check-in of backup entry `e`'s phone in the last 35 minutes, else None."""
-        for name, h in self._hellos.items():
-            if time.time() - h.time < self.HELLO_FRESH_S and (
-                    lastbackup._same_phone(name, e.get("model")) or lastbackup._same_phone(name, e.get("phone"))):
+        """The check-in of backup entry `e`'s phone in the last 35 minutes, else None – the check-in
+        of THIS phone, not of another phone of the same model (2026-11-24)."""
+        key = backup_parent_name(e["phone"], e.get("owner", ""))
+        for h in self._hellos.values():
+            if time.time() - h.time < self.HELLO_FRESH_S and self._backup_of(h.name, h.entry.get("phone_id")) \
+                    and self._backup_of(h.name, h.entry.get("phone_id"))[0] == key:
                 return h
         return None
 
-    def _auto_reqs(self, key, e, drive_there):
-        """The Auto backup requirements of one backup (autoready), in their order."""
+    def _auto_reqs(self, key, e, drive_there, m=None):
+        """The Auto backup requirements of one backup (autoready), in their order. `m`: the phone's
+        modes just reported (check-in), else the last ones noted."""
         from . import autoready
         names = [n for n in (e.get("phone"), e.get("model")) if n]
-        m = presence.modes(self.cfg, *names)
-        return autoready.requirements(True, drive_there, paired_for(self.cfg, *names) is not None,
+        pairing = phonelink.pairing_for_backup(self.cfg, key, e)     # THIS phone (same model twice, 2026-11-24)
+        pid = (pairing or {}).get("phone_id")
+        if m is None:
+            m = (presence.modes(self.cfg, pid) if pid else {}) or presence.modes(self.cfg, *names)
+        return autoready.requirements(True, drive_there, pairing is not None,
                                       bool(m.get("a")), int(m.get("w") or 0) > 0, bool(m.get("b")))
 
     def _auto_switched(self, key, on):
@@ -5115,13 +5167,49 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         from .companion import same_phone_name
         return any(lastbackup._same_phone(name, n) or same_phone_name(name, n) for n in (e.get("model"), e.get("phone")) if n)
 
-    def _auto_target(self, name):
+    def _backups_of(self, name, pid=None, serial=None):
+        """[(key, entry)] of the backups of phone `name` – with its pairing id / serial number only
+        the backups of THIS phone, also when two phones of the same model are known (2026-11-24)."""
+        return phonelink.backups_for(self.cfg, lastbackup.phones(self.cfg), name, pid, serial,
+                                     key_of=lambda e: backup_parent_name(e["phone"], e.get("owner", "")))
+
+    def _auto_target(self, name, pid=None, serial=None, m=None):
         """The backup an automatic backup of phone `name` goes into (one clear match with a
         connected backup drive and Auto backup switched on – user request 2026-11-23), else None."""
-        hits = [e for e in lastbackup.phones(self.cfg) if self._auto_same(name, e)]
-        hits = [e for e in hits if any(os.path.isdir(d) for d in e.get("destinations", []))
-                and backuplist.profile(self.cfg, backup_parent_name(e["phone"], e.get("owner", ""))).get("auto")]
-        return backup_parent_name(hits[0]["phone"], hits[0].get("owner", "")) if len(hits) == 1 else None
+        hits = [(k, e) for k, e in self._backups_of(name, pid, serial)
+                if any(os.path.isdir(d) for d in e.get("destinations", []))
+                and self._auto_on(k, e, m)]
+        return hits[0][0] if len(hits) == 1 else None
+
+    def _auto_on(self, key, e, m=None):
+        """Auto backup really on: switched on AND every needed step done – a greyed switch is off
+        (user request 2026-12-13: only when Auto backup is on, otherwise never)."""
+        from . import autoready
+        return bool(backuplist.profile(self.cfg, key).get("auto")) and \
+            autoready.ready(self._auto_reqs(key, e, True, m))
+
+    def _src_ids(self, src):
+        """(pairing id, serial number) of the connected phone – tells two phones of the same model
+        apart (2026-11-24)."""
+        if src is None:
+            return None, None
+        entry = getattr(src, "entry", None) or getattr(getattr(src, "link", None), "entry", None) or {}
+        pid = entry.get("phone_id") if isinstance(entry, dict) else None
+        serial = entry.get("serial") if isinstance(src, CompanionSource) else getattr(src, "serial", None)
+        if serial and ":" in serial:            # Wi-Fi debugging: "ip:port", not the phone's serial
+            serial = None
+        if not pid and serial:
+            p = next((p for p in paired_phones(self.cfg) if p.get("serial") == serial), None)
+            pid = (p or {}).get("phone_id")
+        return pid, serial or None
+
+    def _is_source(self, e, key, src):
+        """Is `src` the phone of backup `key` (entry `e`)? Name, then pairing id / serial number."""
+        name = getattr(src, "device_name", "") or ""
+        if not self._auto_same(name, e):
+            return False
+        pid, serial = self._src_ids(src)
+        return any(k == key for k, _e in self._backups_of(name, pid, serial)) if (pid or serial) else True
 
     def _auto_check(self):
         """Phone app "Automatic backup" (user request 2026-11-17): a known phone that allows it is
@@ -5140,7 +5228,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         src = self.source
         if src is not None:
             name = src.device_name or ""
-            if pend and lastbackup._same_phone(name, pend["name"]):
+            pid, serial = self._src_ids(src)
+            same_pend = pend and lastbackup._same_phone(name, pend["name"]) and \
+                (not (pend.get("id") and pid) or pend["id"] == pid)        # same model twice (2026-11-24)
+            if same_pend:
                 self._auto_pending = None
                 if pend.get("key"):                 # one click on "Update backup" (2026-11-20)
                     self._one_click_waiting = None
@@ -5152,37 +5243,44 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                         if not self.busy:
                             self._one_click = False
                 else:
-                    self._run_auto_backup(name)
-            elif self._auto_allowed(name) and getattr(self, "_auto_cable_seen", None) is not src:
+                    presence.auto_started(self.cfg, phonelink.state_key(name, pend.get("id") or pid))
+                    self._run_auto_backup(name, pid, serial)
+            elif self._auto_allowed(name, pid, serial) and getattr(self, "_auto_cable_seen", None) is not src:
                 # the phone is connected (USB debugging, file transfer, phone app): the automatic backup
                 # runs over this connection – once per connection (user test 2026-11-23: over the
                 # cable in file transfer mode nothing happened)
                 self._auto_cable_seen = src
-                if presence.auto_due(self.cfg, name) and self._auto_target(name):
-                    presence.auto_started(self.cfg, name)
-                    self._run_auto_backup(name)
+                sk = phonelink.state_key(name, pid)
+                hit = self._backup_of(name, pid, serial)
+                # connected: the computer itself sees what is new – the short pause (2026-11-24)
+                pause = self._auto_pause(hit[1], True) if hit else presence.AUTO_EVERY_S
+                if presence.auto_due(self.cfg, sk, every=pause) and self._auto_target(name, pid, serial):
+                    presence.auto_started(self.cfg, sk)
+                    self._run_auto_backup(name, pid, serial)
             return
         self._auto_cable_seen = None
         nearby = list(getattr(self, "_nearby", []) or [])
         for f in nearby:
             if f["how"] == "app":
-                presence.note_auto(self.cfg, f["name"], bool(f.get("self")))
-                presence.note_modes(self.cfg, f["name"], allow=bool(f.get("auto")))
+                sk = phonelink.state_key(f["name"], f.get("id"))
+                presence.note_auto(self.cfg, sk, bool(f.get("self")))
+                presence.note_modes(self.cfg, sk, allow=bool(f.get("auto")))
         if pend or getattr(self, "_auto_asking", False):
             return
         for f in nearby:
             if not (f.get("self") and f.get("ask") and f.get("entry")):     # "Also start by itself"
                 continue
-            if not presence.auto_due(self.cfg, f["name"]) or not self._auto_target(f["name"]):
+            sk = phonelink.state_key(f["name"], f.get("id"))
+            if not presence.auto_due(self.cfg, sk) or not self._auto_target(f["name"], f.get("id")):
                 continue
             self._auto_asking = True
 
-            def work(f=f):
+            def work(f=f, sk=sk):
                 try:
                     state = presence.send_ask(self.cfg, f["entry"], f["ask"], auto=True)
                     if state in ("started", "running"):
-                        presence.auto_started(self.cfg, f["name"])
-                        self._auto_pending = {"name": f["name"], "until": time.monotonic() + 180}
+                        presence.auto_started(self.cfg, sk)
+                        self._auto_pending = {"name": f["name"], "id": f.get("id"), "until": time.monotonic() + 180}
                         ui.info(tr("Automatic backup: %s found – backup mode switched on, connecting …", f["name"]))
                 except Exception as e:  # noqa: BLE001 - try again at the next search
                     ui.warn(tr("Automatic backup: %s did not answer (%s).", f["name"], e))
@@ -5191,16 +5289,20 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             threading.Thread(target=work, daemon=True).start()
             break
 
-    def _auto_allowed(self, name):
+    def _auto_allowed(self, name, pid=None, serial=None):
         """The phone allows backups without asking ("Allow without asking", as last reported)."""
-        hit = self._backup_of(name) if name else None
+        hit = self._backup_of(name, pid, serial) if name else None
         if hit is None:
             return False
+        if pid:                                  # this phone's own report (same model twice, 2026-11-24)
+            m = presence.modes(self.cfg, pid)
+            if m or pid in presence.auto_phones(self.cfg):
+                return pid in presence.auto_phones(self.cfg) or bool(m.get("a"))
         names = [n for n in (hit[1].get("phone"), hit[1].get("model"), name) if n]
         return any(n in presence.auto_phones(self.cfg) for n in names) or bool(presence.modes(self.cfg, *names).get("a"))
 
-    def _run_auto_backup(self, name):
-        key = self._auto_target(name)
+    def _run_auto_backup(self, name, pid=None, serial=None):
+        key = self._auto_target(name, pid, serial)
         if key is None:
             return
         ui.info(tr("Automatic backup of %s starts – only the newest photos and videos are copied.", name))
@@ -5212,17 +5314,21 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 self._auto_mode = False
 
     # ------------------------------------------------------------------ one click (2026-11-20)
-    def _backup_of(self, name):
-        """(key, entry) of the one backup of phone `name` on the start screen, else None."""
-        hits = [e for e in lastbackup.phones(self.cfg) if self._auto_same(name, e)]
-        return (backup_parent_name(hits[0]["phone"], hits[0].get("owner", "")), hits[0]) if len(hits) == 1 else None
+    def _backup_of(self, name, pid=None, serial=None):
+        """(key, entry) of the one backup of phone `name` on the start screen, else None. With the
+        pairing id / serial number: the backup of THIS phone (two of the same model, 2026-11-24)."""
+        hits = self._backups_of(name, pid, serial)
+        return hits[0] if len(hits) == 1 else None
 
-    def _nearby_for(self, e):
-        """The nearby phone (with the phone app listening) of backup entry `e`, else None."""
+    def _nearby_for(self, e, any_way=False):
+        """The nearby phone (with the phone app listening) of backup entry `e`, else None.
+        any_way: also a phone only seen in the Wi-Fi (the row's "Nearby", 2026-11-24)."""
+        key = backup_parent_name(e["phone"], e.get("owner", ""))
         for f in list(getattr(self, "_nearby", []) or []):
-            if f.get("ask") and f.get("entry") and (lastbackup._same_phone(f["name"], e.get("model"))
-                                                    or lastbackup._same_phone(f["name"], e.get("phone"))):
-                return f
+            if any_way or (f.get("ask") and f.get("entry")):
+                hit = self._backup_of(f["name"], f.get("id"))
+                if hit and hit[0] == key:
+                    return f
         return None
 
     def _count_new(self, found):
@@ -5232,7 +5338,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             f["new"] = None
             if not (f.get("ask") and f.get("entry")):
                 continue
-            key, since, folders, ready = self._phone_news(f["name"])
+            key, since, folders, ready = self._phone_news(f["name"], f.get("id"))
             try:
                 f["new"] = presence.ask_new(self.cfg, f["entry"], f["ask"], since, folders, ready,
                                             known=knownlist.current(key) if key else ("", ""))
@@ -5241,10 +5347,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             if key and f["new"] is not None:
                 self._new_counts[key] = f["new"]
 
-    def _phone_news(self, name):
+    def _phone_news(self, name, pid=None, serial=None):
         """What this computer tells phone `name` (one-click backup, 2026-11-20): (backup key or None,
         since, folders, ready). ready: "" a backup can start, "no_backup", "no_drive", "busy"."""
-        hit = self._backup_of(name)
+        hit = self._backup_of(name, pid, serial)
         if not hit:                      # no backup yet: everything on the phone is new
             return None, 0, backuplist.default_folders(self.cfg), "no_backup"
         key, e = hit
@@ -5271,7 +5377,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if client is None:                   # no phone app: the computer counts itself (2026-11-23)
             self._count_here(src)
             return
-        key, since, folders, ready = self._phone_news(src.device_name or "")
+        key, since, folders, ready = self._phone_news(src.device_name or "", *self._src_ids(src))
         k, d = knownlist.current(key) if key else ("", "")
         try:
             ans = client.request("POST", "/status", {"s": int(since), "f": folders, "r": ready, "k": k}) or {}
@@ -5305,7 +5411,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         threading.Thread(target=run, daemon=True).start()
 
     def _count_here_job(self, src):
-        key, _since, folders, _ready = self._phone_news(src.device_name or "")
+        key, _since, folders, _ready = self._phone_news(src.device_name or "", *self._src_ids(src))
         known = knownlist.load(key) if key else None
         if not known or not folders:
             return
@@ -5344,7 +5450,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         src = self.source
         if src is None or self.busy or self._auto_mode:
             return
-        hit = self._backup_of(src.device_name or "")
+        hit = self._backup_of(src.device_name or "", *self._src_ids(src))
         if not hit:
             self._set_phone_status(tr("The phone asks for a backup, but there is no backup of it yet – click "
                                       "“New backup…”."), ORANGE)
@@ -5376,7 +5482,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     state = presence.send_ask(self.cfg, f["entry"], f["ask"])
                 wait = 300 if state == "asked" else 120
                 self._one_click_waiting = name
-                self._auto_pending = {"name": name, "until": time.monotonic() + wait, "key": key}
+                self._auto_pending = {"name": name, "id": f.get("id"), "until": time.monotonic() + wait, "key": key}
                 self._nearby_info = (tr("Tap “Allow” on %s – the backup then starts by itself.", name)
                                      if state == "asked" else
                                      tr("%s is open – the backup starts as soon as it is connected.", name))
@@ -5415,9 +5521,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             if e is None:
                 continue
             here = bool(connected) and (lastbackup._same_phone(connected, e.get("model"))
-                                        or lastbackup._same_phone(connected, e.get("phone")))
-            g = None if here or self.source is not None else self._nearby_for(e)
-            counts = self._new_counts.get(key) if (here or g is not None) else None
+                                        or lastbackup._same_phone(connected, e.get("phone"))) \
+                and (self.source is None or self._is_source(e, key, self.source))   # same model twice
+            g = None if here or self.source is not None else self._nearby_for(e, any_way=True)
+            # the number of new photos only when the phone itself could be asked – never an old number
+            counts = self._new_counts.get(key) if (here or (g is not None and g.get("ask"))) else None
             news = self._counts_text(counts)
             h = None if here or g is not None else self._hello_recent(e)
             text = (tr("Connected") if here else tr("Nearby") if g is not None else
@@ -5486,10 +5594,21 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         lines = ["<b>" + html.escape(head) + "</b>", html.escape(how)]
         if info:
             lines.append(f"<i>{html.escape(info)}</i>")
+        # Auto backup looks after this phone (its app not listening): only "… is nearby" – it shows the
+        # program sees the phone; no promise, no button (user 2026-11-24: "starts soon" was not true)
+        waiting = self._auto_waiting(f)
+        if waiting:
+            lines = lines[:1]
+        self.nearby_btn.setVisible(not waiting)
         self.nearby_label.setText("<br>".join(lines))
-        self.nearby_btn.setText(tr("Back up now") if f.get("ask") and self._backup_of(f["name"])
+        self.nearby_btn.setText(tr("Back up now") if f.get("ask") and self._backup_of(f["name"], f.get("id"))
                                 else tr("Ask the phone for a backup") if f.get("ask")
                                 else tr("Connect over Wi-Fi instead"))
+
+    def _auto_waiting(self, f):
+        """Nearby phone `f` is looked after by Auto backup: switched on, allowed, its app not listening."""
+        return (not f.get("ask") and self._auto_target(f["name"], f.get("id")) is not None
+                and self._auto_allowed(f["name"], f.get("id")))
 
     def _auto_ask_nearby(self, found):
         """A phone with the phone app is nearby and not connected (no USB debugging): ask it for the
@@ -5498,17 +5617,19 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         asked = getattr(self, "_auto_asked", None)
         if asked is None:
             asked = self._auto_asked = set()
-        names = {f["name"] for f in found}
+        names = {f.get("id") or f["name"] for f in found}
         asked &= names                       # gone away: asked again when it comes back
         if self.source is not None or self.busy or self.connecting or self._auto_mode \
                 or self._auto_pending or getattr(self, "_auto_asking", False):
             return                           # the automatic backup is already talking to the phone
         for f in found:
-            if f["name"] in asked or not (f.get("ask") and f.get("entry")) or not self._backup_of(f["name"]):
+            fk = f.get("id") or f["name"]
+            if fk in asked or not (f.get("ask") and f.get("entry")) or not self._backup_of(f["name"], f.get("id")):
                 continue
-            if f.get("self") and presence.auto_due(self.cfg, f["name"]) and self._auto_target(f["name"]):
+            if f.get("self") and presence.auto_due(self.cfg, phonelink.state_key(f["name"], f.get("id"))) \
+                    and self._auto_target(f["name"], f.get("id")):
                 continue                     # "Also start by itself" on the phone: _auto_check does it
-            asked.add(f["name"])
+            asked.add(fk)
 
             def work(entry=f["entry"], addr=f["ask"], name=f["name"]):
                 try:
@@ -5523,7 +5644,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     def _connect_nearby(self):
         found = list(getattr(self, "_nearby", []) or [])
         f = found[0] if found else None
-        hit = self._backup_of(f["name"]) if f and f.get("ask") and f.get("entry") else None
+        hit = self._backup_of(f["name"], f.get("id")) if f and f.get("ask") and f.get("entry") else None
         if hit:                                  # "Back up now": the same one click as "Update backup"
             self._update_latest(hit[0])
             return

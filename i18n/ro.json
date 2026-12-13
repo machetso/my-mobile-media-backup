@@ -2036,7 +2036,7 @@
   "<b>Backup drive connected</b> – a drive of this backup must be connected (VeraCrypt: opened). The automatic backup never chooses other drives.": "<b>Unitate de backup conectată</b> – trebuie să fie conectată o unitate a acestui backup (VeraCrypt: deschisă). Backup-ul automat nu alege niciodată alte unități.",
   "<b>Phone app paired</b> – install the phone app and pair it with this computer: “Help connect…” on the start screen, scan the QR code with the phone.": "<b>Aplicația de pe telefon asociată</b> – instalează aplicația de pe telefon și asociaz-o cu acest computer: „Ajutor la conectare…” pe ecranul de pornire, scanează codul QR cu telefonul.",
   "<b>“Allow without asking”</b> – in the phone app under “When your computer wants a backup”.": "<b>„Permite fără întrebare”</b> – în aplicația de pe telefon, la „Când computerul tău vrea un backup”.",
-  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there the phone checks in with this computer. Without it the backup runs over the USB cable only.": "<b>Wi-Fi de încredere pe telefon</b> (opțional) – în aplicația de pe telefon, la „Wi-Fi de încredere”: atinge „Marchează Wi-Fi-ul actual ca de încredere” cât timp telefonul este în Wi-Fi-ul de acasă (pot fi mai multe). Doar acolo telefonul se anunță la acest computer. Fără aceasta, backup-ul funcționează doar prin cablul USB.",
+  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there a backup starts without asking; elsewhere the phone asks first. Without it the backup runs over the USB cable only.": "<b>Wi-Fi de încredere pe telefon</b> (opțional) – în aplicația de pe telefon, la „Wi-Fi de încredere”: atinge „Marchează Wi-Fi-ul actual ca de încredere” cât timp telefonul este în Wi-Fi-ul de acasă (pot fi mai multe). Doar acolo un backup pornește fără întrebare; în rest, telefonul întreabă înainte. Fără aceasta, backup-ul funcționează doar prin cablul USB.",
   "<b>Battery: unrestricted</b> (optional) – on the phone: Settings → Apps → My Mobile Media Backup → Battery → “Unrestricted”. Then the backup starts without any tap; without it the phone asks once per backup (“Allow backup?”).": "<b>Baterie: nerestricționat</b> (opțional) – pe telefon: Setări → Aplicații → My Mobile Media Backup → Baterie → „Nerestricționat”. Atunci backup-ul pornește fără nicio atingere; altfel telefonul întreabă o dată pentru fiecare backup („Permiți backup-ul?”).",
   "First backup made": "Primul backup făcut",
   "The first backup of this phone was made by hand – it says which folders and which drives.": "Primul backup al acestui telefon a fost făcut manual – el stabilește ce foldere și ce unități.",
@@ -2050,7 +2050,7 @@
   "“Allow without asking” on the phone": "„Permite fără întrebare” pe telefon",
   "The phone app allows a backup without asking.": "Aplicația de pe telefon permite un backup fără să întrebe.",
   "Trusted Wi-Fi on the phone": "Wi-Fi de încredere pe telefon",
-  "The phone trusts your home Wi-Fi – there it checks in with this computer (when it joins the Wi-Fi, when it is charging and every 30 minutes).": "Telefonul are încredere în Wi-Fi-ul tău de acasă – acolo se anunță la acest computer (când se conectează la Wi-Fi, când se încarcă și la fiecare 30 de minute).",
+  "The phone trusts your home Wi-Fi – there a backup starts without asking.": "Telefonul are încredere în Wi-Fi-ul tău de acasă – acolo un backup pornește fără întrebare.",
   "Optional. Without it the automatic backup runs only over the USB cable. For backups without a cable: in the phone app under “Trusted Wi-Fi” tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi.": "Opțional. Fără aceasta, backup-ul automat funcționează doar prin cablul USB. Pentru backup fără cablu: în aplicația de pe telefon, la „Wi-Fi de încredere”, atinge „Marchează Wi-Fi-ul actual ca de încredere” cât timp telefonul este în Wi-Fi-ul de acasă.",
   "Battery: unrestricted": "Baterie: nerestricționat",
   "The backup starts on the phone without any tap (battery: unrestricted).": "Backup-ul pornește pe telefon fără nicio atingere (baterie: nerestricționat).",
@@ -2060,7 +2060,7 @@
   "In the phone app under “When your computer wants a backup” choose “Allow without asking”. Android then asks to let the app run unrestricted – allow it.": "În aplicația de pe telefon, la „Când computerul tău vrea un backup”, alege „Permite fără întrebare”. Android cere apoi ca aplicația să ruleze nerestricționat – permite.",
   "%s (optional)": "%s (opțional)",
   "The switch can be used when the first four steps are done – the blocks show which ones are (point at a block for details). The last two are optional:": "Comutatorul poate fi folosit când primii patru pași sunt făcuți – blocurile arată care sunt (indică un bloc pentru detalii). Ultimii doi sunt opționali:",
-  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins your home Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "Cu <b>Backup automat</b> activat, backup-ul funcționează complet singur: telefonul se anunță la acest computer când se conectează la Wi-Fi-ul de acasă, când se încarcă și la fiecare 30 de minute – între timp nu rulează nimic pe telefon (economisește bateria). Apoi fotografiile și videoclipurile noi sunt copiate – cel mult o dată pe oră, fără nicio fereastră.",
+  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins a Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "Cu <b>Backup automat</b> activat, backup-ul funcționează complet singur: telefonul se anunță la acest computer când se conectează la un Wi-Fi, când se încarcă și la fiecare 30 de minute – între timp nu rulează nimic pe telefon (economisește bateria). Apoi fotografiile și videoclipurile noi sunt copiate – cel mult o dată pe oră, fără nicio fereastră.",
   "about %d min left": "mai sunt aprox. %d min",
   "%d new photos and videos secured.": "%d fotografii și videoclipuri noi puse în siguranță.",
   "Automatic backup running": "Backup automat în curs",
@@ -2810,6 +2810,12 @@
   "No trusted Wi-Fi yet.": "Încă niciun Wi-Fi de încredere.",
   "Trust the current Wi-Fi (%s)": "Marchează Wi-Fi-ul actual ca de încredere (%s)",
   "Trust the current Wi-Fi": "Marchează Wi-Fi-ul actual ca de încredere",
-  "To see the Wi-Fi's name, switch on Location on the phone once.": "Ca să vezi numele Wi-Fi-ului, activează o dată Locația pe telefon."
+  "To see the Wi-Fi's name, switch on Location on the phone once.": "Ca să vezi numele Wi-Fi-ului, activează o dată Locația pe telefon.",
+  "Checking the copy on the drives (%s) …": "Se verifică copia de pe unități (%s) …",
+  "Waiting for the phone's SHA-256 of %s …": "Se așteaptă SHA-256 al telefonului pentru %s …",
+  "the last automatic backup started less than %d minutes ago": "ultimul backup automat a început acum mai puțin de %d minute",
+  "The phone app was restarted after the update – backup mode is on again.": "Aplicația de pe telefon a fost repornită după actualizare – modul backup este din nou activ.",
+  "%s checked in (%s) – Auto backup: the phone looks for new photos and videos; if there are any, the backup starts.": "%s s-a anunțat (%s) – Backup automat: telefonul caută fotografii și videoclipuri noi; dacă există, backup-ul pornește.",
+  "%s answered: nothing new – no backup needed": "%s a răspuns: nimic nou – nu e nevoie de backup"
  }
 }

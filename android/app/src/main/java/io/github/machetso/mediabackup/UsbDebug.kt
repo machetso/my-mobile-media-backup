@@ -202,6 +202,19 @@ object UsbDebug {
             return true
         }
 
+        /** The backup is over, the cable stays plugged in (automatic backup, 2026-11-24): the cable rule
+         *  only – no timeout while it is in, switched off 5 minutes after it is pulled out. */
+        fun keepForCable(context: Context) {
+            restore(context)
+            startDeadline = 0L
+            lastAlive = System.currentTimeMillis()     // engaged, so the cable rule below applies
+            channel = "usb"
+            cableMode = true
+            cableSeen = true
+            unpluggedAt = 0L
+            save(context)
+        }
+
         fun alive(context: Context) {
             if (lastAlive != 0L) { lastAlive = System.currentTimeMillis(); save(context) }
         }

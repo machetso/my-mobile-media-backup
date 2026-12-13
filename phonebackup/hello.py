@@ -28,6 +28,15 @@ no phone id, no computer id, no app version. Only a computer that knows a pairin
 Outside a trusted Wi-Fi the phone never opens backup mode by itself: a wanted backup is asked with
 "Allow backup?". Version 1 is still understood (older phone apps).
 
+Version 3 (user request 2026-11-24: back up as soon as there is something new, not at most once an
+hour): the same message with "v":3 and its own proof ("fmb-hello3:…"). The answer also says since
+when photos and videos count as new and in which folders – the phone counts them itself and opens
+backup mode only when there is something new:
+
+    computer → phone:
+      {"v":3, "n", "want", "s": unix s of the last complete backup (-1 = back up without counting),
+       "f": [phone folders], "p": HMAC-SHA256(secret, "fmb-hello-ok3:<n>:<want>:<s>:<f joined by |>")[:16] hex}
+
 Same format in the phone app (HomeCheck.kt). No Qt here.
 """
 
@@ -63,6 +72,15 @@ def reply_proof2(secret, n, want):
     return companion._hmac(secret, f"fmb-hello-ok2:{n}:{'true' if want else 'false'}")[:16].hex()
 
 
+def hello_proof3(secret, k, n, t, m, w, b, h):
+    return companion._hmac(secret, f"fmb-hello3:{k}:{n}:{int(t)}:{m}:{int(w)}:{int(b)}:{int(h)}")[:16].hex()
+
+
+def reply_proof3(secret, n, want, since, folders):
+    return companion._hmac(secret, f"fmb-hello-ok3:{n}:{'true' if want else 'false'}:{int(since)}:"
+                           + "|".join(folders))[:16].hex()
+
+
 class Hello:
     """{"entry": paired phone, "mode", "homes", "unrestricted", "app_version", "address", "time"}."""
 
@@ -75,6 +93,8 @@ class Hello:
         self.trusted = msg.get("v") == 1 or bool(msg.get("h"))   # in one of the phone's trusted Wi-Fis
         self.address = address
         self.time = time.time()
+        self.version = msg.get("v", 1)
+        self.news = None          # (since, folders) for the phone to count (version 3) – set by decide()
 
     @property
     def name(self):
@@ -88,18 +108,19 @@ def check(cfg, data, seen, now=None):
         msg = json.loads(data.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         return None, None
-    if not isinstance(msg, dict) or msg.get("v") not in (1, 2):
+    if not isinstance(msg, dict) or msg.get("v") not in (1, 2, 3):
         return None, None
     n, t = str(msg.get("n", "")), msg.get("t")
     if len(n) != 16 or not isinstance(t, int) or abs(now - t) > MAX_SKEW_S or n in seen:
         return None, None
-    if msg["v"] == 2:
+    if msg["v"] in (2, 3):
         k = str(msg.get("k", ""))
+        proof = hello_proof3 if msg["v"] == 3 else hello_proof2
         for entry in companion.phones(cfg):
             sec = entry.get("secret")
             if not sec or not hmac.compare_digest(hello_key(sec, n), k):
                 continue
-            want = hello_proof2(sec, k, n, t, msg.get("m", ""), msg.get("w", 0), msg.get("b", 0), msg.get("h", 0))
+            want = proof(sec, k, n, t, msg.get("m", ""), msg.get("w", 0), msg.get("b", 0), msg.get("h", 0))
             if hmac.compare_digest(want, str(msg.get("p", ""))):
                 seen.add(n)
                 return entry, msg
@@ -117,7 +138,14 @@ def check(cfg, data, seen, now=None):
     return None, None
 
 
-def answer(cfg, entry, msg, want):
+def answer(cfg, entry, msg, want, news=None):
+    """news: (since, folders) – version 3: the phone counts what is new since then (None: back up
+    without counting, e.g. "Update backup" was clicked)."""
+    if msg.get("v") == 3:
+        since, folders = news if news else (-1, [])
+        since = -1 if since is None else int(since)
+        return json.dumps({"v": 3, "n": msg["n"], "want": bool(want), "s": since, "f": list(folders),
+                           "p": reply_proof3(entry["secret"], msg["n"], want, since, folders)}).encode()
     if msg.get("v") == 2:
         return json.dumps({"v": 2, "n": msg["n"], "want": bool(want),
                            "p": reply_proof2(entry["secret"], msg["n"], want)}).encode()
@@ -157,12 +185,13 @@ class Listener(threading.Thread):
                 continue
             if len(self.seen) > 500:
                 self.seen = set(list(self.seen)[-200:])
+            h = Hello(entry, msg, addr[0])
             try:
-                want = bool(self.decide(Hello(entry, msg, addr[0])))
+                want = bool(self.decide(h))
             except Exception:  # noqa: BLE001 - never leave the phone without an answer
                 want = False
             try:
-                s.sendto(answer(self.cfg, entry, msg, want), addr)
+                s.sendto(answer(self.cfg, entry, msg, want, h.news if want else None), addr)
             except OSError:
                 pass
         s.close()

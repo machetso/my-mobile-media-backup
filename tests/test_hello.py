@@ -12,6 +12,9 @@ from phonebackup import hello  # noqa: E402
 
 SECRET = "ab" * 32
 V2_KEY, V2_PROOF, V2_REPLY = "19ec958b817beff3", "ea42f687f2fe45f527cd926b7a057666", "86ba11ac404608302c89f9333ca1e997"
+# version 3 (2026-11-24) – same values in HomeCheckTest.kt
+V3_PROOF, V3_REPLY, V3_REPLY_NOCOUNT = ("8b587c37696966a83ab09358ea08ac0b", "c22b80aeb07d90fee8ff85f14267b5b5",
+                                        "4bde03b54a3b456897b63dccad2dedbb")
 
 
 def cfg():
@@ -32,7 +35,38 @@ def msg2(n="0123456789abcdef", t=None, h=0, secret=SECRET, proof=None):
     return json.dumps({"v": 2, "k": k, "n": n, "t": t, "m": "auto", "w": 2, "b": 1, "h": h, "p": p}).encode()
 
 
+def msg3(n="0123456789abcdef", t=None, h=1, secret=SECRET, proof=None):
+    t = int(time.time()) if t is None else t
+    k = hello.hello_key(secret, n)
+    p = proof or hello.hello_proof3(secret, k, n, t, "auto", 2, 1, h)
+    return json.dumps({"v": 3, "k": k, "n": n, "t": t, "m": "auto", "w": 2, "b": 1, "h": h, "p": p}).encode()
+
+
 class HelloTest(unittest.TestCase):
+    def test_v3_vectors_like_the_phone(self):
+        k = hello.hello_key(SECRET, "0123456789abcdef")
+        self.assertEqual(hello.hello_proof3(SECRET, k, "0123456789abcdef", 1800000000, "auto", 2, 1, 1), V3_PROOF)
+        self.assertEqual(hello.reply_proof3(SECRET, "0123456789abcdef", True, 1795551533,
+                                            ["DCIM/Camera", "Pictures"]), V3_REPLY)
+        self.assertEqual(hello.reply_proof3(SECRET, "0123456789abcdef", True, -1, []), V3_REPLY_NOCOUNT)
+
+    def test_v3_answer_says_what_is_new(self):
+        # user request 2026-11-24: the phone counts what is new and starts only then
+        e, m = hello.check(cfg(), msg3(), set())
+        self.assertEqual(hello.Hello(e, m, "192.0.2.9").version, 3)
+        ans = json.loads(hello.answer(cfg(), e, m, True, (1795551533, ["DCIM/Camera"])))
+        self.assertEqual((ans["v"], ans["s"], ans["f"]), (3, 1795551533, ["DCIM/Camera"]))
+        self.assertEqual(ans["p"], hello.reply_proof3(SECRET, m["n"], True, 1795551533, ["DCIM/Camera"]))
+        ans = json.loads(hello.answer(cfg(), e, m, True))                     # "Update backup" clicked
+        self.assertEqual((ans["s"], ans["f"]), (-1, []))
+        self.assertEqual(hello.check(cfg(), msg3(n="9" * 16, proof="0" * 32), set()), (None, None))   # forged
+        # a v2 proof in a v3 message is refused
+        k = hello.hello_key(SECRET, "a" * 16)
+        t = int(time.time())
+        bad = json.dumps({"v": 3, "k": k, "n": "a" * 16, "t": t, "m": "auto", "w": 2, "b": 1, "h": 1,
+                          "p": hello.hello_proof2(SECRET, k, "a" * 16, t, "auto", 2, 1, 1)}).encode()
+        self.assertEqual(hello.check(cfg(), bad, set()), (None, None))
+
     def test_v2_vectors_like_the_phone(self):
         # same values in HomeCheckTest.kt
         k = hello.hello_key(SECRET, "0123456789abcdef")

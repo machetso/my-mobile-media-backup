@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+- **Auto backup only when everything is ready.** Until every needed step is done the switch is grey
+  and off – and the program acts exactly like that.
+- **Honest time left:** the check of every copy on the drives now counts in the progress and the
+  time left; an orange line shows while the copies are read back (big videos no longer show
+  “1 s left” for minutes).
+- **Two phones of the same model** (e.g. two Pixel 10 Pro) are told apart by their pairing and never
+  mixed up.
+- **Tidier phone app:** no *Back up now* button and no countdown lines any more – Auto backup does
+  the work; *Trust the current Wi-Fi* only appears when needed, *Remove* is red.
+
 ## [0.9.9.1] - 2026-11-24
 
 - **Auto backup per phone.** A switch next to each phone on the start page; small blocks show what

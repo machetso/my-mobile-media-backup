@@ -1934,7 +1934,7 @@
   "<b>Backup drive connected</b> – a drive of this backup must be connected (VeraCrypt: opened). The automatic backup never chooses other drives.": "<b>polghach De' jengva' rarlu'</b> – polghach vam De' jengva' rarlu'nIS (VeraCrypt: poSmoHlu'). ghaH ta' polghach latlh De' jengva' wIvbe' reH.",
   "<b>Phone app paired</b> – install the phone app and pair it with this computer: “Help connect…” on the start screen, scan the QR code with the phone.": "<b>HablI' ghun rapmoHlu'</b> – HablI' ghun yIjom 'ej De'wI' vam yIrapmoH: tagh 'echletDaq “rarmeH QaH…”, HablI' lo' QR ngoq yIlaD.",
   "<b>“Allow without asking”</b> – in the phone app under “When your computer wants a backup”.": "<b>“tlhoblu'be' yIchaw'”</b> – HablI' ghunDaq “De'wI'lIj polghach neHDI'” bIngDaq.",
-  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there the phone checks in with this computer. Without it the backup runs over the USB cable only.": "<b>HablI'Daq Wi-Fi voqlu'bogh</b> (DuH) – HablI' ghunDaq “Wi-Fi voqlu'bogh” bIngDaq: HablI' juH Wi-FiDaq ghaHtaHvIS “DaH Wi-Fi yIvoq” yIHot (law' DuH). pa' neH HablI' De'wI' vam rIt. ghajbe'chugh polghach USB tlhegh Dung neH Qap.",
+  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there a backup starts without asking; elsewhere the phone asks first. Without it the backup runs over the USB cable only.": "<b>HablI'Daq Wi-Fi voqlu'bogh</b> (DuH) – HablI' ghunDaq “Wi-Fi voqlu'bogh” bIngDaq: HablI' juH Wi-FiDaq ghaHtaHvIS “DaH Wi-Fi yIvoq” yIHot (law' DuH). pa' neH tlhoblu'be' polghach tagh; latlh DaqDaq wa'DIch tlhob HablI'. ghajbe'chugh polghach USB tlhegh Dung neH Qap.",
   "<b>Battery: unrestricted</b> (optional) – on the phone: Settings → Apps → My Mobile Media Backup → Battery → “Unrestricted”. Then the backup starts without any tap; without it the phone asks once per backup (“Allow backup?”).": "<b>HoS ngaSwI': chuS pagh</b> (DuH) – HablI'Daq: Settings → Apps → My Mobile Media Backup → Battery → “Unrestricted”. vaj Hot pagh polghach tagh; ghajbe'chugh polghach Hoch HablI' wa'logh tlhob (“polghach Dachaw''a'?”).",
   "First backup made": "polghach wa'DIch chenmoHlu'pu'",
   "The first backup of this phone was made by hand – it says which folders and which drives.": "HablI' vam polghach wa'DIch ghop chenmoHlu'pu' – 'aplo'mey De' jengva'mey je ja'.",
@@ -1948,7 +1948,7 @@
   "“Allow without asking” on the phone": "HablI'Daq “tlhoblu'be' yIchaw'”",
   "The phone app allows a backup without asking.": "HablI' ghun polghach chaw' tlhobbe'.",
   "Trusted Wi-Fi on the phone": "HablI'Daq Wi-Fi voqlu'bogh",
-  "The phone trusts your home Wi-Fi – there it checks in with this computer (when it joins the Wi-Fi, when it is charging and every 30 minutes).": "HablI' juH Wi-Fi voq – pa' De'wI' vam rIt (Wi-Fi rarDI', HoS SuqtaHvIS, 'ej Hoch 30 tup).",
+  "The phone trusts your home Wi-Fi – there a backup starts without asking.": "HablI' juH Wi-Fi voq – pa' tlhoblu'be' polghach tagh.",
   "Optional. Without it the automatic backup runs only over the USB cable. For backups without a cable: in the phone app under “Trusted Wi-Fi” tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi.": "DuH. ghajbe'chugh ghaH ta' polghach USB tlhegh Dung neH Qap. tlhegh ghajbe' polmeH: HablI' ghunDaq “Wi-Fi voqlu'bogh” bIngDaq, HablI' juH Wi-FiDaq ghaHtaHvIS “DaH Wi-Fi yIvoq” yIHot.",
   "Battery: unrestricted": "HoS ngaSwI': chuS pagh",
   "The backup starts on the phone without any tap (battery: unrestricted).": "HablI'Daq polghach tagh Hot pagh (HoS ngaSwI': chuS pagh).",
@@ -1958,7 +1958,7 @@
   "In the phone app under “When your computer wants a backup” choose “Allow without asking”. Android then asks to let the app run unrestricted – allow it.": "HablI' ghunDaq “De'wI'lIj polghach neHDI'” bIngDaq “tlhoblu'be' yIchaw'” yIwIv. vaj Android ghun chuS pagh Qap 'e' tlhob – yIchaw'.",
   "%s (optional)": "%s (DuH)",
   "The switch can be used when the first four steps are done – the blocks show which ones are (point at a block for details). The last two are optional:": "mIw wa'DIch loS rInDI' leQ lo'laH – ngoghmey mIw rInpu'bogh 'aghmoH (De' law' neHchugh ngogh yIQIj). mIw Qav cha' DuH:",
-  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins your home Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "<b>ghaH ta' polghach</b> chu'chugh, polghach Daj Qap: juH Wi-Fi rarDI', HoS SuqtaHvIS, 'ej Hoch 30 tup HablI' De'wI' vam rIt – qaStaHvIS HablI'Daq pagh Qap (HoS polmoH). vaj mIlloghmey HaStamey je chu' ghItlhqa'lu' – rep Hoch wa'logh law'qu', 'uQ pagh.",
+  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins a Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "<b>ghaH ta' polghach</b> chu'chugh, polghach Daj Qap: Wi-Fi rarDI', HoS SuqtaHvIS, 'ej Hoch 30 tup HablI' De'wI' vam rIt – qaStaHvIS HablI'Daq pagh Qap (HoS polmoH). vaj mIlloghmey HaStamey je chu' ghItlhqa'lu' – rep Hoch wa'logh law'qu', 'uQ pagh.",
   "about %d min left": "~%d tup ratlh",
   "%d new photos and videos secured.": "%d mIllogh HaSta je chu' QaDmoHlu'.",
   "Automatic backup running": "ghaH ta' polghach Qaptah",
@@ -2650,6 +2650,12 @@
   "No trusted Wi-Fi yet.": "Wi-Fi voqlu'bogh pagh wej.",
   "Trust the current Wi-Fi (%s)": "DaH Wi-Fi yIvoq (%s)",
   "Trust the current Wi-Fi": "DaH Wi-Fi yIvoq",
-  "To see the Wi-Fi's name, switch on Location on the phone once.": "Wi-Fi pong leghmeH, HablI'Daq Location wa'logh yIchu'."
+  "To see the Wi-Fi's name, switch on Location on the phone once.": "Wi-Fi pong leghmeH, HablI'Daq Location wa'logh yIchu'.",
+  "Checking the copy on the drives (%s) …": "De' jengDaq ghItlhqa' nuDlu'taH (%s) …",
+  "Waiting for the phone's SHA-256 of %s …": "%s SHA-256 HablI' loSlI' …",
+  "the last automatic backup started less than %d minutes ago": "%d tup puS ret polghach ta' Hopmo' tagh",
+  "The phone app was restarted after the update – backup mode is on again.": "De'chu'meH HablI' ghun taghqa'lu' – polmeH Dotlh chu'qa'lu'.",
+  "%s checked in (%s) – Auto backup: the phone looks for new photos and videos; if there are any, the backup starts.": "%s rItpu' (%s) – ghaH ta' polghach: mIllogh HaSta je chu' nej HablI'; tu'lu'chugh, polghach tagh.",
+  "%s answered: nothing new – no backup needed": "%s jangpu': chu' pagh – polghach poQbe'lu'"
  }
 }

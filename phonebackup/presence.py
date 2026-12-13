@@ -76,7 +76,13 @@ def _poke(ip):
 WIFI_PER_PHONE = 6       # networks remembered per phone (home, office, …)
 
 
-def remember_wifi(cfg, name, address):
+def _wkey(e):
+    """A remembered Wi-Fi entry's phone: its pairing id (two phones of the same model, 2026-11-24),
+    else its name (entries from before)."""
+    return e.get("id") or e.get("name")
+
+
+def remember_wifi(cfg, name, address, pid=None):
     """Called while a phone is connected over Wi-Fi ('ip:port' or 'ip') and when it checks in.
     Android uses another hardware address in every Wi-Fi (user test 2026-11-24: home and office
     differ), so one entry per network is kept: up to WIFI_PER_PHONE per phone, newest first."""
@@ -90,8 +96,15 @@ def remember_wifi(cfg, name, address):
         return False
     old = list(cfg.get("presence_wifi", []))
     rest = [e for e in old if e.get("mac") != mac]
-    mine = [e for e in rest if e.get("name") == name][:WIFI_PER_PHONE - 1]
-    lst = [{"name": name, "ip": ip, "mac": mac}] + mine + [e for e in rest if e.get("name") != name]
+    me = pid or name
+
+    def mine_(e):                          # an entry without id of the same name was this phone before
+        return _wkey(e) == me or (pid and not e.get("id") and e.get("name") == name)
+    mine = [e for e in rest if mine_(e)][:WIFI_PER_PHONE - 1]
+    new = {"name": name, "ip": ip, "mac": mac}
+    if pid:
+        new["id"] = pid
+    lst = [new] + mine + [e for e in rest if not mine_(e)]
     if lst != old:
         cfg["presence_wifi"] = lst
         config.save(cfg)
@@ -135,7 +148,7 @@ def _reachable(ip, mac):
 
 
 def check_wifi(cfg, wait=1.5):
-    """Remembered phones that answer in the Wi-Fi right now: [name]. Every remembered network of a
+    """Remembered phones that answer in the Wi-Fi right now: [(name, pairing id or None)]. Every remembered network of a
     phone is tried; a phone that got a new address in the same network (DHCP) is found by its
     hardware address in the neighbour table."""
     entries = [dict(e) for e in cfg.get("presence_wifi", [])]      # cfg itself is not changed here
@@ -149,25 +162,26 @@ def check_wifi(cfg, wait=1.5):
     for ip in {e["ip"] for e in entries}:
         _poke(ip)
     time.sleep(wait)
-    found = []
+    found = {}                                  # phone key → (name, id)
     for _ in range(2):
         for e in entries:
-            if e["name"] not in found and _reachable(e["ip"], e["mac"]):
-                found.append(e["name"])
-        if len(found) == len({e["name"] for e in entries}):
+            if _wkey(e) not in found and _reachable(e["ip"], e["mac"]):
+                found[_wkey(e)] = (e["name"], e.get("id"))
+        if len(found) == len({_wkey(e) for e in entries}):
             break
         for e in entries:
-            if e["name"] not in found:
+            if _wkey(e) not in found:
                 _poke(e["ip"])
         time.sleep(wait)
-    return found
+    return list(found.values())
 
 
-def wifi_ip(cfg, name):
+def wifi_ip(cfg, name, pid=None):
     """The address of `name` in the network it answers in right now (newest remembered first)."""
     table = _neighbours()
     for e in cfg.get("presence_wifi", []):
-        hit = table.get(e.get("mac", "")) if e.get("name") == name else None
+        hit = table.get(e.get("mac", "")) if (e.get("id") == pid if pid and e.get("id")
+                                               else e.get("name") == name) else None
         if hit and hit[1]:
             return hit[0]
     return None
@@ -384,6 +398,9 @@ def send_ask(cfg, entry, address, timeout=8, auto=False):
 # =========================================================================== automatic backup
 
 AUTO_EVERY_S = 3600       # at most one automatic backup per phone and hour (user choice 2026-11-17)
+# the phone app counts what is new first (check-in version 3, user request 2026-11-24): after a complete
+# backup a short pause only; after a backup that did not finish the hour stays (no endless retries)
+AUTO_MIN_S = 600
 
 
 def auto_phones(cfg):
@@ -425,7 +442,7 @@ def note_modes(cfg, name, allow=None, homes=None, unrestricted=None):
 
 def modes(cfg, *names):
     """{"a": allow without asking, "w": home Wi-Fis, "b": battery unrestricted} last reported by
-    the phone called one of `names` ({} = never)."""
+    the phone with one of these keys – pairing id first, then names (phonelink.state_key) ({} = never)."""
     allm = cfg.get("phone_modes") or {}
     for n in names:
         m = allm.get(n) if n else None
@@ -434,10 +451,10 @@ def modes(cfg, *names):
     return {}
 
 
-def auto_due(cfg, name, now=None):
-    """May an automatic backup of this phone start now? (last automatic try at least an hour ago)"""
+def auto_due(cfg, name, now=None, every=AUTO_EVERY_S):
+    """May an automatic backup of this phone start now? (last automatic start at least `every` ago)"""
     now = time.time() if now is None else now
-    return now - float((cfg.get("auto_last") or {}).get(name, 0)) >= AUTO_EVERY_S
+    return now - float((cfg.get("auto_last") or {}).get(name, 0)) >= every
 
 
 def auto_started(cfg, name, now=None):
@@ -468,23 +485,33 @@ def scan(cfg, bluetooth=True):
     found = []
 
     def add(name, how, entry=None, ask=None, auto=False, by_itself=False):
+        pid = (entry or {}).get("phone_id")
         for f in found:
-            if _norm(f["name"]) == _norm(name):
+            # two phones of the same model (2026-11-24): the pairing tells them apart
+            same = f.get("id") == pid if (pid and f.get("id")) else _norm(f["name"]) == _norm(name)
+            if same:
                 if ask and not f.get("ask"):
-                    f.update(how=how, entry=entry, ask=ask, auto=auto, self=by_itself)
+                    f.update(how=how, entry=entry, ask=ask, auto=auto, self=by_itself, id=pid or f.get("id"))
                 return
-        found.append({"name": name, "how": how, "entry": entry, "ask": ask, "auto": auto, "self": by_itself})
+        found.append({"name": name, "how": how, "entry": entry, "ask": ask, "auto": auto, "self": by_itself,
+                      "id": pid})
 
     for entry, addr, auto, by_itself in check_app(cfg):
         add(entry.get("name") or "Phone", "app", entry, addr, auto, by_itself)
-    for name in check_wifi(cfg):
-        entry = next((p for p in companion.phones(cfg) if _norm(p.get("name")) == _norm(name)), None)
+    pairs = companion.phones(cfg)
+    for name, pid in check_wifi(cfg):
+        if pid:
+            entry = next((p for p in pairs if p.get("phone_id") == pid), None)
+        else:                                      # remembered before pairing ids: only a clear name
+            named = [p for p in pairs if _norm(p.get("name")) == _norm(name)]
+            entry = named[0] if len(named) == 1 else None
         ask = None
         if entry:                                  # mDNS blocked? the app may still listen
-            ip = wifi_ip(cfg, name)
+            ip = wifi_ip(cfg, name, pid)
             if ip and companion._port_open(f"{ip}:{ASK_PORT}", timeout=0.8):
                 ask = f"{ip}:{ASK_PORT}"
-        on = bool(entry) and name in auto_phones(cfg)
+        k = (entry or {}).get("phone_id") or name
+        on = bool(entry) and (k in auto_phones(cfg) or name in auto_phones(cfg))
         add(name, "wifi", entry, ask, on, on)
     if bluetooth and os.environ.get("PHONEBACKUP_NO_BLUETOOTH") is None:
         for name in check_bluetooth(known_names(cfg)):
@@ -501,10 +528,12 @@ def keep_seen(seen, found, now=None, keep=KEEP_S):
     seen: {norm name: (last seen, entry)} – updated in place. Returns the phones to show: the ones
     found now, plus the ones found within `keep` seconds (their last result)."""
     now = time.time() if now is None else now
+    def k(f):                                  # two phones of the same model: by pairing id
+        return f.get("id") or _norm(f["name"])
     for f in found:
-        seen[_norm(f["name"])] = (now, f)
-    for k in [k for k, (t, _) in seen.items() if now - t > keep]:
-        seen.pop(k)
-    names = {_norm(f["name"]) for f in found}
-    return list(found) + [f for k, (t, f) in seen.items() if k not in names]
+        seen[k(f)] = (now, f)
+    for key in [key for key, (t, _) in seen.items() if now - t > keep]:
+        seen.pop(key)
+    names = {k(f) for f in found}
+    return list(found) + [f for key, (t, f) in seen.items() if key not in names]
 

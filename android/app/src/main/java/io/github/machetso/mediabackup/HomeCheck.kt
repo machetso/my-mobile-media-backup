@@ -66,6 +66,18 @@ object HomeCheck {
 
     fun replyProof2(secret: String, n: String, want: Boolean) = Connect.hmacHex(secret, "fmb-hello-ok2:$n:$want", 16)
 
+    // check-in version 3 (2026-11-24): the answer says since when photos and videos count as new and in
+    // which folders – the phone opens backup mode only when there is something new (no hourly limit)
+    fun helloProof3(secret: String, k: String, n: String, t: Long, m: String, w: Int, b: Int, h: Int) =
+        Connect.hmacHex(secret, "fmb-hello3:$k:$n:$t:$m:$w:$b:$h", 16)
+
+    fun replyProof3(secret: String, n: String, want: Boolean, since: Long, folders: List<String>) =
+        Connect.hmacHex(secret, "fmb-hello-ok3:$n:$want:$since:${folders.joinToString("|")}", 16)
+
+    /** The computer's answer: does it want a backup, and (version 3) what counts as new –
+     *  since = -1: back up without counting ("Update backup" was clicked there). */
+    data class Answer(val pc: Identity.Computer, val want: Boolean, val since: Long, val folders: List<String>)
+
     // any Wi-Fi (2026-11-24): a trusted Wi-Fi is no longer needed to check in – it only decides
     // whether backup mode may start without asking
     private fun wanted(ctx: Context) = AskService.enabled(ctx) && Identity.computers(ctx).isNotEmpty()
@@ -169,9 +181,15 @@ object HomeCheck {
         val mode = if (AskService.autoEnabled(ctx)) "auto" else "ask"
         val answer = hello(ctx, pcs, mode, home != null)
             ?: return tr("no computer answered (is the program running on the computer?)")
-        val (pc, want) = answer
+        val pc = answer.pc
+        val want = answer.want
         if (home != null && seen != null) HomeWifi.learnBssid(ctx, home, seen.bssid)   // proved: this access point is home
         if (!want) return tr("%s answered: no backup needed now", pc.name)
+        // nothing new since the last complete backup: no backup mode, no connection (2026-11-24)
+        if (answer.since >= 0 && answer.folders.isNotEmpty() && MediaIndex.hasFullAccess(ctx)) {
+            val c = runCatching { MediaIndex(ctx).countNew(answer.since, answer.folders) }.getOrNull()
+            if (c != null && c.photos + c.videos == 0) return tr("%s answered: nothing new – no backup needed", pc.name)
+        }
         if (mode == "auto" && home != null) {
             if (AskService.startBackupMode(ctx)) return tr("%s answered: backup mode started", pc.name)
         }
@@ -180,7 +198,7 @@ object HomeCheck {
     }
 
     /** Ask every paired computer; the first VALID answer: (computer, wants a backup). */
-    fun hello(ctx: Context, pcs: List<Identity.Computer>, mode: String, trusted: Boolean): Pair<Identity.Computer, Boolean>? {
+    fun hello(ctx: Context, pcs: List<Identity.Computer>, mode: String, trusted: Boolean): Answer? {
         val h = if (trusted) 1 else 0
         val w = HomeWifi.list(ctx).size
         val b = if (batteryUnrestricted(ctx)) 1 else 0
@@ -195,9 +213,9 @@ object HomeCheck {
                 val n = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
                 nonces[n] = pc
                 val k = helloKey(pc.secret, n)          // nothing that identifies the phone (any Wi-Fi)
-                val msg = JSONObject().put("v", 2).put("k", k).put("n", n).put("t", t)
+                val msg = JSONObject().put("v", 3).put("k", k).put("n", n).put("t", t)
                     .put("m", mode).put("w", w).put("b", b).put("h", h)
-                    .put("p", helloProof2(pc.secret, k, n, t, mode, w, b, h)).toString().toByteArray()
+                    .put("p", helloProof3(pc.secret, k, n, t, mode, w, b, h)).toString().toByteArray()
                 val targets = listOfNotNull(runCatching { InetAddress.getByName("255.255.255.255") }.getOrNull(),
                     directed?.let { runCatching { InetAddress.getByName(it) }.getOrNull() },
                     prefs.getString("ip_" + pc.id, null)?.let { runCatching { InetAddress.getByName(it) }.getOrNull() })
@@ -211,10 +229,13 @@ object HomeCheck {
                 val o = runCatching { JSONObject(String(pkt.data, 0, pkt.length, Charsets.UTF_8)) }.getOrNull() ?: continue
                 val pc = nonces[o.optString("n")] ?: continue
                 val want = o.optBoolean("want")
-                val mine = replyProof2(pc.secret, o.optString("n"), want)
+                val since = o.optLong("s", -1L)
+                val fa = o.optJSONArray("f")
+                val folders = if (fa == null) emptyList() else (0 until fa.length()).map { fa.optString(it) }
+                val mine = replyProof3(pc.secret, o.optString("n"), want, since, folders)
                 if (!MessageDigest.isEqual(mine.toByteArray(), o.optString("p").toByteArray())) continue
                 prefs.edit().putString("ip_" + pc.id, pkt.address.hostAddress).putLong("last_ok", System.currentTimeMillis()).apply()
-                return pc to want
+                return Answer(pc, want, since, folders)
             }
         } finally {
             sock.close()

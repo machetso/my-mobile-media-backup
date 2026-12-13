@@ -8,7 +8,7 @@ fichier par fichier, triées par année et par mois, avec un rapport après chaq
 ## Points forts
 
 * **Un clic** – le téléphone et l’ordinateur indiquent combien de photos et de vidéos ne sont pas encore
-  sauvegardées (et leur taille) ; un appui sur le téléphone ou un clic sur l’ordinateur met la sauvegarde à jour.
+  sauvegardées (et leur taille) ; un clic sur l’ordinateur met la sauvegarde à jour – ou Sauvegarde auto s’en charge toute seule.
 * **Seules les nouvelles photos et vidéos sont copiées** – la deuxième sauvegarde prend des minutes, pas des heures.
 * **Chaque fichier est vérifié.** Le téléphone calcule une empreinte (SHA-256) de chaque fichier, le
   programme la compare avec ce qui est arrivé, puis encore une fois avec ce qui a été écrit sur le disque.
@@ -54,7 +54,7 @@ c’est pourquoi tu peux simplement appuyer sur **Mettre à jour la sauvegarde**
 Branche le disque. Sur l’écran d’accueil, ton téléphone a son propre bouton **Mettre à jour la sauvegarde** – clique dessus.
 Seules les nouvelles photos et vidéos sont copiées. Avec l’app du téléphone (voir *Astuces*), le téléphone n’a même pas
 besoin d’être branché : quand il est sur le même Wi-Fi, sa ligne indique par exemple *À proximité – 23 photos et
-4 vidéos (1,5 GB) à sauvegarder*, et un clic suffit. Ou appuie sur **Sauvegarder maintenant** sur le téléphone.
+4 vidéos (1,5 GB) à sauvegarder*, et un clic suffit. Avec **Sauvegarde auto** activée, même ce clic n’est plus nécessaire.
 
 ### Astuces
 
@@ -72,17 +72,20 @@ besoin d’être branché : quand il est sur le même Wi-Fi, sa ligne indique pa
 * **Écran d’accueil :** l’état de la connexion (rouge = aucun téléphone connecté, jaune = quelque chose à faire sur
   le téléphone, vert = connecté – il indique aussi comment : câble USB ou Wi-Fi, et si le transfert des données
   est vérifié), **Aide à la connexion…** et **Connexions possibles**. Un téléphone connu sur le même réseau est
-  affiché *à proximité*, avec **Sauvegarder maintenant** – à la maison, au bureau, partout où il a déjà été connecté. **Nouvelle sauvegarde…** démarre la sauvegarde
+  affiché *à proximité* – à la maison, au bureau, partout où il a déjà été connecté. **Nouvelle sauvegarde…** démarre la sauvegarde
   d’un autre téléphone, ou avec d’autres dossiers ou disques. En dessous, **Tes téléphones** – une entrée par sauvegarde
   avec la date de la dernière sauvegarde, le nombre de photos et vidéos pas encore sauvegardées (quand le
   téléphone est à proximité ou connecté) et son propre bouton **Mettre à jour la sauvegarde**. Le bouton est gris tant
   qu’un clic ne peut pas démarrer la sauvegarde ; un clic indique alors ce qui manque. L’interrupteur **Sauvegarde auto** de
   chaque téléphone lance la sauvegarde toute seule quand le téléphone est à proximité ; de petits blocs montrent ce qui
-  manque encore et la prochaine étape.
+  manque encore et la prochaine étape. Tant que toutes les étapes nécessaires ne sont pas faites, l’interrupteur
+  est gris et désactivé. Deux téléphones du même modèle (p. ex. deux Pixel 10 Pro) sont distingués par leur
+  association, jamais confondus.
 * **Barre latérale :** Sauvegardes de smartphones, Gérer les sauvegardes, Sauvegardes sûres, l’engrenage (paramètres du programme),
   Manuel et À propos. Le globe
   en haut à droite change la langue.
-* **En bas :** l’avancement, la vitesse et le temps restant, avec **Annuler** (s’arrête après le fichier en cours),
+* **En bas :** l’avancement, la vitesse et le temps restant – la vérification de chaque copie sur les disques compte
+  aussi ; une ligne orange indique quand les copies sont relues. Avec **Annuler** (s’arrête après le fichier en cours),
   **Ouvrir le rapport** et **Ouvrir le dossier de sauvegarde**. Chaque tâche écrit aussi un fichier journal.
 
 ### Connecter le téléphone
@@ -128,13 +131,11 @@ ce qui n’est pas encore sauvegardé.
   depuis la page des versions. Par le câble USB, le programme peut installer l’app lui-même ; il **demande
   toujours d’abord** et indique quel téléphone, quelle version et pourquoi.
 * **Sauvegarde :** indique combien de photos et de vidéos ne sont pas encore sauvegardées et leur taille, par
-  exemple *23 photos et 4 vidéos (1,5 GB) à sauvegarder*. **Sauvegarder maintenant** démarre la sauvegarde :
-  le téléphone se connecte, l’ordinateur met la sauvegarde à jour tout seul. Quand il manque quelque chose (le
-  programme de l’ordinateur n’est pas lancé, le disque de sauvegarde n’est pas connecté, …) le bouton est gris et un
-  appui indique quoi faire.
+  exemple *23 photos et 4 vidéos (1,5 GB) à sauvegarder*. La sauvegarde elle-même démarre sur
+  l’ordinateur (**Mettre à jour la sauvegarde**) ou par **Sauvegarde auto**.
 * **Autoriser la sauvegarde :** un seul interrupteur. Activé = la connexion la plus rapide – débogage USB et débogage sans fil
   là où l’app peut les activer, et l’accès de l’app en lecture seule par le Wi-Fi. À côté :
-  *Connexion établie* ou *Non connecté* ; en dessous, combien de temps cela reste activé. **Déconnecter**
+  *Connexion établie* ou *Non connecté*. **Déconnecter**
   désactive tout. Après chaque sauvegarde, l’ordinateur désactive à nouveau le débogage
   (*Désactiver … après la sauvegarde*, activé par défaut). Les options pour les développeurs restent activées.
 * **Quand ton ordinateur veut une sauvegarde :**
@@ -146,8 +147,10 @@ ce qui n’est pas encore sauvegardé.
   La question *Autoriser la sauvegarde ?* apparaît aussi directement dans l’app ouverte.
 * **Économiser la batterie :** rien n’écoute en permanence. Le téléphone se signale à l’ordinateur quand il
   rejoint un Wi-Fi, quand il est en charge et toutes les 30 minutes – sur n’importe quel Wi-Fi, sans rien qui
-  l’identifie. Ce n’est que sur un **Wi-Fi de confiance** (*Faire confiance au Wi-Fi actuel*) qu’une sauvegarde peut
-  démarrer sans demander ; ailleurs, le téléphone demande toujours d’abord.
+  l’identifie. Ce n’est que sur un **Wi-Fi de confiance** (*Faire confiance au Wi-Fi actuel* – le bouton n’apparaît
+  que tant que le Wi-Fi actuel n’est pas encore de confiance) qu’une sauvegarde peut démarrer sans demander ;
+  ailleurs, le téléphone demande toujours d’abord. **Retirer** (en rouge) retire un Wi-Fi ou un ordinateur
+  associé de la liste.
 * **VPN sur le téléphone :** un VPN qui fait tout passer par le tunnel empêche l’ordinateur de
   joindre l’app par le Wi-Fi. L’app affiche alors un avertissement rouge en haut avec
   **Ouvrir les paramètres VPN**, et l’ordinateur le signale aussi : exclus *My Mobile Media Backup* du

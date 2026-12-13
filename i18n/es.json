@@ -1984,7 +1984,7 @@
   "<b>Backup drive connected</b> – a drive of this backup must be connected (VeraCrypt: opened). The automatic backup never chooses other drives.": "<b>Unidad de copia conectada</b> – debe estar conectada una unidad de esta copia (VeraCrypt: abierta). La copia automática nunca elige otras unidades.",
   "<b>Phone app paired</b> – install the phone app and pair it with this computer: “Help connect…” on the start screen, scan the QR code with the phone.": "<b>App del teléfono emparejada</b> – instala la app del teléfono y emparéjala con este equipo: “Ayuda para conectar…” en la pantalla de inicio, escanea el código QR con el teléfono.",
   "<b>“Allow without asking”</b> – in the phone app under “When your computer wants a backup”.": "<b>“Permitir sin preguntar”</b> – en la app del teléfono, en “Cuando tu equipo quiera una copia”.",
-  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there the phone checks in with this computer. Without it the backup runs over the USB cable only.": "<b>Wi-Fi de confianza en el teléfono</b> (opcional) – en la app del teléfono, en “Wi-Fi de confianza”: toca “Confiar en el Wi-Fi actual” mientras el teléfono está en el Wi-Fi de tu casa (se pueden añadir varios). Solo ahí el teléfono se comunica con este equipo. Sin esto, la copia solo se hace por el cable USB.",
+  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there a backup starts without asking; elsewhere the phone asks first. Without it the backup runs over the USB cable only.": "<b>Wi-Fi de confianza en el teléfono</b> (opcional) – en la app del teléfono, en “Wi-Fi de confianza”: toca “Confiar en el Wi-Fi actual” mientras el teléfono está en el Wi-Fi de tu casa (se pueden añadir varios). Solo ahí una copia empieza sin preguntar; en otros sitios el teléfono pregunta primero. Sin esto, la copia solo se hace por el cable USB.",
   "<b>Battery: unrestricted</b> (optional) – on the phone: Settings → Apps → My Mobile Media Backup → Battery → “Unrestricted”. Then the backup starts without any tap; without it the phone asks once per backup (“Allow backup?”).": "<b>Batería: sin restricciones</b> (opcional) – en el teléfono: Ajustes → Aplicaciones → My Mobile Media Backup → Batería → “Sin restricciones”. Así la copia empieza sin tocar nada; sin esto, el teléfono pregunta una vez por copia (“¿Permitir copia?”).",
   "First backup made": "Primera copia hecha",
   "The first backup of this phone was made by hand – it says which folders and which drives.": "La primera copia de este teléfono se hizo a mano: indica qué carpetas y qué unidades.",
@@ -1998,7 +1998,7 @@
   "“Allow without asking” on the phone": "“Permitir sin preguntar” en el teléfono",
   "The phone app allows a backup without asking.": "La app del teléfono permite una copia sin preguntar.",
   "Trusted Wi-Fi on the phone": "Wi-Fi de confianza en el teléfono",
-  "The phone trusts your home Wi-Fi – there it checks in with this computer (when it joins the Wi-Fi, when it is charging and every 30 minutes).": "El teléfono confía en el Wi-Fi de tu casa: ahí se comunica con este equipo (cuando se conecta al Wi-Fi, cuando se está cargando y cada 30 minutos).",
+  "The phone trusts your home Wi-Fi – there a backup starts without asking.": "El teléfono confía en el Wi-Fi de tu casa: ahí una copia empieza sin preguntar.",
   "Optional. Without it the automatic backup runs only over the USB cable. For backups without a cable: in the phone app under “Trusted Wi-Fi” tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi.": "Opcional. Sin esto, la copia automática solo se hace por el cable USB. Para copias sin cable: en la app del teléfono, en “Wi-Fi de confianza”, toca “Confiar en el Wi-Fi actual” mientras el teléfono está en el Wi-Fi de tu casa.",
   "Battery: unrestricted": "Batería: sin restricciones",
   "The backup starts on the phone without any tap (battery: unrestricted).": "La copia empieza en el teléfono sin tocar nada (batería: sin restricciones).",
@@ -2008,7 +2008,7 @@
   "In the phone app under “When your computer wants a backup” choose “Allow without asking”. Android then asks to let the app run unrestricted – allow it.": "En la app del teléfono, en “Cuando tu equipo quiera una copia”, elige “Permitir sin preguntar”. Android pide entonces dejar que la app funcione sin restricciones: permítelo.",
   "%s (optional)": "%s (opcional)",
   "The switch can be used when the first four steps are done – the blocks show which ones are (point at a block for details). The last two are optional:": "El interruptor se puede usar cuando estén hechos los cuatro primeros pasos; los bloques muestran cuáles lo están (señala un bloque para ver detalles). Los dos últimos son opcionales:",
-  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins your home Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "Con la <b>Copia automática</b> activada, la copia se hace sola por completo: el teléfono se comunica con este equipo cuando se conecta al Wi-Fi de tu casa, cuando se está cargando y cada 30 minutos; entre medias no se ejecuta nada en el teléfono (ahorra batería). Entonces se copian las fotos y vídeos nuevos, como mucho una vez por hora y sin ninguna ventana.",
+  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins a Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "Con la <b>Copia automática</b> activada, la copia se hace sola por completo: el teléfono se comunica con este equipo cuando se conecta a un Wi-Fi, cuando se está cargando y cada 30 minutos; entre medias no se ejecuta nada en el teléfono (ahorra batería). Entonces se copian las fotos y vídeos nuevos, como mucho una vez por hora y sin ninguna ventana.",
   "about %d min left": "quedan unos %d min",
   "%d new photos and videos secured.": "%d fotos y vídeos nuevos protegidos.",
   "Automatic backup running": "Copia automática en curso",
@@ -2700,6 +2700,12 @@
   "No trusted Wi-Fi yet.": "Todavía no hay ningún Wi-Fi de confianza.",
   "Trust the current Wi-Fi (%s)": "Confiar en el Wi-Fi actual (%s)",
   "Trust the current Wi-Fi": "Confiar en el Wi-Fi actual",
-  "To see the Wi-Fi's name, switch on Location on the phone once.": "Para ver el nombre del Wi-Fi, activa una vez la Ubicación en el teléfono."
+  "To see the Wi-Fi's name, switch on Location on the phone once.": "Para ver el nombre del Wi-Fi, activa una vez la Ubicación en el teléfono.",
+  "Checking the copy on the drives (%s) …": "Comprobando la copia en las unidades (%s) …",
+  "Waiting for the phone's SHA-256 of %s …": "Esperando el SHA-256 del teléfono para %s …",
+  "the last automatic backup started less than %d minutes ago": "la última copia automática empezó hace menos de %d minutos",
+  "The phone app was restarted after the update – backup mode is on again.": "La app del teléfono se reinició tras la actualización: el modo de copia vuelve a estar activo.",
+  "%s checked in (%s) – Auto backup: the phone looks for new photos and videos; if there are any, the backup starts.": "%s se ha comunicado (%s) – Copia automática: el teléfono busca fotos y vídeos nuevos; si hay alguno, empieza la copia.",
+  "%s answered: nothing new – no backup needed": "%s ha respondido: nada nuevo, no hace falta copia"
  }
 }

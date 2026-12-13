@@ -46,8 +46,7 @@ def requirements(has_backup, drive_there, paired, allow_without_asking, home_wif
             tr("In the phone app under “When your computer wants a backup” choose “Allow without asking”. "
                "Android then asks to let the app run unrestricted – allow it.")),
         Req("wifi", tr("Trusted Wi-Fi on the phone"), paired and allow_without_asking and home_wifi,
-            tr("The phone trusts your home Wi-Fi – there it checks in with this computer (when it joins the "
-               "Wi-Fi, when it is charging and every 30 minutes)."),
+            tr("The phone trusts your home Wi-Fi – there a backup starts without asking."),
             tr("Optional. Without it the automatic backup runs only over the USB cable. For backups without "
                "a cable: in the phone app under “Trusted Wi-Fi” tap “Trust the current Wi-Fi” while the "
                "phone is in your home Wi-Fi."),
@@ -106,13 +105,14 @@ def help_text():
         tr("<b>“Allow without asking”</b> – in the phone app under “When your computer wants a backup”."),
         tr("<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap "
            "“Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only "
-           "there the phone checks in with this computer. Without it the backup runs over the USB cable only."),
+           "there a backup starts without asking; elsewhere the phone asks first. Without it the backup "
+           "runs over the USB cable only."),
         tr("<b>Battery: unrestricted</b> (optional) – on the phone: Settings → Apps → My Mobile Media "
            "Backup → Battery → “Unrestricted”. Then the backup starts without any tap; without it the "
            "phone asks once per backup (“Allow backup?”)."),
     ]
     return ("<p>" + tr("With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks "
-                       "in with this computer when it joins your home Wi-Fi, when it is charging and "
+                       "in with this computer when it joins a Wi-Fi, when it is charging and "
                        "every 30 minutes – nothing runs on the phone in between (saves battery). Then "
                        "the new photos and videos are copied – at most once an hour, without any window.")
             + "</p><p>" + tr("The switch can be used when the first four steps are done – the blocks "

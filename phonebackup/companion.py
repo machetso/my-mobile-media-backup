@@ -440,6 +440,21 @@ def _port_open(address, timeout=1.0):
         return False
 
 
+def _refused(address, timeout=1.5):
+    """The phone answers, but nothing listens on the port: an announcement left over in the mDNS
+    cache after backup mode was switched off (user test 2026-11-24: after the automatic backup the
+    program tried to connect again and again). A connection that is silently dropped (VPN on the
+    phone) or works is NOT refused – the VPN hint still comes from the connection attempt."""
+    host, _, port = address.rpartition(":")
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout):
+            return False
+    except ConnectionRefusedError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def find_phone(cfg):
     """A paired phone that is in backup mode right now: (entry, address) or (None, None)."""
     known = {p["phone_id"]: p for p in phones(cfg)}
@@ -451,7 +466,7 @@ def find_phone(cfg):
         except ValueError:
             continue
         hit = match_token(known.values(), tokens)
-        if hit:
+        if hit and not _refused(addr):
             return hit, addr
     for p in known.values():          # mDNS may be blocked: try the last address
         addr = p.get("address")

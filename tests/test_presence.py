@@ -55,7 +55,7 @@ class Presence(unittest.TestCase):
                 mock.patch.object(presence, "_poke", poked.append), \
                 mock.patch.object(presence.time, "sleep", lambda s: None), \
                 mock.patch.object(presence, "_reachable", lambda ip, mac: (ip, mac) == ("198.51.100.75", "aa:bb:cc:dd:ee:02")):
-            self.assertEqual(presence.check_wifi(cfg), ["Pixel 10 Pro"])
+            self.assertEqual(presence.check_wifi(cfg), [("Pixel 10 Pro", None)])
         self.assertIn("198.51.100.75", poked)
         self.assertEqual(cfg["presence_wifi"][1]["ip"], "198.51.100.5")                # cfg not changed here
 
@@ -73,7 +73,7 @@ class Presence(unittest.TestCase):
         cfg = {"presence_wifi": [{"name": "Pixel 10 Pro", "ip": "192.0.2.9", "mac": "aa:bb:cc:dd:ee:ff"}]}
         entry = {"name": "Pixel 10 Pro", "secret": "ab" * 32, "phone_id": "x"}
         with mock.patch.object(presence, "check_app", lambda c: [(entry, "192.0.2.9:47825", True, False)]), \
-                mock.patch.object(presence, "check_wifi", lambda c: ["Pixel 10 Pro"]), \
+                mock.patch.object(presence, "check_wifi", lambda c: [("Pixel 10 Pro", None)]), \
                 mock.patch.object(presence, "check_bluetooth", lambda names: ["Galaxy A55"]):
             found = presence.scan(cfg)
         self.assertEqual([(f["name"], f["how"], f["ask"], f["auto"], f["self"]) for f in found],

@@ -198,8 +198,7 @@ class Server(private val ctx: Context, private val onEvent: (String) -> Unit) {
                 val c = if (news != null) BackupStatus.update(ctx, pc.id, news.first, news.second, news.third)
                         else MediaIndex.NewMedia(-1, -1, 0)
                 Response.json(out, 200, JSONObject().put("photos", c.photos).put("videos", c.videos)
-                    .put("bytes", c.bytes).put("k", KnownList.versionFor(ctx, pc.id))
-                    .put("want", if (BackupStatus.wanted()) BackupStatus.wantAt else 0L).toString(), keep)
+                    .put("bytes", c.bytes).put("k", KnownList.versionFor(ctx, pc.id)).toString(), keep)
                 return keep
             }
             // the backup's file list (user request 2026-11-23), sent when "k" above differs
@@ -212,7 +211,6 @@ class Server(private val ctx: Context, private val onEvent: (String) -> Unit) {
                 return keep
             }
             "POST /guard/start" -> {
-                BackupStatus.wantAt = 0L                    // the backup starts: the wish is done
                 val channel = runCatching { jsonBody(req).optString("channel") }.getOrNull().orEmpty()
                 UsbDebug.Guard.backupStarted(ctx, channel)
                 AppState.copying()
@@ -247,8 +245,12 @@ class Server(private val ctx: Context, private val onEvent: (String) -> Unit) {
             "POST /guard/end" -> {
                 AppState.copyingStopped()
                 val off = runCatching { jsonBody(req).optBoolean("off", true) }.getOrDefault(true)
+                // after an automatic backup over the cable (user 2026-11-24): USB debugging stays on while
+                // the cable is in and goes off 5 minutes after unplugging – a computer still cannot keep
+                // it on for longer
+                if (!off && UsbDebug.cableIn(ctx)) UsbDebug.Guard.keepForCable(ctx)
                 // switched on by this app → always off again (a computer cannot keep it on)
-                if (off || UsbDebug.Guard.switchedOnByApp(ctx)) UsbDebug.switchOff(ctx)
+                else if (off || UsbDebug.Guard.switchedOnByApp(ctx)) UsbDebug.switchOff(ctx)
                 else UsbDebug.Guard.reset(ctx)
                 Response.json(out, 200, """{"ok":true}""", keep)
                 return keep

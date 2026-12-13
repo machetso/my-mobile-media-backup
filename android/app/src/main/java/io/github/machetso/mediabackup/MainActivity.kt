@@ -74,46 +74,19 @@ class MainActivity : ComponentActivity() {
     /** Automatic backup must start backup mode from the background: Android allows that only for
      *  apps the user lets run unrestricted (battery). Asks once; without it the phone shows
      *  "Allow backup?" instead. */
-    /** What is missing for "Back up now" – null when it can start (user request 2026-11-20: the
-     *  button is grey then and a tap says what is missing, also which setting on the computer). */
-    private fun missingForBackup(paired: Boolean, now: Long): String? {
-        val info = BackupStatus.info
-        val fresh = info != null && now - info.at < BackupStatus.FRESH_MS
-        val cable = UsbDebug.cableIn(this) && canSwitchUsb
-        return when {
-            !hasAccess -> tr("Allow access to photos and videos first (“Allow access” on this screen).")
-            !paired -> tr("Pair this phone with your computer first: in the computer program click " +
-                "“Connect phone…” and scan the QR code.")
-            !fresh && !cable -> tr("Your computer was not found. Open “My Mobile Media Backup” on the computer – " +
-                "this phone must be in the same Wi-Fi, or plug in the USB cable.") +
-                (if (vpnOn) " " + tr("A VPN blocks the computer: exclude this app from the VPN.") else "")
-            fresh && info!!.ready == "no_backup" -> tr("Your computer has no backup of this phone yet: in the " +
-                "computer program click “New backup…” and back up this phone once.")
-            fresh && info!!.ready == "no_drive" -> tr("The backup drive is not connected to the computer: plug it " +
-                "in. Or choose another one in the computer program: Manage backups → choose this backup under " +
-                "“Your backups” → tab “Backup drives”.")
-            fresh && info!!.ready == "busy" -> tr("Your computer is busy with another job – try again in a moment.")
-            BackupStatus.photos == 0 && BackupStatus.videos == 0 -> tr("Everything is backed up.")
-            else -> null
-        }
-    }
-
-    /** "23 photos and 4 videos not backed up yet" + "Back up now" (user request 2026-11-20). */
+    /** "23 photos and 4 videos not backed up yet" (user request 2026-11-20) – only the status: the
+     *  "Back up now" button was removed (user request 2026-11-24), Auto backup does it. */
     @Composable
-    private fun BackupNowPanel(paired: Boolean) {
-        var now by remember { mutableStateOf(System.currentTimeMillis()) }
-        var why by remember { mutableStateOf("") }
+    private fun BackupNowPanel() {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             BackupStatus.load(this@MainActivity)
             while (true) {                          // count again every half minute
                 thread { BackupStatus.count(this@MainActivity) }
-                now = System.currentTimeMillis()
                 kotlinx.coroutines.delay(30_000)
             }
         }
         val p = BackupStatus.photos
         val v = BackupStatus.videos
-        val missing = missingForBackup(paired, now)
         Panel(tr("Backup"), Lcars.GOLD) {
             run {
                 Text(when {
@@ -122,22 +95,6 @@ class MainActivity : ComponentActivity() {
                     else -> tr("%s and %s (%s) not backed up yet.", trp("%d photo", "%d photos", p, p),
                         trp("%d video", "%d videos", v, v), BackupStatus.sizeText(BackupStatus.bytes))
                 }, fontWeight = FontWeight.SemiBold)
-                val ready = missing == null
-                Button(onClick = {
-                    if (!ready) { why = missing ?: ""; return@Button }
-                    why = ""
-                    BackupStatus.wantAt = System.currentTimeMillis()
-                    if (canSwitchUsb && !UsbDebug.Guard.engaged) UsbDebug.switchOnAdb(this@MainActivity)
-                    BackupService.start(this@MainActivity)
-                    UsbDebug.Guard.tick(this@MainActivity)
-                }, colors = if (ready) ButtonDefaults.buttonColors(containerColor = Glow.ON, contentColor = Color.White)
-                            else ButtonDefaults.buttonColors(containerColor = Color(0xFF555555), contentColor = Color(0xFFBBBBBB))) {
-                    Text(label(tr("Back up now")))
-                }
-                if (BackupStatus.wanted(now) && !AppState.isCopying(now))
-                    Text(tr("Waiting for your computer – the backup starts by itself."),
-                        style = MaterialTheme.typography.bodySmall)
-                if (why.isNotEmpty() && !ready) Text(why, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -442,7 +399,7 @@ class MainActivity : ComponentActivity() {
                 "videos – it never changes or deletes anything."),
                 style = MaterialTheme.typography.bodyMedium)
 
-            BackupNowPanel(computers.isNotEmpty())
+            BackupNowPanel()
 
             if (!hasAccess) {
                 Panel(tr("Access to photos and videos needed"), Lcars.GOLD) {
@@ -554,15 +511,7 @@ class MainActivity : ComponentActivity() {
                             // a backup is running: the icon's arrow with the moving light (2026-11-19)
                             if (AppState.isCopying(now)) BackupArrow(Modifier.padding(start = 10.dp))
                         }
-                        val left = when {
-                            fastOn -> UsbDebug.Guard.plainStatus(this@MainActivity)
-                            running && AppState.onCable -> tr("Stays on while the cable is plugged in.")
-                            running && AppState.idleLeft.isNotEmpty() ->
-                                tr("Switches off in %s if not used.", AppState.idleLeft)
-                            else -> ""
-                        }
-                        if (left.isNotEmpty()) Text(left, fontWeight = FontWeight.SemiBold)
-                        if (AppState.status.isNotEmpty()) Text(AppState.status, style = MaterialTheme.typography.bodySmall)
+                        // no countdown / status lines under the switch (user request 2026-11-24: not needed)
                         if (connectInfo.isNotEmpty()) Text(connectInfo, fontWeight = FontWeight.SemiBold)
                         if (computers.isEmpty()) Text(tr("Not paired yet: on the computer click " +
                             "“Connect phone…” and scan the QR code."), style = MaterialTheme.typography.bodySmall)
@@ -612,14 +561,18 @@ class MainActivity : ComponentActivity() {
                     homeNets.forEach { n ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(n.name.ifEmpty { tr("Wi-Fi without a name") }, Modifier.weight(1f))
-                            TextButton(onClick = {
+                            // a red button (user request 2026-11-24)
+                            Button(onClick = {
                                 HomeWifi.remove(this@MainActivity, n)
                                 homeNets = HomeWifi.list(this@MainActivity)
                                 HomeCheck.schedule(this@MainActivity)
-                            }) { Text(label(tr("Remove"))) }
+                            }, colors = ButtonDefaults.buttonColors(containerColor = Glow.RED_BRIGHT,
+                                contentColor = Color.White)) { Text(label(tr("Remove"))) }
                         }
                     }
-                    TextButton(onClick = {
+                    // a button like the others, only when the current Wi-Fi is not trusted yet (user request 2026-11-24)
+                    val trustedNow = remember(homeNets, wifiNow) { HomeWifi.current(this@MainActivity) != null }
+                    if (!trustedNow) Button(onClick = {
                         val perms = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
                         if (perms.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) addHomeWifi()
                         else askLocation.launch(perms)
@@ -636,10 +589,11 @@ class MainActivity : ComponentActivity() {
                 computers.forEach { pc ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(pc.name, Modifier.weight(1f))
-                        TextButton(onClick = {
+                        Button(onClick = {                          // red, like the Wi-Fi "Remove" (2026-11-24)
                             Identity.removeComputer(this@MainActivity, pc.id)
                             AppState.pairedChanged++
-                        }) { Text(label(tr("Remove"))) }
+                        }, colors = ButtonDefaults.buttonColors(containerColor = Glow.RED_BRIGHT,
+                            contentColor = Color.White)) { Text(label(tr("Remove"))) }
                     }
                 }
                 }

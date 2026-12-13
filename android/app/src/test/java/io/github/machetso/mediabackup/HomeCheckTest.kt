@@ -23,6 +23,17 @@ class HomeCheckTest {
         assertEquals("86ba11ac404608302c89f9333ca1e997", HomeCheck.replyProof2(secret, "0123456789abcdef", true))
     }
 
+    // check-in version 3 (only when something is new, 2026-11-24) – same values in tests/test_hello.py
+    @Test fun helloV3() {
+        val k = HomeCheck.helloKey(secret, "0123456789abcdef")
+        assertEquals("8b587c37696966a83ab09358ea08ac0b",
+            HomeCheck.helloProof3(secret, k, "0123456789abcdef", 1800000000L, "auto", 2, 1, 1))
+        assertEquals("c22b80aeb07d90fee8ff85f14267b5b5",
+            HomeCheck.replyProof3(secret, "0123456789abcdef", true, 1795551533L, listOf("DCIM/Camera", "Pictures")))
+        assertEquals("4bde03b54a3b456897b63dccad2dedbb",
+            HomeCheck.replyProof3(secret, "0123456789abcdef", true, -1L, emptyList()))
+    }
+
     @Test fun networkRange() {
         assertEquals("192.168.178.0", HomeWifi.networkOf(byteArrayOf(192.toByte(), 168.toByte(), 178.toByte(), 73), 24))
         assertEquals("10.0.0.0", HomeWifi.networkOf(byteArrayOf(10, 0, 3, 7), 16))

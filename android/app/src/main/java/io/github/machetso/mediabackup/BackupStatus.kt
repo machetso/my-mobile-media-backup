@@ -24,7 +24,6 @@ import org.json.JSONObject
 object BackupStatus {
     private const val PREFS = "backup_status"
     const val FRESH_MS = 10 * 60_000L          // older news from the computer: "not found"
-    const val WANT_MS = 5 * 60_000L            // "Back up now" waits this long for the computer
 
     data class Info(val pc: String, val at: Long, val since: Long, val folders: List<String>, val ready: String)
 
@@ -32,9 +31,6 @@ object BackupStatus {
     var photos by mutableStateOf(-1)           // -1 = not counted yet
     var videos by mutableStateOf(-1)
     var bytes by mutableStateOf(0L)            // their size together
-    var wantAt by mutableStateOf(0L)           // the user tapped "Back up now"
-
-    fun wanted(now: Long = System.currentTimeMillis()) = wantAt > 0 && now - wantAt < WANT_MS
 
     fun load(ctx: Context) {
         if (info != null) return

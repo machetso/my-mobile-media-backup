@@ -67,13 +67,19 @@ class OneClickTest(unittest.TestCase):
         self.assertIn("✗ Phone app paired", row.bar.blocks[2].toolTip())
         self.assertIn("✓ First backup made", row.bar.blocks[0].toolTip())
         w.cfg["phone_modes"] = {"Pixel 10 Pro": {"a": True, "w": 1, "b": False}}   # battery optional
-        with mock.patch.object(gui, "paired_for", lambda cfg, *n: {"name": "Pixel 10 Pro"}):
+        with mock.patch.object(gui.phonelink, "pairing_for_backup", lambda cfg, k, e: {"name": "Pixel 10 Pro"}):
             w._update_home()
             self.assertTrue(row.switch.isEnabled())
             self.assertIsNone(w._auto_target("Pixel 10 Pro"))         # switch still off
             row.switch.click()
             self.assertTrue(w.cfg["backup_profiles"][key]["auto"])
             self.assertEqual(w._auto_target("Pixel 10 Pro"), key)
+            # a needed step missing again (user 2026-12-13): greyed = off – no automatic backup
+            w.cfg["phone_modes"] = {"Pixel 10 Pro": {"a": False, "w": 1, "b": False}}
+            w._update_home()
+            self.assertFalse(row.switch.isEnabled())
+            self.assertFalse(row.switch.isChecked())
+            self.assertIsNone(w._auto_target("Pixel 10 Pro"))
 
     def test_phone_checks_in(self):
         """Battery-saving requests (2026-11-23): the phone checks in; a backup is wanted only with Auto
@@ -81,7 +87,8 @@ class OneClickTest(unittest.TestCase):
         from types import SimpleNamespace
         w = self.w
         key = "Pixel 10 Pro - Karen"
-        h = SimpleNamespace(name="Pixel 10 Pro", mode="auto", homes=1, unrestricted=True, time=time.time())
+        h = SimpleNamespace(name="Pixel 10 Pro", entry={"name": "Pixel 10 Pro"}, mode="auto", homes=1,
+                            unrestricted=True, time=time.time())
         self.assertFalse(w._hello_decide(h))                              # Auto backup off, nothing clicked
         w._wanted[key] = time.time()                                      # "Update backup" while away
         self.assertTrue(w._hello_decide(h))
@@ -91,7 +98,9 @@ class OneClickTest(unittest.TestCase):
         self.assertEqual(w.cfg["phone_modes"]["Pixel 10 Pro"], {"a": True, "w": 1, "b": True})
         w._auto_pending = None
         w.cfg.setdefault("backup_profiles", {}).setdefault(key, {})["auto"] = True
-        self.assertTrue(w._hello_decide(h))                               # Auto backup on and due
+        with mock.patch.object(self.gui.phonelink, "pairing_for_backup",     # a check-in = a paired phone
+                               lambda cfg, k, e: {"name": "Pixel 10 Pro"}):
+            self.assertTrue(w._hello_decide(h))                           # Auto backup on and due
         self.assertNotIn("key", w._auto_pending)
         w._update_home()
         w._fill_phone_rows()

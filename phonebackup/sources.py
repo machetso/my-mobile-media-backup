@@ -428,6 +428,10 @@ class PhoneHasher(threading.Thread):
             self.finished_rels.update(self.rels)
             self.cond.notify_all()
 
+    def ready(self, rel):
+        with self.cond:
+            return rel in self.finished_rels
+
     def get(self, rel, timeout=600):
         with self.cond:
             self.cond.wait_for(lambda: rel in self.finished_rels, timeout=timeout)

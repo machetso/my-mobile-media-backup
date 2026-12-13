@@ -204,13 +204,25 @@ class Progress:
     time left, and the file(s) being copied right now (`begin` / `end` per file)."""
 
     SPEED_WINDOW = 5.0
+    # reading the copies back for the check: until it was measured, assumed this much faster than
+    # the transfer from the phone (two drives read at the same time)
+    VERIFY_FACTOR = 4.0
 
-    def __init__(self, total_files, total_bytes, channel=""):
+    def __init__(self, total_files, total_bytes, channel="", verify_total=0):
         self.channel = channel                       # "background": its own line (user 2026-11-23)
         self.total_files = total_files
         self.total_bytes = total_bytes
         self.files = 0
         self.bytes = 0
+        # the check after each file (read back from every drive) counts in percent and time left
+        # (user 2026-12-13: a 14 GB video showed "1 s left" for minutes while it was checked)
+        self.verify_total = verify_total
+        self.vbytes = 0
+        self._vtime = 0.0                            # seconds spent reading back
+        self._vlast = None
+        self._tspeed = 0.0                           # last measured transfer speed
+        self._status = ""                            # "Checking the copy on the drives …"
+        self._sfile = (0, 0)                         # (bytes read back, to read back) of this file
         self.start = time.monotonic()
         self._last = 0.0
         self._lock = threading.Lock()
@@ -230,6 +242,27 @@ class Progress:
             self._active.pop(token, None)
             if done:
                 self.files += 1
+        self.update()
+
+    def status(self, text="", check_total=0):
+        """A step of the current file with its own line (empty = none); check_total: the bytes it
+        reads back (shown as a percentage)."""
+        with self._lock:
+            self._status = text
+            self._sfile = (0, check_total)
+            self._vlast = None
+        self.update(force=True)
+
+    def verified(self, n):
+        """n bytes of a copy were read back (the check)."""
+        with self._lock:
+            now = time.monotonic()
+            if self._vlast is not None:
+                self._vtime += min(now - self._vlast, 2.0)    # pauses (fsync) are not reading
+            self._vlast = now
+            self.vbytes += n
+            done, tot = self._sfile
+            self._sfile = (done + n, tot)
         self.update()
 
     def _speed(self, now):
@@ -252,26 +285,42 @@ class Progress:
             self._last = now
             speed = self._speed(now)
             avg = self.bytes / max(now - self.start, 0.001)
-            remaining = (self.total_bytes - self.bytes) / speed if speed > 0 else 0
-            if not self.total_bytes and self.files:          # a step that only counts files
-                rate = self.files / max(now - self.start, 0.001)
-                remaining = (self.total_files - self.files) / rate
+            if speed > 0:
+                self._tspeed = speed
+            tspeed = speed if speed > 0 else self._tspeed     # no data during the check: the last speed
+            remaining = (self.total_bytes - self.bytes) / tspeed if tspeed > 0 else 0
             # by bytes; a step that only counts files (no sizes) by files – it showed "100 %" at
             # the start (user 2026-11-23)
             pct = (100.0 * self.bytes / self.total_bytes if self.total_bytes else
                    100.0 * self.files / self.total_files if self.total_files else 100.0)
+            if self.verify_total and tspeed > 0:
+                vspeed = (self.vbytes / self._vtime if self._vtime > 0.5 and self.vbytes
+                          else tspeed * self.VERIFY_FACTOR)
+                vleft = max(self.verify_total - self.vbytes, 0) / vspeed
+                t_all = self.total_bytes / tspeed + self.verify_total / vspeed
+                t_done = self.bytes / tspeed + min(self.vbytes, self.verify_total) / vspeed
+                remaining += vleft
+                pct = 100.0 * t_done / t_all if t_all > 0 else pct
+            if not self.total_bytes and self.files:          # a step that only counts files
+                rate = self.files / max(now - self.start, 0.001)
+                remaining = (self.total_files - self.files) / rate
             active = list(self._active.values()) or ([current] if current else [])
             files = self.files
+            status = self._status
+            sdone, stot = self._sfile
+            if status and stot:
+                status = f"{status} {min(100.0 * sdone / stot, 100.0):.0f} %"
         line = "  " + tr("%5.1f%%  %d/%d files  %s/%s  %s/s  ETA %s  %s", pct, files,
                          self.total_files, human_size(self.bytes), human_size(self.total_bytes),
-                         human_size(speed), human_duration(remaining), ", ".join(active))
+                         human_size(speed), human_duration(remaining), status or ", ".join(active))
         lines = getattr(self, "lines", None)
         if _handler:
             _handler.progress({"files": files, "total_files": self.total_files, "lines": lines() if lines else None,
                                "to_go": max(self.total_files - files, 0), "percent": pct,
                                "bytes": self.bytes, "total_bytes": self.total_bytes,
                                "speed": speed, "speed_avg": avg, "eta": remaining,
-                               "current": ", ".join(active), "active": active, "channel": self.channel})
+                               "current": ", ".join(active), "active": active, "channel": self.channel,
+                               "status": status})
             return
         width = shutil.get_terminal_size((100, 20)).columns - 1
         line = line[:width]

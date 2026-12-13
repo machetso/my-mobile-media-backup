@@ -2036,7 +2036,7 @@
   "<b>Backup drive connected</b> – a drive of this backup must be connected (VeraCrypt: opened). The automatic backup never chooses other drives.": "<b>כונן גיבוי מחובר</b> – כונן של הגיבוי הזה חייב להיות מחובר (VeraCrypt: פתוח). הגיבוי האוטומטי לעולם לא בוחר כוננים אחרים.",
   "<b>Phone app paired</b> – install the phone app and pair it with this computer: “Help connect…” on the start screen, scan the QR code with the phone.": "<b>אפליקציית הטלפון מותאמת</b> – יש להתקין את אפליקציית הטלפון ולהתאים אותה למחשב הזה: “עזרה בחיבור…” במסך הפתיחה, ולסרוק את קוד ה-QR עם הטלפון.",
   "<b>“Allow without asking”</b> – in the phone app under “When your computer wants a backup”.": "<b>“לאשר בלי לשאול”</b> – באפליקציית הטלפון תחת “כשהמחשב שלך רוצה גיבוי”.",
-  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there the phone checks in with this computer. Without it the backup runs over the USB cable only.": "<b>Wi-Fi מהימן בטלפון</b> (אופציונלי) – באפליקציית הטלפון תחת “Wi-Fi מהימן”: יש להקיש על “לסמוך על ה-Wi-Fi הנוכחי” כשהטלפון מחובר ל-Wi-Fi הביתי (אפשר כמה). רק שם הטלפון יוצר קשר עם המחשב הזה. בלי זה הגיבוי פועל רק דרך כבל ה-USB.",
+  "<b>Trusted Wi-Fi on the phone</b> (optional) – in the phone app under “Trusted Wi-Fi”: tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi (several are possible). Only there a backup starts without asking; elsewhere the phone asks first. Without it the backup runs over the USB cable only.": "<b>Wi-Fi מהימן בטלפון</b> (אופציונלי) – באפליקציית הטלפון תחת “Wi-Fi מהימן”: יש להקיש על “לסמוך על ה-Wi-Fi הנוכחי” כשהטלפון מחובר ל-Wi-Fi הביתי (אפשר כמה). רק שם גיבוי מתחיל בלי לשאול; בכל מקום אחר הטלפון שואל קודם. בלי זה הגיבוי פועל רק דרך כבל ה-USB.",
   "<b>Battery: unrestricted</b> (optional) – on the phone: Settings → Apps → My Mobile Media Backup → Battery → “Unrestricted”. Then the backup starts without any tap; without it the phone asks once per backup (“Allow backup?”).": "<b>סוללה: ללא הגבלה</b> (אופציונלי) – בטלפון: הגדרות → אפליקציות → My Mobile Media Backup → סוללה → “ללא הגבלה”. אז הגיבוי מתחיל בלי שום הקשה; בלי זה הטלפון שואל פעם אחת בכל גיבוי (“לאפשר גיבוי?”).",
   "First backup made": "בוצע גיבוי ראשון",
   "The first backup of this phone was made by hand – it says which folders and which drives.": "הגיבוי הראשון של הטלפון הזה נוצר ידנית – הוא קובע אילו תיקיות ואילו כוננים.",
@@ -2050,7 +2050,7 @@
   "“Allow without asking” on the phone": "“לאשר בלי לשאול” בטלפון",
   "The phone app allows a backup without asking.": "אפליקציית הטלפון מאשרת גיבוי בלי לשאול.",
   "Trusted Wi-Fi on the phone": "Wi-Fi מהימן בטלפון",
-  "The phone trusts your home Wi-Fi – there it checks in with this computer (when it joins the Wi-Fi, when it is charging and every 30 minutes).": "הטלפון סומך על ה-Wi-Fi הביתי שלך – שם הוא יוצר קשר עם המחשב הזה (כשהוא מתחבר ל-Wi-Fi, כשהוא נטען וכל 30 דקות).",
+  "The phone trusts your home Wi-Fi – there a backup starts without asking.": "הטלפון סומך על ה-Wi-Fi הביתי שלך – שם גיבוי מתחיל בלי לשאול.",
   "Optional. Without it the automatic backup runs only over the USB cable. For backups without a cable: in the phone app under “Trusted Wi-Fi” tap “Trust the current Wi-Fi” while the phone is in your home Wi-Fi.": "אופציונלי. בלי זה הגיבוי האוטומטי פועל רק דרך כבל ה-USB. לגיבויים בלי כבל: באפליקציית הטלפון תחת “Wi-Fi מהימן” יש להקיש על “לסמוך על ה-Wi-Fi הנוכחי” כשהטלפון מחובר ל-Wi-Fi הביתי.",
   "Battery: unrestricted": "סוללה: ללא הגבלה",
   "The backup starts on the phone without any tap (battery: unrestricted).": "הגיבוי מתחיל בטלפון בלי שום הקשה (סוללה: ללא הגבלה).",
@@ -2060,7 +2060,7 @@
   "In the phone app under “When your computer wants a backup” choose “Allow without asking”. Android then asks to let the app run unrestricted – allow it.": "באפליקציית הטלפון תחת “כשהמחשב שלך רוצה גיבוי” יש לבחור “לאשר בלי לשאול”. Android ישאל אז אם לאפשר לאפליקציה לפעול ללא הגבלה – יש לאשר.",
   "%s (optional)": "%s (אופציונלי)",
   "The switch can be used when the first four steps are done – the blocks show which ones are (point at a block for details). The last two are optional:": "אפשר להשתמש במתג כשארבעת השלבים הראשונים הושלמו – הבלוקים מראים אילו הושלמו (יש להצביע על בלוק לפרטים). השניים האחרונים אופציונליים:",
-  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins your home Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "כש<b>גיבוי אוטומטי</b> מופעל, הגיבוי פועל לגמרי מעצמו: הטלפון יוצר קשר עם המחשב הזה כשהוא מתחבר ל-Wi-Fi הביתי, כשהוא נטען וכל 30 דקות – בין לבין שום דבר לא פועל בטלפון (חוסך סוללה). אז מועתקים התמונות והסרטונים החדשים – לכל היותר פעם בשעה, בלי שום חלון.",
+  "With <b>Auto backup</b> on, the backup runs completely by itself: the phone checks in with this computer when it joins a Wi-Fi, when it is charging and every 30 minutes – nothing runs on the phone in between (saves battery). Then the new photos and videos are copied – at most once an hour, without any window.": "כש<b>גיבוי אוטומטי</b> מופעל, הגיבוי פועל לגמרי מעצמו: הטלפון יוצר קשר עם המחשב הזה כשהוא מתחבר לרשת Wi-Fi, כשהוא נטען וכל 30 דקות – בין לבין שום דבר לא פועל בטלפון (חוסך סוללה). אז מועתקים התמונות והסרטונים החדשים – לכל היותר פעם בשעה, בלי שום חלון.",
   "about %d min left": "נותרו כ-%d דק׳",
   "%d new photos and videos secured.": "%d תמונות וסרטונים חדשים אובטחו.",
   "Automatic backup running": "גיבוי אוטומטי פועל",
@@ -2810,6 +2810,12 @@
   "No trusted Wi-Fi yet.": "עדיין אין Wi-Fi מהימן.",
   "Trust the current Wi-Fi (%s)": "לסמוך על ה-Wi-Fi הנוכחי (%s)",
   "Trust the current Wi-Fi": "לסמוך על ה-Wi-Fi הנוכחי",
-  "To see the Wi-Fi's name, switch on Location on the phone once.": "כדי לראות את שם ה-Wi-Fi, יש להפעיל פעם אחת את המיקום בטלפון."
+  "To see the Wi-Fi's name, switch on Location on the phone once.": "כדי לראות את שם ה-Wi-Fi, יש להפעיל פעם אחת את המיקום בטלפון.",
+  "Checking the copy on the drives (%s) …": "בודק את העותק בכוננים (%s) …",
+  "Waiting for the phone's SHA-256 of %s …": "ממתין ל-SHA-256 של הטלפון עבור %s …",
+  "the last automatic backup started less than %d minutes ago": "הגיבוי האוטומטי האחרון התחיל לפני פחות מ-%d דקות",
+  "The phone app was restarted after the update – backup mode is on again.": "אפליקציית הטלפון הופעלה מחדש אחרי העדכון – מצב גיבוי פעיל שוב.",
+  "%s checked in (%s) – Auto backup: the phone looks for new photos and videos; if there are any, the backup starts.": "%s יצר קשר (%s) – גיבוי אוטומטי: הטלפון מחפש תמונות וסרטונים חדשים; אם יש כאלה, הגיבוי מתחיל.",
+  "%s answered: nothing new – no backup needed": "%s ענה: אין שום דבר חדש – אין צורך בגיבוי"
  }
 }

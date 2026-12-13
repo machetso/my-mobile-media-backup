@@ -109,17 +109,25 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
     stream_sha, wres, last_err = None, None, ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         temps = [d.tmp / f"{uuid.uuid4().hex}.part" for d in targets]
-        counted = [0]
+        counted, counted_v = [0], [0]
 
         def on_bytes(n):
             counted[0] += n
             prog.update(add_bytes=n, current=sf.name)
 
+        def on_verify(n):
+            counted_v[0] += n
+            prog.verified(n)
+
+        def on_check():
+            prog.status(tr("Checking the copy on the drives (%s) …", sf.name), sf.size * len(temps))
+
         try:
             stream_sha, n, wres = stream_copy(source.open_stream(sf), temps,
                                               fsync=cfg.get("fsync", True), on_bytes=on_bytes,
-                                              cancel=cancel)
+                                              cancel=cancel, on_verify=on_verify, on_check=on_check)
         except Cancelled:
+            prog.status()
             for t in temps:
                 _remove(t)
             raise
@@ -133,8 +141,12 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
         if stream_sha is not None and n != sf.size:
             last_err = both.tr("incomplete transfer (%d of %d bytes)", n, sf.size)
             stream_sha = None
+        prog.status()
         if stream_sha is not None and hasher is not None:
+            if not hasher.ready(sf.rel):
+                prog.status(tr("Waiting for the phone's SHA-256 of %s …", sf.name))
             phone_sha = hasher.get(sf.rel)
+            prog.status()
             if phone_sha is None:
                 res.transfer_check = both.tr("n/a (source could not hash this file)")
             elif phone_sha != stream_sha:
@@ -150,6 +162,7 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
         for t in temps:
             _remove(t)
         prog.bytes -= counted[0]
+        prog.vbytes -= counted_v[0]
         if attempt < MAX_ATTEMPTS and source.is_connected():
             time.sleep(1)
             continue
@@ -419,7 +432,8 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     hasher = None
     switches = []                 # connection changes during the run (SourceSwitch)
     first_connection = _connection_text(source)
-    prog = ui.Progress(len(todo), total_bytes)
+    # the check of every copy (read back from each drive) counts in percent and time left (2026-12-13)
+    prog = ui.Progress(len(todo), total_bytes, verify_total=sum(sf.size * len(need) for sf, _, need in todo))
     if not any(d.alive for d in dests) and status == "COMPLETED":
         status = "ABORTED (no usable destination)"
         todo = []

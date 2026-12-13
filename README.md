@@ -8,7 +8,7 @@ file by file, sorted by year and month, with a report after every backup. For Wi
 ## Key features
 
 * **One click** – phone and computer show how many photos and videos are not backed up yet (and how
-  big they are); one tap on the phone or one click on the computer updates the backup.
+  big they are); one click on the computer updates the backup – or Auto backup does it by itself.
 * **Only new photos and videos are copied** – the second backup takes minutes, not hours.
 * **Every file is checked.** The phone calculates a fingerprint (SHA-256) of each file, the
   program compares it with what arrived and again with what was written to the drive.
@@ -54,7 +54,8 @@ this is why you can simply press **Update backup** once a week.
 Plug in the drive. On the start screen, your phone has its own **Update backup** button – click it.
 Only new photos and videos are copied. With the phone app (see *Tips*) the phone does not even have
 to be plugged in: when it is in the same Wi-Fi, its line says for example *Nearby – 23 photos and
-4 videos (1.5 GB) not backed up yet*, and one click is enough. Or tap **Back up now** on the phone.
+4 videos (1.5 GB) not backed up yet*, and one click is enough. With **Auto backup** switched on, not
+even that click is needed.
 
 ### Tips
 
@@ -72,17 +73,19 @@ to be plugged in: when it is in the same Wi-Fi, its line says for example *Nearb
 * **Start screen:** the connection status (red = no phone connected, yellow = something to do on
   the phone, green = connected – it also says how: USB cable or Wi-Fi, and whether the data transfer
   is verified), **Help connect…** and **Possible connections**. A known phone in the same network is
-  shown as *nearby*, with **Back up now** – at home, in the office, wherever it was connected before. **New backup…** starts a backup of
+  shown as *nearby* – at home, in the office, wherever it was connected before. **New backup…** starts a backup of
   another phone, or with other folders or drives. Below it **Your phones** – one entry per backup
   with the date of the last backup, how many photos and videos are not backed up yet (when the
   phone is nearby or connected) and its own **Update backup** button. The button is grey while
   one click cannot start the backup; a click then says what is missing. The **Auto backup** switch of
   each phone lets the backup run by itself when the phone is near; small blocks show what is still
-  missing and the next step.
+  missing and the next step. Until every needed step is done, the switch is grey and off. Two phones
+  of the same model (e.g. two Pixel 10 Pro) are told apart by their pairing, never mixed up.
 * **Side bar:** Smartphone Backups, Manage backups, Secure backups, the gear (program settings),
   Manual and About. The globe
   top right changes the language.
-* **Bottom:** progress, speed and remaining time, with **Cancel** (stops after the current file),
+* **Bottom:** progress, speed and remaining time – the check of every copy on the drives counts too;
+  an orange line shows when the copies are being read back. With **Cancel** (stops after the current file),
   **Open report** and **Open backup folder**. Every job also writes a log file.
 
 ### Connecting the phone
@@ -128,13 +131,11 @@ what is not backed up yet.
   from the Releases page. Over the USB cable the program can install the app itself; it always
   **asks first** and says which phone, which version and why.
 * **Backup:** shows how many photos and videos are not backed up yet and how big they are, for
-  example *23 photos and 4 videos (1.5 GB) not backed up yet*. **Back up now** starts the backup:
-  the phone connects, the computer updates the backup by itself. When something is missing (the
-  computer program is not running, the backup drive is not connected, …) the button is grey and a
-  tap says what to do.
+  example *23 photos and 4 videos (1.5 GB) not backed up yet*. The backup itself is started on the
+  computer (**Update backup**) or by **Auto backup**.
 * **Allow backup:** one switch. On = the fastest connection – USB debugging and Wireless debugging
   where the app may switch them, and the app's own read-only access over the Wi-Fi. Next to it:
-  *Connection established* or *Not connected*; below it how long it stays on. **Disconnect**
+  *Connection established* or *Not connected*. **Disconnect**
   switches everything off. After every backup the computer switches debugging off again
   (*Switch … off after the backup*, on by default). The developer options stay on.
 * **When your computer wants a backup:**
@@ -146,8 +147,9 @@ what is not backed up yet.
   The question *Allow backup?* also appears right in the open app.
 * **Saving the battery:** nothing listens all the time. The phone checks in with the computer when it
   joins a Wi-Fi, when it is charging and every 30 minutes – in any Wi-Fi, without anything that
-  identifies it. Only in a **Trusted Wi-Fi** (*Trust the current Wi-Fi*) a backup may start without
-  asking; elsewhere the phone always asks first.
+  identifies it. Only in a **Trusted Wi-Fi** (*Trust the current Wi-Fi* – the button is only shown
+  while the current Wi-Fi is not trusted yet) a backup may start without asking; elsewhere the phone
+  always asks first. **Remove** (red) takes a Wi-Fi or a paired computer off the list.
 * **VPN on the phone:** a VPN that sends everything through the tunnel stops the computer from
   reaching the app over the Wi-Fi. The app then shows a red hint at the top with **Open VPN
   settings**, and the computer says so too: exclude *My Mobile Media Backup* from the VPN, or use

@@ -9,7 +9,7 @@ Linux.
 ## Funciones principales
 
 * **Un clic**: el teléfono y el equipo muestran cuántas fotos y vídeos están todavía sin copiar (y
-  cuánto ocupan); un toque en el teléfono o un clic en el equipo actualiza la copia.
+  cuánto ocupan); un clic en el equipo actualiza la copia, o la Copia automática lo hace sola.
 * **Solo se copian las fotos y los vídeos nuevos**: la segunda copia tarda minutos, no horas.
 * **Se comprueba cada archivo.** El teléfono calcula una huella (SHA-256) de cada archivo y el
   programa la compara con lo que ha llegado y otra vez con lo que se ha escrito en la unidad.
@@ -56,8 +56,8 @@ basta con pulsar **Actualizar copia** una vez a la semana.
 Conecta la unidad. En la pantalla de inicio, tu teléfono tiene su propio botón **Actualizar copia**:
 haz clic en él. Solo se copian las fotos y los vídeos nuevos. Con la app del teléfono (ver
 *Consejos*) ni siquiera hace falta conectar el teléfono: cuando está en el mismo Wi-Fi, su línea
-dice por ejemplo *Cerca – 23 fotos y 4 vídeos (1,5 GB) todavía sin copiar*, y basta con un clic. O
-toca **Copiar ahora** en el teléfono.
+dice por ejemplo *Cerca – 23 fotos y 4 vídeos (1,5 GB) todavía sin copiar*, y basta con un clic. Con
+la **Copia automática** activada, ni siquiera hace falta ese clic.
 
 ### Consejos
 
@@ -75,7 +75,7 @@ toca **Copiar ahora** en el teléfono.
 * **Pantalla de inicio:** el estado de la conexión (rojo = ningún teléfono conectado, amarillo = hay
   algo que hacer en el teléfono, verde = conectado; también dice cómo: cable USB o Wi-Fi, y si la
   transferencia de datos está verificada), **Ayuda para conectar…** y **Conexiones posibles**. Un
-  teléfono conocido en la misma red aparece como *cerca*, con **Copiar ahora**: en casa, en la
+  teléfono conocido en la misma red aparece como *cerca*: en casa, en la
   oficina, dondequiera que se haya conectado antes.
   **Nueva copia…** inicia una copia de otro teléfono, o con otras carpetas o unidades. Debajo, **Tus
   teléfonos**: una entrada por copia con la fecha de la última copia, cuántas fotos y vídeos están
@@ -83,10 +83,13 @@ toca **Copiar ahora** en el teléfono.
   copia**. El botón está gris mientras un clic no pueda iniciar la copia; entonces un clic te dice
   qué falta. El interruptor **Copia automática** de cada teléfono hace que la copia se haga sola
   cuando el teléfono está cerca; unos pequeños bloques muestran lo que todavía falta y el siguiente
-  paso.
+  paso. Mientras no estén hechos todos los pasos necesarios, el interruptor está gris y desactivado.
+  Dos teléfonos del mismo modelo (p. ej. dos Pixel 10 Pro) se distinguen por su emparejamiento y
+  nunca se confunden.
 * **Barra lateral:** Copias de teléfonos, Gestionar copias, Copias seguras, el engranaje (ajustes
   del programa), Manual y Acerca de. El globo de arriba a la derecha cambia el idioma.
-* **Abajo:** progreso, velocidad y tiempo restante, con **Cancelar** (se detiene después del archivo
+* **Abajo:** progreso, velocidad y tiempo restante (también cuenta la comprobación de cada copia en
+  las unidades; una línea naranja indica cuándo se están releyendo las copias), con **Cancelar** (se detiene después del archivo
   actual), **Abrir informe** y **Abrir carpeta de copia**. Cada tarea escribe también un archivo de
   registro.
 
@@ -137,14 +140,12 @@ equipo muestran lo que está todavía sin copiar.
   descarga de la página de versiones. Por el cable USB, el programa puede instalar la app él mismo;
   siempre **pregunta antes** y dice qué teléfono, qué versión y por qué.
 * **Copia:** muestra cuántas fotos y vídeos están todavía sin copiar y cuánto ocupan, por ejemplo
-  *23 fotos y 4 vídeos (1,5 GB) todavía sin copiar*. **Copiar ahora** inicia la copia: el teléfono
-  se conecta y el equipo actualiza la copia por sí solo. Cuando falta algo (el programa del equipo
-  no está abierto, la unidad de copia no está conectada, …) el botón está gris y un toque te dice
-  qué hacer.
+  *23 fotos y 4 vídeos (1,5 GB) todavía sin copiar*. La copia en sí se inicia en
+  el equipo (**Actualizar copia**) o mediante la **Copia automática**.
 * **Permitir copia:** un solo interruptor. Activado = la conexión más rápida: la depuración por USB
   y la Depuración inalámbrica, donde la app puede activarlas, y el acceso de solo lectura de la
-  propia app por el Wi-Fi. Al lado: *Conexión establecida* o *No conectado*; debajo, cuánto tiempo
-  sigue activado. **Desconectar** lo desactiva todo. Después de cada copia, el equipo vuelve a
+  propia app por el Wi-Fi. Al lado: *Conexión establecida* o *No conectado*.
+  **Desconectar** lo desactiva todo. Después de cada copia, el equipo vuelve a
   desactivar la depuración (*Desactivar … después de la copia*, activado por defecto). Las opciones
   para desarrolladores siguen activadas.
 * **Cuando tu equipo quiera una copia:**
@@ -157,8 +158,10 @@ equipo muestran lo que está todavía sin copiar.
   La pregunta *¿Permitir la copia?* aparece también directamente en la app abierta.
 * **Ahorrar batería:** nada está escuchando todo el tiempo. El teléfono se comunica con el equipo
   cuando se conecta a un Wi-Fi, cuando se está cargando y cada 30 minutos, en cualquier Wi-Fi y sin
-  nada que lo identifique. Solo en un **Wi-Fi de confianza** (*Confiar en el Wi-Fi actual*) una
-  copia puede empezar sin preguntar; en otros sitios el teléfono siempre pregunta primero.
+  nada que lo identifique. Solo en un **Wi-Fi de confianza** (*Confiar en el Wi-Fi actual*: el
+  botón solo aparece mientras el Wi-Fi actual todavía no es de confianza) una copia puede empezar sin
+  preguntar; en otros sitios el teléfono siempre pregunta primero. **Quitar** (en rojo) saca de la
+  lista un Wi-Fi o un equipo emparejado.
 * **VPN en el teléfono:** una VPN que envía todo por el túnel impide que el equipo llegue a la app
   por el Wi-Fi. Entonces la app muestra arriba un aviso rojo con **Abrir ajustes de VPN**, y el
   equipo también lo dice: excluye *My Mobile Media Backup* de la VPN, o usa el cable.

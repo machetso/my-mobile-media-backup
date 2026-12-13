@@ -6,6 +6,7 @@ Everything visual lives here: the style sheet, the colours used in texts, and th
 side navigation. The window code only asks `starship()` and uses the names below.
 """
 
+import re
 import atexit
 import shutil
 import tempfile
@@ -401,7 +402,9 @@ class _NavButton(QPushButton):
         f = QFont(base)
         f.setWeight(QFont.DemiBold)
         f.setPointSizeF(base.pointSizeF() * 1.3 if base.pointSizeF() > 0 else 15)
-        words = self.label.text().split() or [""]
+        # the label breaks lines at spaces AND after hyphens ("SMARTPHONE-" / "BACKUPS"): only those
+        # pieces have to fit
+        words = [w for w in re.split(r"\s+|(?<=-)", self.label.text()) if w] or [""]
         while (f.pointSizeF() > base.pointSizeF() and
                max(QFontMetrics(f).horizontalAdvance(w) for w in words) > LcarsFrame.SIDE - 16):
             f.setPointSizeF(f.pointSizeF() - 0.5)
@@ -419,6 +422,19 @@ class _NavButton(QPushButton):
 
     def minimumSizeHint(self):
         return self.sizeHint()
+
+
+def same_font_size(labels) -> float:
+    """Give all `labels` the smallest font size among them (buttons of one group never differ)."""
+    sizes = [lab.font().pointSizeF() for lab in labels]
+    if not sizes:
+        return 0.0
+    size = min(sizes)
+    for lab in labels:
+        f = lab.font()
+        f.setPointSizeF(size)
+        lab.setFont(f)
+    return size
 
 
 class _GlobeButton(QToolButton):
@@ -527,6 +543,10 @@ class LcarsFrame(QWidget):
             short.setFixedSize(self.SIDE, 26)
             short.setStyleSheet(f"QFrame#lcarsFill{{background:{RED}}}")
         side.addWidget(short)
+        # one font size for every button in the column (user 2026-12-10: in German "Smartphone-Backups"
+        # was smaller than the rest – each button used to shrink on its own): the smallest needed
+        self.nav_font_size = same_font_size([w.label for w in self.buttons.values()
+                                             if isinstance(w, _NavButton) and w.label.pixmap().isNull()])
         grid.addLayout(side, 0, 0)
         body = QVBoxLayout()
         body.setContentsMargins(10, self.TOP + 30, 10, self.BOTTOM + self.GAP + 4)
