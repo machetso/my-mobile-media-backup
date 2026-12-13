@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.9.2] - 2026-12-13
 
 - **Auto backup only when everything is ready.** Until every needed step is done the switch is grey
   and off – and the program acts exactly like that.

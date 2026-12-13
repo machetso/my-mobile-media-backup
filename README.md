@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.1**
+**Version 0.9.9.2**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.

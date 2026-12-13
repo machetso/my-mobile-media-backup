@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.1**
+**Versión 0.9.9.2**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
