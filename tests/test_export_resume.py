@@ -191,6 +191,7 @@ class Resume(unittest.TestCase):
         self.assertEqual([r.type for r in self.runs()], ["full", "incremental", "differential"])
 
 
+@unittest.skipUnless(_sys.platform.startswith("linux"), "network shares of the file manager (gvfs): Linux only")
 class NetworkShares(unittest.TestCase):
     """Network drives (user request 2026-12-14): each share is a drive of its own."""
     G = "/run/user/1000/gvfs"
