@@ -11,6 +11,7 @@ Backups tab: the known backups on top; choose one and
 Program settings: standard folders for new backups and the phones paired with this computer.
 """
 
+import sqlite3
 import html
 import os
 import sys
@@ -773,6 +774,7 @@ class BackupsTabMixin:
                 self._scan_again = True
             self._refresh_backups()
             self._update_home()
+            QTimer.singleShot(0, self._offer_video_groups)
         if self._scan_again:
             self._scan_again = False
             QTimer.singleShot(0, self._scan_drives)
@@ -895,6 +897,7 @@ class BackupsTabMixin:
         self.backup_tabs.addTab(self._build_backup_drives_tab(), tr("Destination drives"))
         self.backup_tabs.addTab(self._build_backup_phone_tab(), tr("Phone folders"))
         self.backup_tabs.addTab(self._build_backup_import_tab(), tr("Import media"))
+        self.backup_tabs.addTab(self._build_backup_google_tab(), tr("Processed file versions"))
         self.backup_tabs.addTab(self._build_backup_history_tab(), tr("Backup history"))
         _size_of_current_only(self.backup_tabs)
         box = QVBoxLayout()
@@ -1065,6 +1068,151 @@ class BackupsTabMixin:
         lay.addLayout(row)
         lay.addStretch()
         return w
+
+    def _build_backup_google_tab(self):
+        """Files downloaded by hand from Google that are another version of a phone file
+        (googleversions.py, user request 2026-12-14)."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lab = QLabel(tr("Adds files you downloaded yourself from Google – e.g. a video that Google Photos "
+                        "processed and that never came back to the phone – to this backup, next to the phone "
+                        "file they belong to (the same name, e.g. PXL_20261201_100000123). The versions of a "
+                        "video go together into its folder. Every file is checked with SHA-256, files already "
+                        "in the backup are not copied twice, and the downloaded files are only read."))
+        lab.setWordWrap(True)
+        lab.setStyleSheet(f"color:{GRAY}")
+        lay.addWidget(lab)
+        self.gv_paths, self.gv_items = [], []
+        self.gv_tree = QTreeWidget()
+        # the video's basics in a column of their own (user 2026-12-14)
+        self.gv_tree.setHeaderLabels([tr("File"), tr("Video"), tr("Belongs to"), tr("Size"), tr("Status")])
+        self.gv_tree.setRootIsDecorated(False)
+        self.gv_tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.gv_tree.header().setSectionResizeMode(QHeaderView.ResizeToContents)
+        lay.addWidget(self.gv_tree, 1)
+        add_files = QPushButton(tr("Add files…"))
+        add_files.clicked.connect(self._gv_add_files)
+        add_folder = QPushButton(tr("Add folder…"))
+        add_folder.clicked.connect(self._gv_add_folder)
+        sel_all = QPushButton(tr("Select all"))
+        sel_all.clicked.connect(self.gv_tree.selectAll)
+        rm = QPushButton(tr("Remove"))
+        rm.clicked.connect(self._gv_remove)
+        lay.addWidget(flow_row(add_files, add_folder, sel_all, rm))
+        row = QHBoxLayout()
+        self.gv_info = QLabel()
+        self.gv_info.setWordWrap(True)
+        row.addWidget(self.gv_info, 1)
+        self.gv_start_btn = _gui()._big_button(tr("Start"))
+        self.gv_start_btn.clicked.connect(self._gv_start)
+        row.addWidget(self.gv_start_btn, 0, Qt.AlignBottom)
+        lay.addLayout(row)
+        self._gv_refresh()
+        return w
+
+    def _gv_copies(self, b):
+        return [c for c in (backuplist.copy_on(d, b["phone"], b["owner"]) for d in b["drives"]) if c] if b else []
+
+    def _gv_refresh(self):
+        from . import googleversions, videoversions
+        if not hasattr(self, "gv_tree"):
+            return
+        b = self._current_backup() if hasattr(self, "_backups") and hasattr(self, "backups_tree") else None
+        copies = self._gv_copies(b)
+        # nothing added: the backup is not read at all (it stalled the window, 2026-12-14)
+        self.gv_items = googleversions.match(self.gv_paths, copies[0]) if copies and self.gv_paths else []
+        self.gv_tree.clear()
+        if copies:
+            rows = [(it.path, it.phone_rel.rsplit("/", 1)[-1] or "–", it.size,
+                     tr("will be added") if it.ok else tr(it.problem), it.ok) for it in self.gv_items]
+        else:
+            rows = [(p, "–", os.path.getsize(p) if os.path.isfile(p) else 0,
+                     tr("no backup drive of this backup is connected"), False) for p in self.gv_paths]
+        for path, belongs, size, status, ok in rows:
+            it = QTreeWidgetItem([os.path.basename(path), videoversions.basics(path), belongs,
+                                  ui.human_size(size), status])
+            it.setData(0, Qt.UserRole, path)
+            it.setToolTip(0, path)
+            if not ok:
+                for c in range(5):
+                    it.setForeground(c, QColor(GRAY))
+            self.gv_tree.addTopLevelItem(it)
+        n = sum(1 for it in self.gv_items if it.ok)
+        if not self.gv_paths:
+            text = tr("Add the downloaded files (or their folder).")
+        elif not copies:
+            text = tr("No backup drive of this backup is connected.")
+        else:
+            text = trp("%d of %d file will be added.", "%d of %d files will be added.",
+                       len(self.gv_paths), n, len(self.gv_paths))
+        self.gv_info.setText(f"<span style='color:{GRAY}'>{html.escape(text)}</span>")
+        self.gv_start_btn.setEnabled(n > 0 and not getattr(self, "busy", False))
+
+    def _gv_add(self, paths):
+        from . import googleversions
+        known = set(self.gv_paths)
+        self.gv_paths += [p for p in googleversions.collect(paths) if p not in known]
+        self._gv_refresh()
+
+    def _gv_add_files(self):
+        paths, _f = QFileDialog.getOpenFileNames(
+            self, tr("Choose the files downloaded from Google"), str(Path.home() / "Downloads"),
+            tr("Photos and videos") + " (*.mp4 *.MP4 *.mov *.MOV *.jpg *.JPG *.jpeg *.dng *.DNG *.heic *.png *.webp);;"
+            + tr("All files") + " (*)")
+        if paths:
+            self._gv_add(paths)
+
+    def _gv_add_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, tr("Choose the folder with the files downloaded from Google"),
+                                                  str(Path.home() / "Downloads"))
+        if folder:
+            self._gv_add([folder])
+
+    def _gv_remove(self):
+        gone = {it.data(0, Qt.UserRole) for it in self.gv_tree.selectedItems()}
+        if not gone:
+            QMessageBox.information(self, tr("Remove"), tr("Select one or more files first (or “Select all”)."))
+            return
+        self.gv_paths = [p for p in self.gv_paths if p not in gone]
+        self._gv_refresh()
+
+    def _gv_start(self):
+        from . import googleversions
+        g = _gui()
+        b = self._current_backup()
+        if b is None:
+            QMessageBox.information(self, tr("Processed file versions"), tr("Choose a backup in the list above."))
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            g._log_mount_msgs(mount_for_paths_status(b["drives"]))
+        finally:
+            QApplication.restoreOverrideCursor()
+        parents = self._gv_copies(b)
+        self._gv_refresh()
+        if not parents or not any(it.ok for it in self.gv_items):
+            QMessageBox.warning(self, tr("Cannot start yet"),
+                                tr("No backup drive of this backup is connected. Connect one (tab “Backup "
+                                   "drives”) and try again.") if not parents else
+                                tr("None of the chosen files belongs to a phone file of this backup."))
+            return
+        if not g.ask_layout(self, self.cfg, parents):
+            return
+        self.last_folder = parents[0]
+        items = list(self.gv_items)
+        ui.title(tr("Processed file versions into %s", lastbackup.title({"owner": b["owner"], "phone": b["phone"]})))
+        self.run_job(lambda: googleversions.perform(items, parents, self.cfg, interactive=True,
+                                                    cancel=self.cancel_event),
+                     self._gv_done, awake=N_("Import"), log_dir=str(self.last_folder))
+
+    def _gv_done(self, res):
+        status, paths, _results, verdict = res
+        self._finished(status, paths, verdict, N_("Import"))
+        if status == "COMPLETED":           # added (or found already there): the list is done
+            added = {it.path for it in self.gv_items if it.ok}
+            self.gv_paths = [p for p in self.gv_paths if p not in added]
+        self._refresh_backups()
+        self._gv_refresh()
 
     def _build_backup_overview_tab(self):
         """Latest backup, complete backups, drives, backups of the backup (Grandfather-Father-Son)
@@ -1435,6 +1583,7 @@ class BackupsTabMixin:
         self.backup_keep_check.setChecked(bool(prof["keep_structure"]))
         self.backup_keep_check.blockSignals(False)
         self.backup_import.load(prof["import_roots"], prof["import_choices"])
+        self._gv_refresh()
         self._fill_backup_drives()
         self._fill_backup_history()
         self._fill_backup_overview()
@@ -1582,6 +1731,13 @@ class BackupsTabMixin:
                 ctext += "  ·  " + trp("%s file of an imported folder to put back into its folder",
                                        "%s files of an imported folder to put back into their folder",
                                        regroup_n, f"{regroup_n:,}")
+                ccolor = ORANGE
+            videos_n = (snap.get("videos") or {}).get((b["key"], d), 0) if snap else 0
+            if st.get("live") and videos_n:
+                nested.add(d)              # versions of one video into one folder (user 2026-12-14)
+                ctext += "  ·  " + trp("%s video with several versions to put into one folder",
+                                       "%s videos with several versions to put into one folder each",
+                                       videos_n, f"{videos_n:,}")
                 ccolor = ORANGE
             mark = snap["marks"].get(copy, "") if snap and copy else ""
             if snap is None:
@@ -1837,6 +1993,12 @@ class BackupsTabMixin:
         if regroups:
             self._regroup(b, regroups)
             return
+        from . import videoversions          # 3. the versions of one video sorted (month folder, 2026-12-14)
+        groups = {s: videoversions.plan(s) for s in sets}
+        groups = {s: g for s, g in groups.items() if g}
+        if groups:
+            self._group_videos(b, groups, then_prepare=True)
+            return
         comp = self._completeness(b, live=True)
         live = {d: v for d, v in comp.items() if v.get("live")}
         mine = {str(Path(s).parent.parent) for s in sets}
@@ -1977,6 +2139,107 @@ class BackupsTabMixin:
                 QTimer.singleShot(0, lambda: self._prepare_folders(chosen))
 
         self.run_job(job, done, awake=N_("Prepare folders"), log_dir=next(iter(regroups)))
+
+    def _offer_video_groups(self):
+        """When the backup drives of a phone are connected (user 2026-12-14): videos with several
+        versions (Video Boost) are offered to be sorted – back into the month folder, names put
+        right, a text file next to them – only on the drives the phone's backups write to directly,
+        never on secured copies. Asked once per drive; again only when more such videos are there."""
+        from . import backuplist, videoversions
+        snap = self._snap
+        if not snap or self.busy or getattr(self, "_video_offer_open", False):
+            return
+        asked = self.cfg.setdefault("video_groups_asked", {})
+        for b in backuplist.known(self.cfg, self._backup_sets()):
+            todo = {}
+            for d in b["drives"]:
+                n = (snap.get("videos") or {}).get((b["key"], d), 0)
+                copy = snap["copies"].get((b["key"], d))
+                if n and copy and n > asked.get(copy, 0) and videoversions.direct_backup(copy):
+                    todo[copy] = n
+            if not todo:
+                continue
+            groups = {s: videoversions.plan(s) for s in todo}
+            groups = {s: g for s, g in groups.items() if g}
+            for s, g in groups.items():
+                asked[s] = len(g)          # "No" is remembered – asked again only for more videos
+            config.save(self.cfg)
+            if groups:
+                self._group_videos(b, groups)
+                return
+
+    def _group_videos(self, b, groups, then_prepare=False):
+        """{set_dir: [videoversions.Group]}: ask, move, report."""
+        from . import videoversions
+        n_videos = sum(len(g) for g in groups.values())
+        drives = "\n".join("   • " + _short(Path(s).parent.parent) + ": " + trp(
+            "%s video", "%s videos", len(g), f"{len(g):,}") for s, g in groups.items())
+        first = next(iter(groups.values()))[0]
+        names = sorted({w.rsplit("/", 1)[-1] for _r, w in first.moves}
+                       | {f.rsplit("/", 1)[-1] for f in first.files if f.rsplit("/", 1)[0] == first.folder})
+        example = "\n".join(["   " + (first.folder or ".") + "/"] + ["      " + n for n in names[:4]]
+                             + (["      " + first.base + ".txt"] if videoversions.video_base(names[0] if names else "") else []))
+        title = lastbackup.title({"owner": b["owner"], "phone": b["phone"]})
+        self._video_offer_open = True
+        try:
+            yes = QMessageBox.question(self, tr("Videos with several versions"), trp(
+                "In the backup of %s there is %s video with several versions (Video Boost: the "
+                "phone's version and the version processed by Google):",
+                "In the backup of %s there are %s videos with several versions (Video Boost: the "
+                "phone's version and the version processed by Google):",
+                n_videos, title, f"{n_videos:,}") + "\n\n" + drives + "\n\n" + tr(
+                "Sort the versions of each video like all other files – in the month folder (back out of "
+                "a folder of their own, if they are in one), names from Google Photos downloads put into "
+                "the phone's name scheme (“exported_…_PXL_…” → “PXL_…_exported_…”) – with a text file "
+                "next to them that says what each version is? For example:") + "\n\n" + example
+                + "\n\n" + tr(
+                "The files are only moved on the same drive (instant), nothing is deleted or "
+                "overwritten, and it is recorded so it can be undone. Secured copies are not changed.")
+                ) == QMessageBox.Yes
+        finally:
+            self._video_offer_open = False
+        if not yes:
+            return
+        # Look again: while the question was open something else (a backup's tidy-up) may have
+        # sorted some or all of them already (user 2026-12-14: "66 skipped" warning).
+        fresh = {}
+        for s in groups:
+            try:
+                g = videoversions.plan(s)
+            except (OSError, sqlite3.Error):
+                g = groups[s]
+            if g:
+                fresh[s] = g
+        if not fresh:
+            QMessageBox.information(self, tr("Videos with several versions"), tr(
+                "The versions of these videos are already sorted – nothing left to do."))
+            self._scan_drives()
+            if then_prepare:
+                chosen = list(getattr(self, "_prepare_chosen", []))
+                QTimer.singleShot(0, lambda: self._prepare_folders(chosen))
+            return
+        groups = fresh
+        cancel = self.cancel_event
+        cancel.clear()
+
+        def job():
+            return _per_drive(list(groups), lambda s, cb: videoversions.apply(s, groups[s], cancel, progress=cb),
+                              tr("moving"))
+
+        def done(res):
+            text = "\n".join(f"{_short(Path(s).parent.parent)}: " + trp(
+                "%s file sorted (moved or renamed)", "%s files sorted (moved or renamed)",
+                m, f"{m:,}") + (trp(" (%d skipped)", " (%d skipped)", len(sk), len(sk)) if sk else "")
+                for s, (m, sk, _man) in res.items())
+            bad = any(sk for _m, sk, _man in res.values())
+            (QMessageBox.warning if bad else QMessageBox.information)(
+                self, tr("Videos with several versions"), text)
+            self._scan_drives()
+            if then_prepare and not bad:
+                chosen = list(getattr(self, "_prepare_chosen", []))
+                QTimer.singleShot(0, lambda: self._prepare_folders(chosen))
+
+        self.run_job(job, done, awake=N_("Prepare folders"), log_dir=next(iter(groups)))
 
     def _merge_run(self, b, plans_):
         from . import nestmerge
@@ -2224,7 +2487,7 @@ class BackupsTabMixin:
                 text += "\n" + tr("The new checksums were saved.")
             box = QMessageBox(QMessageBox.Warning if bad else QMessageBox.Information, title, text, parent=self)
             open_btn = box.addButton(tr("Open report"), QMessageBox.ActionRole) if results else None
-            box.addButton(QMessageBox.Ok)
+            box.setEscapeButton(box.addButton(QMessageBox.Ok))   # X / Esc close it (2026-12-14)
             box.exec()
             if open_btn is not None and box.clickedButton() is open_btn:
                 self._open(results[0].report)

@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.2**
+**Version 0.9.9.3**
 
 Sichert die Fotos und Videos deines Android-Telefons auf ein oder mehrere externe Laufwerke – Datei
 für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem Backup. Für Windows und Linux.
@@ -21,8 +21,10 @@ für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem 
 * **Nie das falsche Telefon** – jedes Backup kennt sein Telefon; ein anderes Telefon wird abgelehnt.
 * **Automatische Backups** – wenn ein bekanntes Telefon nach Hause kommt, kann das Programm es von
   selbst sichern.
-* **Zweite Kopie** auf einem anderen Laufwerk oder auf Google Drive, mit Aufbewahrung älterer Stände
-  (Großvater-Vater-Sohn), und **Wiederherstellen** mit einem Klick.
+* **Zweite Kopie** auf einem anderen Laufwerk, einem Netzlaufwerk oder auf Google Drive – auch auf
+  zwei gleichzeitig –, mit Aufbewahrung älterer Stände (Großvater-Vater-Sohn), und
+  **Wiederherstellen** mit einem Klick. Eine unterbrochene Kopie wird dort fortgesetzt, wo sie
+  stehen geblieben ist.
 * **Alte Telefone und alte Laufwerke** können zu einem Backup hinzugefügt werden oder ein eigenes
   Backup bekommen.
 * Ein Bericht (Text, Webseite und Tabelle) nach jedem Backup.
@@ -92,7 +94,8 @@ Klick.
 * **Seitenleiste:** Smartphone-Backups, Backups verwalten, Backups sichern, das Zahnrad
   (Programmeinstellungen), Anleitung und Über. Die Weltkugel oben rechts ändert die Sprache.
 * **Unten:** Fortschritt, Geschwindigkeit und Restzeit – die Prüfung jeder Kopie auf den Laufwerken
-  zählt mit; eine orange Zeile zeigt, wenn die Kopien zurückgelesen werden. Mit **Abbrechen** (stoppt nach der aktuellen
+  zählt mit; eine orange Zeile zeigt, wenn die Kopien zurückgelesen werden. Ist der Auftrag fertig,
+  bleiben nur *Beendet* und die Anzahl der Dateien stehen. Mit **Abbrechen** (stoppt nach der aktuellen
   Datei), **Bericht öffnen** und **Backup-Ordner öffnen**. Jeder Auftrag schreibt außerdem eine
   Protokolldatei.
 
@@ -256,7 +259,14 @@ dem anderen.
   (`PXL_20261102_…`); sonst aus dem Dateidatum.
 * Bewegte Fotos, HEIC, PNG und so weiter zählen als Fotos; DNG und andere RAW-Dateien kommen nach `raw`.
 * Gleicher Name, anderer Inhalt → die neue Datei wird als `name_1.jpg` gespeichert. Identische Dateien
-  werden nur einmal gespeichert.
+  werden nur einmal gespeichert. Eine ohne ihren Ort gespeicherte Kopie wird durch die Kopie mit Ort
+  ersetzt.
+* **Versionen eines Videos** (Pixel *Video Boost*: `….VB-01.COVER.mp4` gleich nach der Aufnahme,
+  `….VB-02.MAIN.mp4` von Google verarbeitet) bleiben alle im Monatsordner, auch wenn zwei dasselbe
+  Video zeigen. Eine Textdatei mit dem Namen des Videos (`PXL_….txt`) daneben sagt, was jede Version
+  ist – Auflösung, Codec, Farbe (SDR/HDR), Bildrate, Ton, Länge, Fingerabdruck. Eine von Google Photos
+  heruntergeladene Datei mit einem Namen wie `exported_123456789_PXL_….mp4` bekommt das
+  Namensschema des Telefons: `PXL_…_exported_123456789.mp4`.
 * Ein zweiter Bericht am selben Tag bekommt die Uhrzeit an den Namen angehängt.
 * Backups aus älteren Versionen (Monatsordner wie `02.February-photos`, Backup-Ordner wie
   `Pixel 10 Pro - Karen`, Berichte neben den Fotos) werden vor dem nächsten Backup umgestellt. Bevor
@@ -296,6 +306,11 @@ dem anderen.
   gefunden wird.
 * **Telefonordner** – die Ordner, die *Backup aktualisieren* kopiert (*Weitere Ordner…*).
 * **Medien importieren** – alte Fotos zu diesem Backup hinzufügen (siehe unten).
+* **Verarbeitete Dateiversionen** – Versionen deiner Videos, die du von Google heruntergeladen hast
+  (Google Photos, Video Boost), zum Backup hinzufügen: *Dateien hinzufügen…* oder *Ordner
+  hinzufügen…*, dann *Start*. Die Liste zeigt für jede Datei Auflösung, Codec, Bittiefe und SDR/HDR
+  sowie die Telefondatei im Backup, zu der sie gehört; sie wird neben dieser Datei gespeichert.
+  Dateien, die schon im Backup sind, werden nicht doppelt kopiert.
 * **Backup-Verlauf** – jedes Backup mit seinem Ergebnis und Bericht.
 
 **Alte Telefone und alte Laufwerke.** *Neues Backup…* erstellt ein
@@ -314,8 +329,11 @@ Jede Datei wird wie bei einem Telefon-Backup geprüft, identische Dateien werden
 und die alten Ordner werden nur gelesen.
 
 **Backups sichern (zweite Kopie)** – eine eigene Seite in der Seitenleiste. Kopiert ein Backup auf ein
-zweites Laufwerk oder auf **Google Drive**.
-Jede Kopie bekommt ihren eigenen datierten Ordner.
+zweites Laufwerk, ein **Netzlaufwerk** (ein freigegebener Ordner im Dateimanager; Windows: ein
+verbundenes Laufwerk) oder auf **Google Drive** – bis zu **zwei gleichzeitig**. Jede Kopie bekommt
+ihren eigenen datierten Ordner. Reißt die Verbindung ab, wartet das Programm, bis sie wieder da ist;
+bricht die Kopie trotzdem ab, macht der nächste Lauf im selben Ordner weiter – schon kopierte Dateien
+werden nicht noch einmal kopiert.
 
 | Art | Kopiert |
 |---|---|
@@ -356,6 +374,9 @@ prüft jede Datei.
   Herunterfahren sind blockiert, solange ein Auftrag läuft, und der Bildschirm bleibt an. Windows: Der
   Ruhezustand wird verhindert, und Windows fragt vor dem Herunterfahren; Deckel und Ein-/Aus-Taste
   folgen den Windows-Einstellungen.
+* **Fehler- und Absturzprotokoll** (aus, solange du es nicht einschaltest) – wenn etwas schiefgeht,
+  schreibt das Programm auf diesem Computer auf, was passiert ist; Namen und dein Home-Ordner werden
+  weggelassen, nichts wird gesendet. *Ordner mit den Fehlerberichten öffnen* zeigt die Berichte.
 * **Beim Start nach einer neuen Version suchen** – einmal am Tag. *Jetzt aktualisieren* lädt die neue
   Version herunter, prüft, dass sie vom Projekt signiert ist, ersetzt das Programm und startet es neu.
   Einstellungen, Laufwerke, Telefone und Kopplungen bleiben erhalten. Startet die neue Version nicht,

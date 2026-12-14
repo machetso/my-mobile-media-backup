@@ -2656,6 +2656,173 @@
   "the last automatic backup started less than %d minutes ago": "%d tup puS ret polghach ta' Hopmo' tagh",
   "The phone app was restarted after the update – backup mode is on again.": "De'chu'meH HablI' ghun taghqa'lu' – polmeH Dotlh chu'qa'lu'.",
   "%s checked in (%s) – Auto backup: the phone looks for new photos and videos; if there are any, the backup starts.": "%s rItpu' (%s) – ghaH ta' polghach: mIllogh HaSta je chu' nej HablI'; tu'lu'chugh, polghach tagh.",
-  "%s answered: nothing new – no backup needed": "%s jangpu': chu' pagh – polghach poQbe'lu'"
+  "%s answered: nothing new – no backup needed": "%s jangpu': chu' pagh – polghach poQbe'lu'",
+  "Once only: after the phone's file list is read, the photos/videos saved twice (“_1”) are checked on %s. Each pair is read completely – this can take a while; the copying starts after it.": "wa'logh neH: HablI' ghItlh tetlh laDta'DI', mIlloghmey/HaStamey cha'logh ghItlhlu'bogh (“_1”) %sDaq nIDlu'. wa'wa' cha' ghItlh Hoch laDlu' – poH law' ghaj; ghItlhqa' vaj Hoch.",
+  "Checking photos/videos that were saved twice (“_1”) on %s …": "mIlloghmey/HaStamey cha'logh ghItlhlu'bogh (“_1”) %sDaq nIDlu' …",
+  "%d of them were saved without their location – they are backed up again; each copy without location is replaced as soon as its new copy is secured.": {
+   "other": "%d chaH vo' Daq ghajbe'bogh ghItlhlu'pu' – polghachqa'lu'; Daq ghajbe'bogh ghItlhqa' lajlu' ghItlhqa' chu' Hurghchugh."
+  },
+  "%d photos/videos came over this connection (%s) WITHOUT their location – they count as not backed up yet and are copied again complete at the next backup over the cable (or over the phone app once “media location” is allowed on the phone).": {
+   "other": "%d mIlloghmey/HaStamey rarghach vam (%s) Dung ghoSta' Daq ghajbe'bogh – polghach wej ghaH ta' 'ej tlheghDaq (pagh HablI' ghun Dung HablI'Daq “media location” chaw'lu'DI') polghach tlhoSmoH polghachqa'lu' ghItlhqa' Hoch."
+  },
+  "OK - copied and verified (replaces the copy without location)": "luq - ghItlhqa'lu' 'ej nIDlu' (Daq ghajbe'bogh ghItlhqa' lajlu')",
+  "%s: %d photos/videos were saved twice, once without their location – each copy without location was replaced by the one with location.": {
+   "other": "%s: %d mIlloghmey/HaStamey cha'logh ghItlhlu'pu', wa'logh Daq ghajbe' – Daq ghajbe'bogh ghItlhqa' Daq ghajbogh Dung lajlu'."
+  },
+  "DUPLICATE: same file already in backup (with its location)": "rap ghItlh: polghachDaq ghaj (Daq ghajbogh)",
+  "OK - the copy without location was replaced by the copy with location already in the backup": "luq - Daq ghajbe'bogh ghItlhqa' lajlu', polghachDaq Daq ghajbogh ghItlhqa' ghaj",
+  "%s: %d video versions put into the folders of their videos.": {
+   "other": "%s: %d HaSta Segh HaStamey 'aplo'meyDaq chellu'."
+  },
+  "continues the interrupted safety copy of %s (%s)": "%s (%s) QaD chIl mevlu'bogh rapqa'lu'",
+  "%s The next safety copy to this target continues where this one stopped.": "%s QaD chIl vam Daq Qav rapqa'lu'pu' ghaH.",
+  "OK - secured before the interruption (checked with SHA-256)": "luq - mev ta'ta' Hurghpu' (SHA-256 nIDlu')",
+  "The safety copy of %s did not finish - it is continued now; files secured already are not copied again.": "%s QaD chIl rInbe' – DaH rapqa'lu'; ghItlhmey Hurghpu' ghItlhqa'lu'be'.",
+  "the target": "Daq",
+  "the backup (source)": "polghach (De' vo')",
+  "the connection to %s was lost (%s)": "rarghach %sDaq Qaw'lu' (%s)",
+  "%d files were secured before the interruption.": {
+   "other": "%d ghItlh mev ta'ta' Hurghpu'."
+  },
+  "The connection to %s is lost - waiting for it (%d s) ...": "rarghach %sDaq Qaw'lu' – loSlI' (%d s) ...",
+  "Safety copy interrupted: %s": "QaD chIl mevlu': %s",
+  "%d of them are already in the safety copy (moved or copied inside the backup) – recorded, not copied again.": {
+   "other": "%d chaH QaD chILDaq ghaj (polghachDaq ghoHlu' pagh ghItlhqa'lu') – QIjlu', ghItlhqa'lu'be'."
+  },
+  "The connection is back - the safety copy goes on.": "rarghach cheghpu' – QaD chIl taghqa'.",
+  "OK - moved inside the backup; already in the safety copy (%s), not copied again": "luq - polghachDaq ghoHlu'; QaD chILDaq ghaj (%s), ghItlhqa'lu'be'",
+  "OK - the same content is already in the safety copy (%s), not copied again": "luq - rap De' QaD chILDaq ghaj (%s), ghItlhqa'lu'be'",
+  "(%d moved)": {
+   "other": "(%d ghoHlu')"
+  },
+  "the connection to the target or the source was lost": "Daq pagh polghach rarghach Qaw'lu'",
+  "Secured before the interruption (continued run)": "mev ta'ta' Hurghpu' (rapqa' Qu')",
+  "Moved or copied inside the backup (recorded, not copied again)": "polghachDaq ghoHlu' pagh ghItlhqa'lu' (QIjlu', ghItlhqa'lu'be')",
+  "No connection to Google – waiting for it (%s) …": "Google rarghach pagh – loSlI' (%s) …",
+  "The connection to Google is back – the upload goes on where it stopped.": "Google rarghach cheghpu' – ngeH ghaH ta' ghoHlu'bogh Daq.",
+  "The connection to Google is back – the safety copy goes on.": "Google rarghach cheghpu' – QaD chIl taghqa'.",
+  "No connection to Google for %s – the safety copy is interrupted.": "Google rarghach pagh %s – QaD chIl mevlu'.",
+  "%d files were moved inside the backup – moved on Google Drive the same way instead of uploaded again.": {
+   "other": "%d ghItlh polghachDaq ghoHlu'pu' – Google Drive Dung rap ghoHlu', ngeHqa'lu'be'."
+  },
+  "no connection to Google": "Google rarghach pagh",
+  "%d files were moved or copied inside the backup – linked to the stored file instead of uploaded again.": {
+   "other": "%d ghItlh polghachDaq ghoHlu' pagh ghItlhqa'lu'pu' – ghItlh polta'bogh rar, ngeHqa'lu'be'."
+  },
+  "uploaded before the interruption": "mev ta'ta' ngeHlu'",
+  "Files downloaded from Google": "Google vo' Suqlu'bogh ghItlhmey",
+  "%d files downloaded from Google": "%d ghItlh Google vo' Suqlu'",
+  "not a photo or video": "mIllogh pagh HaSta pagh",
+  "None of the chosen files belongs to a phone file of this backup.": "ghItlh wIvlu'bogh pagh HablI' ghItlh polghach vamDaq ghaj.",
+  "it is in the backup already": "polghachDaq ghaj",
+  "already in the backup (same name and size)": "polghachDaq ghaj (pong tIn rap)",
+  "no phone file of this name in the backup": "HablI' ghItlh pong rap polghachDaq pagh",
+  "several phone files of this name in the backup": "HablI' ghItlh pong rap law' polghachDaq",
+  "Tick the drive, network drive, folder or cloud storage for the safety copy (a different drive than the backup) – one, or two to secure to both at once. Click one to see its type and its safety copies.": "De' jengva', De' jengva' ngoq pagh 'aplo' pagh cloud Daq QaD chILmeH yIwIv (polghach De' jengva' latlh) – wa' pagh cha' cha'logh QaD chIl. wa' yIHot: Segh QaD chIlmey je leghlu'.",
+  "Keep a bug and crash log on this computer (helps to find errors – nothing is sent)": "bug 'ej crash ghItlh vam De'wI'Daq yIlo' (Qagh tu'meH QaH – pagh ngeHlu')",
+  "Open the bug reports folder": "bug ghItlhmey 'aplo' yIpoSmoH",
+  "Pair the phone app": "HablI' ghun yIrapmoH",
+  "Compare this code with the code on the phone:": "ngoq vam HablI'Daq ngoq yIchaw':",
+  "The same code: tap “Pair” on the phone.<br>A different code: tap “Refuse” on the phone – somebody else may be trying to connect.<br>The phone waits 3 minutes.": "ngoq rap: HablI'Daq “Pair” yIHot.<br>ngoq latlh: HablI'Daq “Refuse” yIHot – latlh ghaH rar neH ta'laH.<br>HablI' wej tup loS.",
+  "Cancel pairing": "rapmoH yImev",
+  "Not connected: %s": "rarlu'be': %s",
+  "A safety copy goes to at most two places at once. Untick one of the others first.": "QaD chIl cha' Daq neH Dung. latlh wa' yIQempa' wa'DIch.",
+  "Something went wrong": "Qagh ghaj",
+  "Open the folder": "'aplo' yIpoSmoH",
+  "Bug and crash log": "bug 'ej crash ghItlh",
+  "This safety copy goes to both ticked places, one after the other: %s.": "QaD chIl vam cha' Daq wIvlu'bogh Dung, wa'maH: %s.",
+  "Tick a safety copy drive or cloud storage.": "QaD chIl De' jengva' pagh cloud yIwIv.",
+  "Safety copy (%s) of %s to %s": "QaD chIl (%s) %s vo' %sDaq",
+  "An unexpected error happened. The program goes on, but please check the last step. A bug report was saved:": "Qagh Qu'be'bogh ta'pu'. Qu' taghqa', 'ach ta' Qav yInID. bug QIn Hurgh:",
+  "You can change this any time in the settings.": "Hoch poH choHlaH settingsDaq.",
+  "%s files": {
+   "other": "%s ghItlhmey"
+  },
+  "The safety copy of %s did not finish – the next one continues it.": "%s QaD chIl rInbe' – latlh rapqa'.",
+  "Connect the phone first: plug in the USB cable, or open “My Mobile Media Backup” on the phone (over the Wi-Fi). The automatic backup does not need this button.": "HablI' wa'DIch yIrar: USB tlhegh yIrar pagh HablI'Daq “My Mobile Media Backup” yIpoSmoH (Wi-Fi Dung). ghaH ta' polghach Qa' vam poQbe'.",
+  "open “My Mobile Media Backup” on the phone to connect": "rarmeH HablI'Daq “My Mobile Media Backup” yIpoSmoH",
+  "The safety copy drive %s is the same drive as the backup.\nContinue anyway?": "QaD chIl De' jengva' %s polghach De' jengva' rap.\n'ach yItlha'?",
+  "Connect the drive (or network drive) and try again.": "De' jengva' (pagh ngoq De' jengva') yIrar 'ej yItlha'qa'.",
+  "Secure only to %s now?": "%s neH QaD chIl DaH?",
+  "—— Safety copy to %s ——": "—— QaD chIl %sDaq ——",
+  "When something goes wrong, it writes down what happened, what the program was doing and facts about the computer (Windows version, memory, screen). Your home folder, user name and names are left out. Nothing is sent – you decide whether to pass a report on.": "Qagh Qu' DI', ta'ta' ghItlh, Qu' ta'ta', De'wI' De' je ghItlh (Windows Segh, qaStaHvIS, mIllogh). 'aplo' Daj, ghajwI' pong, pongmey je teqlu'. pagh ngeHlu' – QIn ngeHlaH DaH Daj.",
+  "copy": "ghItlhqa'",
+  "Safety copy to %s: %s": "QaD chIl %sDaq: %s",
+  "not done – %s": "taghlu'be' – %s",
+  "Connect the phone first": "HablI' wa'DIch yIrar",
+  "Should the program keep a bug and crash log on this computer?": "bug 'ej crash ghItlh De'wI'Daq ghunDaq poQ'a'?",
+  "Processed file versions": "ghItlh Segh ta'lu'bogh",
+  "Adds files you downloaded yourself from Google – e.g. a video that Google Photos processed and that never came back to the phone – to this backup, next to the phone file they belong to (the same name, e.g. PXL_20261201_100000123). The versions of a video go together into its folder. Every file is checked with SHA-256, files already in the backup are not copied twice, and the downloaded files are only read.": "Google vo' Suqta'bogh ghItlhmey jonlaH – rur HaSta Google Photos ta'ta'bogh 'ej HablI'Daq cheghbe'bogh – polghach vam 'aplo'Daq, HablI' ghItlh ghaH ghaj vegh (pong rap, rur PXL_20261201_100000123). HaSta Segh Hoch 'aplo' Daj Dung. Hoch ghItlh SHA-256 nIDlu', polghachDaq ghajbogh ghItlhmey cha'logh ghItlhqa'lu'be', Suqlu'bogh ghItlhmey laDlu' neH.",
+  "Add files…": "ghItlhmey yIchel…",
+  "Add the downloaded files (or their folder).": "Suqlu'bogh ghItlhmey (pagh 'aplo' Daj) yIchel.",
+  "Choose the files downloaded from Google": "Google vo' Suqlu'bogh ghItlhmey yIwIv",
+  "Choose the folder with the files downloaded from Google": "Google vo' Suqlu'bogh ghItlhmey 'aplo' yIwIv",
+  "Processed file versions into %s": "ghItlh Segh ta'lu'bogh %sDaq",
+  "Belongs to": "Daj",
+  "%d of %d files will be added.": {
+   "other": "%d vo' %d ghItlhmey chellu'."
+  },
+  "Select one or more files first (or “Select all”).": "wa' pagh law' ghItlh wa'DIch yIwIv (pagh “Select all”).",
+  "Videos with several versions": "HaStamey Segh law' ghajbogh",
+  "The versions of these videos are already sorted – nothing left to do.": "HaSta Segh vam 'aplo'meyDaq chellu'pu' – pagh Qu'.",
+  "moving": "vIHlu'",
+  "All files": "Hoch ghItlhmey",
+  "%s videos with several versions to put into one folder each": {
+   "other": "%s HaStamey Segh law' ghajbogh 'aplo' wa' wa' chenmoHmeH"
+  },
+  "%s videos": {
+   "other": "%s HaStamey"
+  },
+  "will be added": "chellu'",
+  "Photos and videos": "mIlloghmey HaStamey je",
+  "The files are only moved on the same drive (instant), nothing is deleted or overwritten, and it is recorded so it can be undone. Secured copies are not changed.": "De' jengva' wa'Daq neH vIHlu'bogh ghItlhmey (nom), pagh teqlu' pagh lajlu'; ghItlhqa'lu' 'ej Qaw'laH. ghItlhqa'lu'bogh choHlu'be'.",
+  "%s files sorted (moved or renamed)": {
+   "other": "%s ghItlhmey Dunlu' (vIHlu' pagh pongchoHlu')"
+  },
+  "Sort the versions of each video like all other files – in the month folder (back out of a folder of their own, if they are in one), names from Google Photos downloads put into the phone's name scheme (“exported_…_PXL_…” → “PXL_…_exported_…”) – with a text file next to them that says what each version is? For example:": "HaSta Segh Hoch ghItlh latlh rur yIDun – jar 'aplo'meyDaq (rap 'aplo' Daj ghajbe'chugh 'aplo' pa' vo' yIlIH), Google Photos Suq pongmey HablI' pong Segh Dung yIchen (“exported_…_PXL_…” → “PXL_…_exported_…”) – ghItlh QIn rap, Segh Hoch Sov? vaj:",
+  "In the backup of %s there are %s videos with several versions (Video Boost: the phone's version and the version processed by Google):": {
+   "other": "%s polghachDaq %s HaStamey Segh law' ghaj (Video Boost: HablI' Segh 'ej Google ta'lu'bogh Segh):"
+  },
+  "Checking photos/videos that were saved twice (“_1”) on %s: %d of %d": "mIlloghmey/HaStamey cha'logh ghItlhlu'bogh (“_1”) %sDaq nIDlu': %d vo' %d",
+  "Checking which photos/videos on %s lack their location: %d of %d": "mIlloghmey/HaStamey Daq ghajbe'bogh %sDaq nIDlu': %d vo' %d",
+  "Network drive: %s on %s": "De' jengva' ngoq: %s %sDaq",
+  "Network drive: %s": "De' jengva' ngoq: %s",
+  "Another version of this video": "HaSta Segh latlh",
+  "Made by the phone right after recording (to watch at once)": "HablI' ta'ta' tlhoy polta'DI' (nom legh)",
+  "Processed by Google in the cloud (Video Boost), version %d": "Google ta' cloudDaq (Video Boost), Segh %d",
+  "%s – versions of one video (Video Boost)": "%s – HaSta wa' Segh (Video Boost)",
+  "This video was recorded with Video Boost on a Google Pixel phone. Video Boost works in two steps:": "HaSta vam Google Pixel HablI'Daq Video Boost Dung polta'. Video Boost cha' mIw ghaj:",
+  "Google's help page: %s": "Google QaH ghItlh: %s",
+  "All versions are kept – also two that show the same video – because the backup never deletes anything. They are next to this text file, in the same folder.": "Hoch Segh nablu' – cha' HaSta rap leghbogh je – polghach pagh teqlu' reH vaD. ghItlh QIn vam retlhDaq, 'aplo' rap.",
+  "The files (read from the files themselves):": "ghItlhmey (ghItlhmeyvo' laDlu'):",
+  "Written by My Mobile Media Backup on %s.": "My Mobile Media Backup ghItlh %sDaq.",
+  "%d-bit": "%d-bit",
+  "%s frames/s": "%s frames/s",
+  "sound: %s": "jIyajbe': %s",
+  "%s Mbit/s": "%s Mbit/s",
+  "Picture: %s": "mIllogh: %s",
+  "colours %s": "rItlh %s",
+  "matrix %s": "matrix %s",
+  "Colour: %s": "rItlh: %s",
+  "Turned by %d° when played": "%d° ghIjlu' ta'DI'",
+  "Sound: %s": "jIyajbe': %s",
+  "Length: %s": "tIq: %s",
+  "Size: %s (%s bytes)": "tIn: %s (%s bytes)",
+  "Made: %s UTC (from the file)": "ta'lu': %s UTC (ghItlhvo')",
+  "Container: MP4 (brand “%s”)": "Container: MP4 (brand “%s”)",
+  "downloaded from Google Photos (its name began with “%s”)": "Google Photosvo' Suqlu'ta' (pong “%s” Dung ghoH)",
+  "Right after recording, the phone keeps a version you can watch at once (“COVER” in the file name).": "polta'DI' HablI' Segh legh nom (“COVER” ghItlh pongDaq).",
+  "A copy is uploaded with Google Photos and processed in Google's cloud (light, colour, stabilisation, less noise). The processed video comes back to the phone later – that can take hours (“MAIN” in the file name). When a newer processed version arrives, the number after “VB-” is higher.": "Google Photos Dung wa' lel 'ej Google cloudDaq ta'lu' (wanI', rItlh, Dub, bIQ mIDHa'). HaSta ta'lu'bogh HablI'Daq cheghqa' – rep law' ghaj (“MAIN” ghItlh pongDaq). Segh chu' tlhaplu'DI', “VB-” Dung mI' law'.",
+  "no sound": "jIyajbe'",
+  "full range": "Hoch rItlh",
+  "limited range": "rItlh puS",
+  "mono": "mono",
+  "%s kHz": "%s kHz",
+  "Sound: none": "jIyajbe': pagh",
+  "the newest": "chu'qu'",
+  "stereo": "stereo",
+  "%d channels": "%d channels",
+  "profile %s": "profile %s",
+  "level %s": "level %s"
  }
 }

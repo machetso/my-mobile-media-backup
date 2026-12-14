@@ -41,7 +41,8 @@ class DriveGfsTest(unittest.TestCase):
             report_dir=Path(self.tmp.name) / "reports")
         self.assertEqual(status, "COMPLETED", verdict)
         reports = 3 if not verdict.startswith("NOTHING") else 0
-        return self.fake.uploads - u - reports - (1 if reports else 0), self.fake.shortcuts - c
+        # the catalog is uploaded twice: at the start (an interrupted run is known – 2026-12-14) and at the end
+        return self.fake.uploads - u - reports - (2 if reports else 0), self.fake.shortcuts - c
 
     def runs(self):
         return gfs.active(gdrive_gfs.runs_of(SET, {}, drive=self.drive)[0])
@@ -100,6 +101,28 @@ class DriveGfsTest(unittest.TestCase):
         self.assertFalse(any(f"/{r1.folder}/" in k for k in on))
         self.assertEqual([r.id for r in self.runs()], [r5.id])
         self.assertEqual(self.restore(r5.id), state_after_y)          # still complete
+
+    def test_moved_file_is_linked_not_uploaded_again(self):
+        """User 2026-12-14: the versions of a video were put into one folder – the Google Drive
+        backups link the moved file instead of uploading it again; a restore has it only at its
+        new place."""
+        from phonebackup.index import BackupIndex
+        self.assertEqual(self.export("full"), (3, 0))
+        old, new = "2026/26.01/PXL_2.mp4", "2026/26.01/PXL_2/PXL_2.mp4"
+        data = self.data.pop(old)
+        (self.parent / new).parent.mkdir(parents=True)
+        (self.parent / old).rename(self.parent / new)
+        self.data[new] = data
+        idx = BackupIndex(self.parent)
+        idx.add("/DCIM/Camera/PXL_2.mp4", len(data), 0, hashlib.sha256(data).hexdigest(), new, "video",
+                None, "filename")
+        idx.commit()
+        idx.close()
+        self.assertEqual(self.export("incremental"), (0, 1))        # linked, nothing uploaded
+        r2 = self.runs()[-1]
+        self.assertEqual(self.restore(r2.id), self.data)            # only at the new place
+        self.assertEqual(self.export("full"), (0, 3))               # the full does not bring the old place back
+        self.assertEqual(self.restore(self.runs()[-1].id), self.data)
 
     def test_switch_from_copy_uploads_nothing_again(self):
         gdrive.perform_drive_export(self.parent, {}, drive=self.drive,

@@ -39,6 +39,28 @@ class GuiSmokeTest(unittest.TestCase):
                if re.search(r"==\s*(?!QDialog\b|QMessageBox\b)\w+\.(Accepted|Rejected)\b", line)]
         self.assertEqual(bad, [])
 
+    def test_every_message_box_can_be_closed(self):
+        """User 2026-12-14: the window after "Update backup" could not be closed – a box with own
+        buttons and OK has no button for the window's X / Esc unless one is set."""
+        pkg = Path(__file__).resolve().parent.parent / "phonebackup"
+        bad = []
+        for f in sorted(pkg.glob("*.py")):
+            lines = f.read_text(encoding="utf-8").split("\n")
+            for i, line in enumerate(lines):
+                m = re.search(r"(\w+) = QMessageBox\(", line)
+                if not m:
+                    continue
+                v, block = m.group(1), []
+                for j in range(i, min(i + 60, len(lines))):
+                    block.append(lines[j])
+                    if re.search(rf"\b{v}\.exec\(\)", lines[j]):
+                        break
+                b = "\n".join(block)
+                if len(re.findall(rf"{v}\.addButton\(", b)) > 1 and not re.search(
+                        r"Cancel|Close|QMessageBox\.No\b|RejectRole|NoRole|setEscapeButton", b):
+                    bad.append(f"{f.name}:{i + 1}")
+        self.assertEqual(bad, [])
+
     @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
     def test_window_opens(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -58,6 +80,58 @@ class GuiSmokeTest(unittest.TestCase):
                     w._stop.set()
                     w.close()
 
+
+    @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+    def test_finished_line_shows_only_the_files(self):
+        """User 2026-12-14: after a job only "Finished" and the number of files – no "0 to go",
+        no "about 0 s left", no lines of the files any more."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d,
+                                                                             "APPDATA": d}):
+            from PySide6.QtWidgets import QApplication
+            from phonebackup import gui
+            QApplication.instance() or QApplication([])
+            with mock.patch.object(gui, "find_adb", lambda cfg: None):
+                w = gui.MainWindow()
+                try:
+                    w._set_busy(True)
+                    w._on_progress({"total_bytes": 0, "bytes": 0, "files": 2, "total_files": 2, "speed": 0,
+                                    "eta": 0, "lines": ["Vol.2 – moving: 100 % (1 of 1) – a.mp4"]})
+                    self.assertIn("to go", w.progress_label.text())
+                    w._set_busy(False)
+                    text = w.progress_label.text()
+                    self.assertIn("Finished", text)
+                    self.assertIn("2 files", text)
+                    for gone in ("to go", "left", "a.mp4", "%"):
+                        self.assertNotIn(gone, text)
+                finally:
+                    w._stop.set()
+                    w.close()
+
+    @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+    def test_cable_pairing_code_window(self):
+        """User 2026-12-14: the code was only shown on the phone – the computer shows it in a window."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d,
+                                                                             "APPDATA": d}):
+            from PySide6.QtWidgets import QApplication, QLabel
+            from phonebackup import gui
+            app = QApplication.instance() or QApplication([])
+            with mock.patch.object(gui, "find_adb", lambda cfg: None):
+                w = gui.MainWindow()
+                try:
+                    w.bridge.pair_code.emit("123456")
+                    app.processEvents()
+                    dlg = w._pair_code_dlg
+                    self.assertTrue(dlg.isVisible())
+                    self.assertIn("123 456", [lab.text() for lab in dlg.findChildren(QLabel)])
+                    w.bridge.pair_code.emit("")            # pairing over: the window closes
+                    app.processEvents()
+                    self.assertIsNone(w._pair_code_dlg)
+                    self.assertFalse(dlg.isVisible())
+                finally:
+                    w._stop.set()
+                    w.close()
 
     @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
     def test_start_screen_menu(self):
@@ -141,6 +215,72 @@ if __name__ == "__main__":
 
 
 class FolderSplitTest(unittest.TestCase):
+    @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+    def test_safety_copy_to_two_targets(self):
+        """User 2026-12-14: secure to two places at once – a third tick is refused."""
+        import hashlib
+        import time
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d,
+                                                                             "APPDATA": d}):
+            from PySide6.QtCore import Qt
+            from PySide6.QtWidgets import QApplication
+            from phonebackup import gui
+            from phonebackup.export import Catalog
+            from phonebackup.index import BackupIndex
+            src = Path(d) / "drive" / "Karen" / "Pixel 10 Pro"
+            idx = BackupIndex(src)
+            data = b"photo" * 100
+            (src / "2026/26.12").mkdir(parents=True)
+            (src / "2026/26.12/PXL_1.jpg").write_bytes(data)
+            idx.add("/DCIM/Camera/PXL_1.jpg", len(data), 0, hashlib.sha256(data).hexdigest(),
+                    "2026/26.12/PXL_1.jpg", "photo", None, "filename")
+            idx.commit()
+            idx.close()
+            targets = [str(Path(d) / n) for n in ("second", "third", "fourth")]
+            for t in targets:
+                os.makedirs(t)
+            app = QApplication.instance() or QApplication([])
+            done = []
+            with mock.patch.object(gui, "find_adb", lambda cfg: None), \
+                    mock.patch.object(gui, "ask_layout", lambda *a: True), \
+                    mock.patch.object(gui, "same_volume", lambda a, b: False), \
+                    mock.patch.object(gui.QMessageBox, "information") as info:
+                w = gui.MainWindow()
+                try:
+                    w.cfg["export_targets"] = targets
+                    w.cfg["selected_export_target"] = targets[:2]
+                    w.export_targets.rebuild()
+                    third = w.export_targets.tree.topLevelItem(2)
+                    third.setCheckState(0, Qt.Checked)                  # a third one: refused
+                    self.assertEqual(third.checkState(0), Qt.Unchecked)
+                    self.assertEqual(info.call_count, 1)
+                    self.assertEqual(w.cfg["selected_export_target"], targets[:2])
+                    w._fill_export_sources = lambda: None
+                    w.export_src.clear()
+                    w.export_src.addItem("Karen / Pixel 10 Pro", str(src))
+                    w._finished = lambda *a, **k: done.append((a, k))
+                    w._cleanup_exports = lambda *a, **k: None
+                    w._start_export()
+                    end = time.monotonic() + 30
+                    while not done and time.monotonic() < end:
+                        app.processEvents()
+                        time.sleep(0.02)
+                    self.assertTrue(done)
+                    (status, _paths, verdict, _what), kw = done[0]
+                    self.assertEqual(status, "COMPLETED")
+                    self.assertTrue(kw.get("good"))
+                    self.assertIn(targets[0], verdict)
+                    self.assertIn(targets[1], verdict)
+                    for t in targets[:2]:
+                        cat = Catalog(Path(t) / "Karen" / "Pixel 10 Pro")
+                        self.assertEqual([r.status for r in cat.runs()], ["COMPLETED"])
+                        cat.close()
+                    self.assertFalse((Path(targets[2]) / "Karen").exists())
+                finally:
+                    w._stop.set()
+                    w.close()
+
     def test_folders_of_another_phone_are_dropped(self):
         if not HAVE_QT:
             self.skipTest("PySide6 not installed")

@@ -39,7 +39,7 @@ from .copier import Cancelled
 from .i18n import N_, tr, trp
 from .export import _category, scan_backup
 from .index import open_readonly_lookup
-from .report import unique_basename, write_reports
+from .report import both, unique_basename, write_reports
 
 # The app's own Google key ("OAuth client, type Desktop app"). For installed apps Google does not
 # treat the secret as confidential (it ships in every copy), but it is kept OUT of the public git
@@ -63,7 +63,8 @@ SHORTCUT_MIME = "application/vnd.google-apps.shortcut"
 # the program's old name – kept: existing Google Drive backups live in this folder (renamed 2026-11-20)
 ROOT_NAME = "My Smartphone Media Backup"
 REPORTS_FOLDER = "Google Drive export reports"
-CHUNK = 8 * 1024 * 1024            # resumable upload chunk (multiple of 256 KiB)
+CHUNK = 8 * 1024 * 1024
+RECONNECT_WAIT = 600          # seconds an upload waits for a lost connection (2026-12-14)            # resumable upload chunk (multiple of 256 KiB)
 DOWNLOAD_CHUNK = 16 * 1024 * 1024  # restore: bytes per download request
 UPLOAD_WORKERS = 3                 # files uploaded at the same time (many small photos: much faster)
 LOGIN_TIMEOUT = 300
@@ -274,6 +275,7 @@ class Drive:
         self._writer_depth = 0
         self._tok_lock = threading.Lock()          # parallel uploads share the sign-in
         self._folder_lock = threading.RLock()      # a folder must never be created twice
+        self.poll = 10.0                           # seconds between "is Google back?" questions
         self.transport = transport or self._urllib
         self.tok = None if transport else _load_token()
         if not transport and not (self.tok and self.tok.get("refresh_token")):
@@ -455,31 +457,96 @@ class Drive:
         if not session:
             raise DriveError(tr("Google Drive did not start the upload."))
         h = hashlib.sha256()
-        sent = 0
+        pos = hashed = reported = 0     # pos: next byte Google wants; hashed: bytes read into the SHA-256
         result = None
+        fields = {"fields": "id,size,sha256Checksum"}
         with open(path, "rb") as f:
             while True:
                 if cancel is not None and cancel.is_set():
                     self._abort(session)
                     raise Cancelled()
+                f.seek(pos)
                 chunk = f.read(CHUNK)
-                end = sent + len(chunk)
-                h.update(chunk)
-                rng = f"bytes {sent}-{end - 1}/{size}" if chunk else f"bytes */{size}"
-                status, rh, data = self.call(
-                    "PUT", session, {"fields": "id,size,sha256Checksum"} if end >= size else None,
-                    body=chunk, headers={"Content-Range": rng}, ok=(200, 201, 308), raw=True)
-                if on_bytes and chunk:
-                    on_bytes(len(chunk))
-                sent = end
+                end = pos + len(chunk)
+                if end > hashed:                       # a part sent again is not counted twice
+                    h.update(chunk[hashed - pos:])
+                    hashed = end
+                rng = f"bytes {pos}-{end - 1}/{size}" if chunk else f"bytes */{size}"
+                try:
+                    status, rh, data = self.call(
+                        "PUT", session, fields if end >= size else None,
+                        body=chunk, headers={"Content-Range": rng}, ok=(200, 201, 308), raw=True)
+                except DriveOffline:
+                    # the connection broke off: wait for it and go on where Google stopped
+                    # (user request 2026-12-14) – not again from the first byte
+                    status, rh, data = self._wait_and_ask(session, size, cancel)
                 if status in (200, 201):
                     result = json.loads(data)
+                    if on_bytes and size > reported:
+                        on_bytes(size - reported)
                     break
-                if not chunk:
+                got = {k.lower(): v for k, v in rh.items()}.get("range", "")      # "bytes=0-1234"
+                nxt = int(got.rpartition("-")[2]) + 1 if got else 0
+                if on_bytes and nxt > reported:
+                    on_bytes(nxt - reported)
+                    reported = nxt
+                if not chunk and nxt >= size:
                     raise DriveError(tr("Upload incomplete."))
-        if sent != size:
+                pos = nxt
+        if hashed != size:
             raise DriveError(tr("The file changed while it was uploaded."))
         return result["id"], h.hexdigest(), result.get("sha256Checksum", "")
+
+    def _wait_and_ask(self, session, size, cancel):
+        """No connection during an upload: wait until Google can be reached again (at most
+        cfg["cloud_reconnect_wait"] seconds), then ask how much of the file arrived. Raises
+        DriveOffline (waited=True) when the time is up."""
+        wait = float(self.cfg.get("cloud_reconnect_wait", RECONNECT_WAIT))
+        end = time.monotonic() + wait
+        while True:
+            if cancel is not None and cancel.is_set():
+                ui.status("")
+                raise Cancelled()
+            left = end - time.monotonic()
+            if left <= 0:
+                ui.status("")
+                e = DriveOffline(tr("No connection to Google for %s – the safety copy is interrupted.",
+                                    ui.human_duration(wait)))
+                e.waited = True
+                raise e
+            ui.status(tr("No connection to Google – waiting for it (%s) …", ui.human_duration(left)))
+            time.sleep(min(self.poll, max(left, 0.01)))
+            try:
+                r = self.call("PUT", session, {"fields": "id,size,sha256Checksum"}, body=b"",
+                              headers={"Content-Range": f"bytes */{size}"}, ok=(200, 201, 308), raw=True,
+                              attempts=1)
+            except DriveOffline:
+                continue
+            ui.status("")
+            ui.warn(tr("The connection to Google is back – the upload goes on where it stopped."))
+            return r
+
+    def wait_online(self, cancel=None):
+        """No connection: wait (at most cfg["cloud_reconnect_wait"] seconds) until Google answers
+        again. True = back."""
+        wait = float(self.cfg.get("cloud_reconnect_wait", RECONNECT_WAIT))
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            if cancel is not None and cancel.is_set():
+                ui.status("")
+                raise Cancelled()
+            ui.status(tr("No connection to Google – waiting for it (%s) …",
+                         ui.human_duration(end - time.monotonic())))
+            time.sleep(min(self.poll, max(end - time.monotonic(), 0.01)))
+            try:
+                self.call("GET", f"{API}/about", {"fields": "user(emailAddress)"}, attempts=1)
+            except DriveOffline:
+                continue
+            ui.status("")
+            ui.warn(tr("The connection to Google is back – the safety copy goes on."))
+            return True
+        ui.status("")
+        return False
 
     def copy(self, file_id, parent_id, name):
         """Server-side copy (nothing is uploaded again). Returns (new id, Google's sha256)."""
@@ -493,10 +560,12 @@ class Drive:
                          body={"name": name, "mimeType": SHORTCUT_MIME, "parents": [parent_id],
                                "shortcutDetails": {"targetId": target_id}})["id"]
 
-    def move(self, file_id, from_parent, to_parent):
-        """Move a file into another folder (its id stays, shortcuts to it keep working)."""
+    def move(self, file_id, from_parent, to_parent, name=None):
+        """Move a file into another folder (its id stays, shortcuts to it keep working); with
+        `name` it is renamed in the same call."""
         self.call("PATCH", f"{API}/files/{file_id}",
-                  {"addParents": to_parent, "removeParents": from_parent, "fields": "id"}, body={})
+                  {"addParents": to_parent, "removeParents": from_parent, "fields": "id"},
+                  body={"name": name} if name else {})
 
     def trash(self, file_id):
         """Move into the Google Drive trash (can be restored there for 30 days)."""
@@ -658,16 +727,34 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
         k = known.get(rel)
         if r["size"] != sz or (k and k[0] == sz and r["sha256"] and r["sha256"] != k[1]):
             conflicts.append((rel, sz))
-    total = sum(sz for _, sz in todo)
+    # moved inside the backup (user 2026-12-14: the versions of a video into one folder): the
+    # file on Google Drive is moved the same way instead of uploaded again – same size and SHA-256
+    moves = {}
+    if todo:
+        by_content = {}
+        for orel, r in sorted(remote.items()):
+            if orel not in current and "target" not in r and r.get("sha256"):
+                by_content.setdefault((r["size"], r["sha256"]), []).append(orel)
+        for rel, sz in todo:
+            k = known.get(rel)
+            cands = by_content.get((sz, k[1])) if k and k[0] == sz else None
+            if cands:
+                moves[rel] = cands.pop(0)
+        if moves:
+            ui.info("  " + trp("%d file was moved inside the backup – moved on Google Drive the same way "
+                               "instead of uploaded again.",
+                               "%d files were moved inside the backup – moved on Google Drive the same way "
+                               "instead of uploaded again.", len(moves), len(moves)))
+    total = sum(sz for rel, sz in todo if rel not in moves)
     ui.info("  " + trp("%d file in the backup, %d already on Google Drive, %d to upload (%s).",
                        "%d files in the backup, %d already on Google Drive, %d to upload (%s).",
                        len(current), len(current), len(current) - len(todo) - len(conflicts),
-                       len(todo), ui.human_size(total)))
+                       len(todo) - len(moves), ui.human_size(total)))
     if todo and acct["free"] is not None and total > acct["free"]:
         raise DriveError(tr("Not enough space on Google Drive: %s free, %s needed.",
                             ui.human_size(acct["free"]), ui.human_size(total)), "no_space")
 
-    prog = ui.Progress(len(todo), total)
+    prog = ui.Progress(len(todo) - len(moves), total)
     rows, status, errors, warnings = [], "COMPLETED", 0, 0
     by_cat = {}
     stop = threading.Event()                    # cancelled, Drive full or sign-in lost
@@ -675,6 +762,24 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
     lock = threading.Lock()
 
     def one(nr, rel, sz):
+        for attempt in (1, 2):         # no connection: wait for it once, else the run stops (2026-12-14)
+            try:
+                return _one(nr, rel, sz)
+            except DriveOffline as e:
+                if attempt == 1 and not getattr(e, "waited", False) and not stop.is_set():
+                    try:
+                        if drive.wait_online(cancel):
+                            continue
+                    except Cancelled:
+                        stop.set()
+                        return None
+                with lock:
+                    if not any(str(f).startswith("INTERRUPTED") for f in fatal):
+                        fatal.append(f"INTERRUPTED - {both.tr('no connection to Google')} ({e})")
+                stop.set()
+                return None
+
+    def _one(nr, rel, sz):
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             return None
         folder_rel, _, fname = rel.rpartition("/")
@@ -685,6 +790,15 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
         done = False
         try:
             pid = drive.ensure_path(folders, folder_rel)
+            if rel in moves:
+                old = moves[rel]
+                old_folder, _, old_name = old.rpartition("/")
+                drive.move(remote[old]["id"], folders[old_folder], pid, name=fname if fname != old_name else None)
+                done = True
+                sha = remote[old]["sha256"]
+                return [nr, fname, tr(_category(rel)), ui.human_size(sz), sz, rel,
+                        f"OK - moved on Google Drive like in the backup (from {old}, SHA-256 the same, "
+                        f"not uploaded again)", sha]
             _, sha, gsha = drive.upload(source_parent / rel, pid, fname,
                                         on_bytes=lambda b: prog.update(add_bytes=b), cancel=cancel)
             done = True
@@ -704,6 +818,8 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
             fatal.append(e)
             stop.set()
             return None
+        except DriveOffline:
+            raise
         except (DriveError, OSError) as e:
             st = f"ERROR: {e}"
             if isinstance(e, DriveFull):
@@ -737,7 +853,7 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
     if cancel is not None and cancel.is_set():
         status = "CANCELLED by user"
     elif fatal:
-        status = fatal[0]
+        status = str(fatal[0])
     for rel, sz in conflicts:
         warnings += 1
         rows.append(["", Path(rel).name, tr(_category(rel)), ui.human_size(sz), sz, rel,
@@ -752,7 +868,6 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
     b = sum(v[1] for v in by_cat.values())
     everything = ("EVERYTHING SECURED CORRECTLY - %d files (%s) uploaded to Google Drive and "
                   "verified with SHA-256.")         # English says "1 files" here (tests check it)
-    from .report import both
     verdict = (both.trp(everything, "EVERYTHING SECURED CORRECTLY - %d files (%s) uploaded to Google "
                    "Drive and verified with SHA-256.", n, n, ui.human_size(b)) if ok else
                attention(status, errors, warnings))
@@ -792,7 +907,6 @@ def _perform_drive_export(source_parent, cfg, cancel, drive, report_dir):
 
 def attention(status, errors, warnings):
     """The verdict of an export that did not go perfectly (status: the English run status)."""
-    from .report import both
     return both.tr("ATTENTION - %s, %s, %s", both.tr(status),
                    both.trp("%d error", "%d errors", errors, errors),
                    both.trp("%d warning", "%d warnings", warnings, warnings))

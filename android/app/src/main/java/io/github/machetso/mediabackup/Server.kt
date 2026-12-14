@@ -232,6 +232,7 @@ class Server(private val ctx: Context, private val onEvent: (String) -> Unit) {
                     .put("model", Build.MODEL)
                     .put("android", Build.VERSION.RELEASE)
                     .put("full_access", MediaIndex.hasFullAccess(ctx))
+                    .put("originals", MediaIndex.hasLocation(ctx))
                     .put("can_switch_usb", UsbDebug.canSwitch(ctx))
                     .toString(), keep)
                 return keep

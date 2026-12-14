@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.2**
+**Version 0.9.9.3**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.
@@ -20,8 +20,9 @@ Pentru Windows și Linux.
   programul alege singur.
 * **Niciodată telefonul greșit** – fiecare backup își cunoaște telefonul; un alt telefon este refuzat.
 * **Backup-uri automate** – când un telefon cunoscut ajunge acasă, programul îi poate face backup singur.
-* **A doua copie** pe altă unitate sau pe Google Drive, cu stările mai vechi păstrate
-  (Bunic-Tată-Fiu), și **restaurare** cu un singur clic.
+* **A doua copie** pe altă unitate, pe o unitate de rețea sau pe Google Drive – și pe două deodată – cu
+  stările mai vechi păstrate (Bunic-Tată-Fiu), și **restaurare** cu un singur clic. O copie întreruptă
+  continuă de unde s-a oprit.
 * **Telefoanele vechi și unitățile vechi** pot fi adăugate la un backup sau pot primi un backup propriu.
 * Un raport (text, pagină web și tabel) după fiecare backup.
 * În germană, engleză, franceză, spaniolă, română, ebraică și klingoniană.
@@ -87,7 +88,8 @@ Cu **Backup automat** pornit, nici măcar acest clic nu mai e necesar.
   programului), Manual și Despre.
   Globul din dreapta sus schimbă limba.
 * **Jos:** progresul, viteza și timpul rămas – se socotește și verificarea fiecărei copii de pe unități;
-  o linie portocalie arată când copiile sunt citite înapoi. Cu **Anulează** (se oprește după fișierul curent),
+  o linie portocalie arată când copiile sunt citite înapoi. Când sarcina s-a terminat, rămân doar *Terminat*
+  și numărul de fișiere. Cu **Anulează** (se oprește după fișierul curent),
   **Deschide raportul** și **Deschide folderul de backup**. Fiecare sarcină scrie și un fișier jurnal.
 
 ### Conectarea telefonului
@@ -244,7 +246,13 @@ Cele două pot fi combinate, de exemplu *Simplu* pe o unitate și *Bunic-Tată-F
   (`PXL_20261102_…`); altfel din data fișierului.
 * Fotografiile în mișcare, HEIC, PNG și altele contează ca fotografii; DNG și alte fișiere RAW ajung în `raw`.
 * Același nume, conținut diferit → fișierul nou este salvat ca `name_1.jpg`. Fișierele identice sunt
-  stocate o singură dată.
+  stocate o singură dată. O copie salvată fără locația ei este înlocuită cu copia care are locația.
+* **Versiunile unui videoclip** (Pixel *Video Boost*: `….VB-01.COVER.mp4` imediat după înregistrare,
+  `….VB-02.MAIN.mp4` procesată de Google) rămân toate în folderul lunii, chiar și când două arată același
+  videoclip. Un fișier text cu numele videoclipului (`PXL_….txt`) alături spune ce este fiecare versiune –
+  rezoluție, codec, culoare (SDR/HDR), cadre pe secundă, sunet, durată, amprentă. Un fișier descărcat de la
+  Google Photos cu un nume ca `exported_123456789_PXL_….mp4` primește schema de nume a telefonului:
+  `PXL_…_exported_123456789.mp4`.
 * Un al doilea raport în aceeași zi primește ora adăugată la nume.
 * Backup-urile făcute cu versiuni mai vechi (foldere de lună ca `02.February-photos`, foldere de backup ca
   `Pixel 10 Pro - Karen`, rapoarte lângă fotografii) sunt convertite înainte de următorul backup. Înainte ca
@@ -281,6 +289,10 @@ Cele două pot fi combinate, de exemplu *Simplu* pe o unitate și *Bunic-Tată-F
   exemplu sloturi VeraCrypt schimbate între ele) este găsită din nou singură.
 * **Folderele telefonului** – folderele pe care le copiază *Actualizează backup-ul* (*Foldere suplimentare…*).
 * **Importă fișiere media** – adaugă fotografii vechi la acest backup (vezi mai jos).
+* **Versiuni procesate ale fișierelor** – adaugă la backup versiuni ale videoclipurilor tale descărcate de la
+  Google (Google Photos, Video Boost): *Adaugă fișiere…* sau *Adaugă folder…*, apoi *Start*. Lista arată
+  pentru fiecare fișier rezoluția, codecul, adâncimea de biți și SDR/HDR, precum și de ce fișier de pe telefon
+  din backup aparține; este stocat lângă acel fișier. Fișierele aflate deja în backup nu sunt copiate de două ori.
 * **Istoricul backup-urilor** – fiecare backup cu rezultatul și raportul său.
 
 **Telefoane vechi și unități vechi.** *Backup nou…* creează un backup propriu
@@ -298,8 +310,10 @@ Fiecare fișier este verificat ca la un backup de telefon, fișierele identice s
 folderele vechi sunt doar citite.
 
 **Backup-uri sigure (a doua copie)** – pagină proprie în bara laterală. Copiază un backup pe o a doua
-unitate sau pe **Google Drive**.
-Fiecare copie primește propriul folder datat.
+unitate, pe o **unitate de rețea** (un folder partajat din managerul de fișiere; Windows: o unitate mapată) sau pe
+**Google Drive** – pe cel mult **două deodată**. Fiecare copie primește propriul folder datat. Dacă
+se pierde conexiunea, programul așteaptă să revină; dacă totuși copia se oprește, următoarea rulare continuă în
+același folder – fișierele deja copiate nu sunt copiate din nou.
 
 | Tip | Copiază |
 |---|---|
@@ -338,6 +352,9 @@ reconstruiește un folder complet din cât mai puține copii și verifică fieca
   Setările de alimentare în sine nu sunt modificate. Linux: standby-ul, închiderea capacului și oprirea sunt
   blocate cât rulează o sarcină, iar ecranul rămâne pornit. Windows: modul de repaus este împiedicat, iar Windows
   întreabă înainte de oprire; capacul și butonul de pornire urmează setările Windows.
+* **Jurnal de erori și blocări** (dezactivat, dacă nu îl activezi) – când ceva nu merge bine, programul notează
+  pe acest computer ce s-a întâmplat; numele și folderul tău personal sunt omise, nu se trimite nimic.
+  *Deschide folderul cu rapoartele de erori* arată rapoartele.
 * **Caută o versiune nouă la pornire** – o dată pe zi. *Actualizează acum* descarcă noua versiune, verifică
   dacă este semnată de proiect, înlocuiește programul și îl repornește. Setările, unitățile, telefoanele
   și asocierile rămân. Dacă noua versiune nu pornește, cea veche este pusă la loc automat.

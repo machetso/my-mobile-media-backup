@@ -116,6 +116,10 @@ def unique_path(path, taken=None):
 
 
 def same_volume(a, b):
+    from .locations import gvfs_share_of
+    ga, gb = gvfs_share_of(a), gvfs_share_of(b)
+    if ga or gb:                     # network shares (gvfs) all have one device number
+        return ga == gb
     try:
         return os.stat(a).st_dev == os.stat(b).st_dev
     except OSError:

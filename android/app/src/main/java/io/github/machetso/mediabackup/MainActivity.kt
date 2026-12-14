@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         if (stamp.isEmpty() || prefs.getString("perms_asked", "") == stamp) return false
         prefs.edit().putString("perms_asked", stamp).apply()
-        val want = MediaIndex.PERMISSIONS.toMutableList()
+        val want = MediaIndex.wanted().toMutableList()
         if (MediaIndex.needsLocalNetwork()) want += MediaIndex.LOCAL_NETWORK
         if (Build.VERSION.SDK_INT >= 31) want += Manifest.permission.BLUETOOTH_ADVERTISE      // only to be found
         if (Build.VERSION.SDK_INT >= 33) want += Manifest.permission.POST_NOTIFICATIONS      // "Allow backup?"
@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun askAll() {
-        val list = MediaIndex.PERMISSIONS.toMutableList()
+        val list = MediaIndex.wanted().toMutableList()
         if (MediaIndex.needsLocalNetwork()) list += MediaIndex.LOCAL_NETWORK
         if (Build.VERSION.SDK_INT >= 31) list += Manifest.permission.BLUETOOTH_ADVERTISE   // only to be found
         askMedia.launch(list.toTypedArray())

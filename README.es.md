@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.2**
+**Versión 0.9.9.3**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
@@ -21,8 +21,9 @@ Linux.
 * **Nunca el teléfono equivocado**: cada copia conoce su teléfono; otro teléfono se rechaza.
 * **Copias automáticas**: cuando un teléfono conocido vuelve a casa, el programa puede copiarlo por
   sí solo.
-* **Segunda copia** en otra unidad o en Google Drive, conservando los estados anteriores
-  (Abuelo-Padre-Hijo), y **restauración** con un clic.
+* **Segunda copia** en otra unidad, una unidad de red o Google Drive (también en dos a la vez),
+  conservando los estados anteriores (Abuelo-Padre-Hijo), y **restauración** con un clic. Una copia
+  interrumpida continúa donde se detuvo.
 * **Teléfonos y discos antiguos** se pueden añadir a una copia o tener una copia propia.
 * Un informe (texto, página web y tabla) después de cada copia.
 * En alemán, inglés, francés, español, rumano, hebreo y klingon.
@@ -89,7 +90,8 @@ la **Copia automática** activada, ni siquiera hace falta ese clic.
 * **Barra lateral:** Copias de teléfonos, Gestionar copias, Copias seguras, el engranaje (ajustes
   del programa), Manual y Acerca de. El globo de arriba a la derecha cambia el idioma.
 * **Abajo:** progreso, velocidad y tiempo restante (también cuenta la comprobación de cada copia en
-  las unidades; una línea naranja indica cuándo se están releyendo las copias), con **Cancelar** (se detiene después del archivo
+  las unidades; una línea naranja indica cuándo se están releyendo las copias). Cuando la tarea termina, solo quedan
+  *Fin* y el número de archivos. Con **Cancelar** (se detiene después del archivo
   actual), **Abrir informe** y **Abrir carpeta de copia**. Cada tarea escribe también un archivo de
   registro.
 
@@ -260,7 +262,15 @@ Se pueden combinar, por ejemplo *Simple* en una unidad y *Abuelo-Padre-Hijo* en 
   (`PXL_20261102_…`); si no, de la fecha del archivo.
 * Las fotos en movimiento, HEIC, PNG, etc. cuentan como fotos; DNG y otros archivos RAW van a `raw`.
 * Mismo nombre, contenido distinto → el archivo nuevo se guarda como `name_1.jpg`. Los archivos
-  idénticos se guardan solo una vez.
+  idénticos se guardan solo una vez. Una copia guardada sin su ubicación se reemplaza por la copia con
+  la ubicación.
+* **Versiones de un mismo vídeo** (*Video Boost* de Pixel: `….VB-01.COVER.mp4` justo después de
+  grabar, `….VB-02.MAIN.mp4` procesada por Google) se quedan todas en la carpeta del mes, también
+  cuando dos muestran el mismo vídeo. Un archivo de texto con el nombre del vídeo (`PXL_….txt`) junto
+  a ellas dice qué es cada versión: resolución, códec, color (SDR/HDR), fotogramas por segundo,
+  sonido, duración, huella. Un archivo descargado de Google Fotos con un nombre como
+  `exported_123456789_PXL_….mp4` recibe el esquema de nombres del teléfono:
+  `PXL_…_exported_123456789.mp4`.
 * A un segundo informe del mismo día se le añade la hora en el nombre.
 * Las copias hechas con versiones anteriores (carpetas de mes como `02.February-photos`, carpetas de
   copia como `Pixel 10 Pro - Karen`, informes junto a las fotos) se convierten antes de la siguiente
@@ -298,6 +308,11 @@ Se pueden combinar, por ejemplo *Simple* en una unidad y *Abuelo-Padre-Hijo* en 
   intercambiadas) se encuentra de nuevo por sí sola.
 * **Carpetas del teléfono**: las carpetas que copia *Actualizar copia* (*Carpetas adicionales…*).
 * **Importar archivos multimedia**: añade fotos antiguas a esta copia (ver más abajo).
+* **Versiones de archivos procesadas**: añade a la copia versiones de tus vídeos descargadas de
+  Google (Google Fotos, Video Boost): *Añadir archivos…* o *Añadir carpeta…* y luego *Iniciar*. La
+  lista muestra la resolución, el códec, la profundidad de bits y SDR/HDR de cada archivo, y a qué
+  archivo del teléfono de la copia pertenece; se guarda junto a ese archivo. Los archivos que ya
+  están en la copia no se copian dos veces.
 * **Historial de copias**: cada copia con su resultado y su informe.
 
 **Teléfonos y discos antiguos.** *Nueva copia…* crea una copia
@@ -316,7 +331,11 @@ Cada archivo se comprueba como en una copia del teléfono, los archivos idéntic
 vez y las carpetas antiguas solo se leen.
 
 **Copias seguras (segunda copia)**: su propia página en la barra lateral. Copia una copia en una
-segunda unidad o en **Google Drive**. Cada copia tiene su propia carpeta con fecha.
+segunda unidad, una **unidad de red** (una carpeta compartida en el administrador de archivos; en
+Windows: una unidad asignada) o en **Google Drive**, hasta en **dos a la vez**. Cada copia tiene su
+propia carpeta con fecha. Si se pierde la conexión, el programa espera a que vuelva; si la copia se
+detiene de todos modos, la siguiente ejecución continúa en la misma carpeta: los archivos ya copiados
+no se copian de nuevo.
 
 | Tipo | Copia |
 |---|---|
@@ -359,6 +378,9 @@ cada archivo.
   suspensión, cerrar la tapa y apagar quedan bloqueados mientras se ejecuta una tarea, y la pantalla
   sigue encendida. Windows: se evita la suspensión y Windows pregunta antes de apagar; la tapa y el
   botón de encendido siguen los ajustes de Windows.
+* **Registro de errores y fallos** (desactivado salvo que lo actives): cuando algo sale mal, el
+  programa anota en este equipo qué pasó; los nombres y tu carpeta personal se omiten, no se envía
+  nada. *Abrir la carpeta de informes de errores* muestra los informes.
 * **Buscar una versión nueva al iniciar**: una vez al día. *Actualizar ahora* descarga la nueva
   versión, comprueba que está firmada por el proyecto, sustituye el programa y lo reinicia. Los
   ajustes, las unidades, los teléfonos y los emparejamientos se conservan. Si la nueva versión no

@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.2**
+**Version 0.9.9.3**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
@@ -18,8 +18,9 @@ nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
 * **reH rarghach nomqu'** – USB tlhegh, Wi-Fi pagh De'wI' Wi-Fi Daj; ghun SoH wIv.
 * **HablI' Qagh pagh reH** – Hoch polghach HablI' Daj Sov; latlh HablI' lajQo'lu'.
 * **ghaH ta' polghach** – HablI' Sovlu'bogh juHDaq cheghDI', ghun SoH pollaH.
-* **cha'DIch ghItlhqa'** latlh De' jengva'Daq pagh Google DriveDaq, Dotlh ngo' pollu'
-  (vav'a'-vav-puqloD), 'ej wa' Hot Dung **cheghmoH**.
+* **cha'DIch ghItlhqa'** latlh De' jengva'Daq, ngoq De' jengva'Daq pagh Google DriveDaq – cha' je rap –
+  Dotlh ngo' pollu' (vav'a'-vav-puqloD), 'ej wa' Hot Dung **cheghmoH**. ghItlhqa' mevlu'bogh
+  mev ta'ta' taghqa'.
 * **HablI'mey ngo' De' jengva'mey ngo' je** polghachDaq chellaH pagh polghach Daj Suq.
 * Hoch polghach rInDI' QIn (ghItlh, web ghItlh, tetlh je).
 * Deutsch, English, Français, Español, Română, עברית, tlhIngan Hol je.
@@ -81,7 +82,7 @@ polbe'lu' wej*, 'ej wa' Hot yap. **ghaH ta' polghach** chu'lu'chugh, Hot poQbe'l
   yuQ Hol choH.
 * **bIng:** ghIH, Do, poH ratlhbogh je – De' jengDaq Hoch ghItlhqa' nuDlu'bogh mI'moH je; ghItlhqa'
   laDqa'lu'DI' tlhegh Doq-SuD 'agh. **yImev** (ghItlh DaH rInDI' mev), **QIn yIpoSmoH**
-  **polghach 'aplo' yIpoSmoH** je. Hoch Qu' ghItlh tetlh ghItlh je.
+  **polghach 'aplo' yIpoSmoH** je. Qu' rInDI', *rIn* 'ej ghItlhmey mI' neH ratlh. Hoch Qu' ghItlh tetlh ghItlh je.
 
 ### HablI' rarghach
 
@@ -227,7 +228,12 @@ cha' lIngchoHlaH, rur wa' De' jengva'Daq *Simple* 'ej latlhDaq *vav'a'-vav-puqlo
 * ghItlh 'elDI' neH 'aplo'mey chenmoHlu' – 'aplo' chIm pagh.
 * mIllogh pagh HaSta jaj vo' jar; pagh ghItlh pong vo' (`PXL_20261102_…`); pagh ghItlh jaj vo'.
 * Motion photos, HEIC, PNG latlh je mIlloghmey 'oH; DNG latlh RAW ghItlhmey je `raw`Daq jaH.
-* pong rap, ngaS latlh → ghItlh chu' `name_1.jpg` pollu'. ghItlh rap wa'logh neH pollu'.
+* pong rap, ngaS latlh → ghItlh chu' `name_1.jpg` pollu'. ghItlh rap wa'logh neH pollu'. Daq ghajbe'bogh ghItlhqa' Daq ghajbogh ghItlhqa' Dung lajlu'.
+* **wa' HaSta Segh law'** (Pixel *Video Boost*: `….VB-01.COVER.mp4` polta'DI', `….VB-02.MAIN.mp4`
+  Google ta'lu'bogh) Hoch jar 'aplo'Daq ratlh, cha' rap HaSta leghbogh je. ghItlh QIn HaSta pong
+  ghajbogh (`PXL_….txt`) chaH vegh: Segh Hoch nuq 'oH – tIq, codec, rItlh (SDR/HDR), frame rate,
+  jIyajbe', tIq poH, ngoq. Google Photos vo' Suqlu'bogh ghItlh `exported_123456789_PXL_….mp4` rur
+  pong ghajbogh HablI' pong Segh Dung chenlu': `PXL_…_exported_123456789.mp4`.
 * jaj rapDaq cha'DIch QIn pongDaq poH chellu'.
 * ghun Segh ngo' polghachmey (jar 'aplo'mey rur `02.February-photos`, polghach 'aplo'mey rur
   `Pixel 10 Pro - Karen`, mIlloghmey retlhDaq QInmey) polghach veb retlhDaq mojmoHlu'. jar 'aplo'mey
@@ -262,6 +268,10 @@ cha' lIngchoHlaH, rur wa' De' jengva'Daq *Simple* 'ej latlhDaq *vav'a'-vav-puqlo
   tamlu'pu') SoH tu'qa'lu'.
 * **HablI' 'aplo'mey** – *polghach yIchu'qa'* ghItlhqa'bogh 'aplo'mey (*latlh 'aplo'mey…*).
 * **mIllogh/HaSta yIlIH** – mIlloghmey ngo' polghach vamDaq chel (bIngDaq yIlegh).
+* **ghItlh Segh ta'lu'bogh** – Google vo' (Google Photos, Video Boost) Suqta'bogh HaStamey Segh polghachDaq
+  chel: *ghItlhmey yIchel…* pagh *'aplo' yIchel…*, vaj *yItagh*. tetlh ghItlh tIq, codec, bit depth,
+  SDR/HDR je, HablI' ghItlh polghachDaq nuq ghaj je Hu'; ghItlh pa' retlhDaq poltaH. polghachDaq
+  ghajbogh ghItlhmey cha'logh ghItlhqa'lu'be'.
 * **polghach qun** – Hoch polghach ghIgh Daj QIn Daj je.
 
 **HablI'mey ngo' De' jengva'mey ngo' je.** *polghach chu'…*
@@ -278,8 +288,11 @@ yIwIv:
 HablI' polghach rur Hoch ghItlh nIDlu', ghItlh rap wa'logh neH pollu', 'ej 'aplo'mey ngo' laDlu'
 neH.
 
-**polghachmey QaD (cha'DIch ghItlhqa')** – retlh ngoSDaq 'echlet Daj. cha'DIch De' jengva'Daq pagh **Google Drive**Daq
-polghach ghItlhqa'. Hoch ghItlhqa' jaj 'aplo' Daj Suq.
+**polghachmey QaD (cha'DIch ghItlhqa')** – retlh ngoSDaq 'echlet Daj. cha'DIch De' jengva'Daq, **ngoq De'
+jengva'**Daq (De'wI' 'aplo' ghom; Windows: rarlu'bogh De' jengva') pagh **Google Drive**Daq
+polghach ghItlhqa' – **cha' je rap**. Hoch ghItlhqa' jaj 'aplo' Daj Suq. rarghach Qaw'lu'chugh, rarghach
+cheghDI' loSlI'; ghItlhqa' mevlu'chugh, taghqa'DI' 'aplo' rapDaq ratlh – ghItlhqa'lu'pu'bogh
+ghItlhmey ghItlhqa'lu'be'.
 
 | Segh | ghItlhqa' |
 |---|---|
@@ -315,6 +328,8 @@ puSqu' poQlu'bogh vo' 'aplo' naQ wa' chenmoHqa' ghun 'ej Hoch ghItlh nID.
 * **De'wI' yIQotlh** polghach, lIH, ghItlhqa', cheghmoH je poHvIS (motlh chu'). HoS ghuHmey
   choHlu'be'. Linux: Qu' poHvIS standby, yoD SoQmoH, Qempa' je Qotlhlu', 'ej 'agh chu'taH.
   Windows: Qong Qotlhlu' 'ej Qempa'pa' Windows tlhob; yoD HoS Hot je Windows ghuHmey tlha'.
+* **Qagh 'ej crash ghItlh** (chu'lu'be'chugh Qempa') – Qagh ta'DI', De'wI'Daq nuq ta'pu' ghItlh; pongmey
+  'aplo' Daj je teqlu', pagh ngeHlu'. *bug ghItlhmey 'aplo' yIpoSmoH* QInmey leghtaH.
 * **taghDI' ghun chu' yInej** – jaj Hoch wa'logh. *DaH yIchu'moH* ghun chu' Suq, ghunmoHwI' ponglu''a'
   nID, ghun choH 'ej taghqa'. ghuHmey, De' jengva'mey, HablI'mey, rapmoHghachmey je ratlh. ghun chu'
   taghbe'chugh, ngo' ghaH ta' cheghmoHlu'.

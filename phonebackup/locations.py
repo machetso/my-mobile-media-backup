@@ -46,7 +46,8 @@ def detect_drives():
             root = f"{letter}:\\"
             if f"{letter}:" == sysdrive or not os.path.exists(root):
                 continue
-            if ctypes.windll.kernel32.GetDriveTypeW(root) in (2, 3):   # removable / fixed
+            # removable / fixed / network drive (a mapped NAS share, user request 2026-12-14)
+            if ctypes.windll.kernel32.GetDriveTypeW(root) in (2, 3, 4):
                 found.append(root)
     else:
         user = os.environ.get("USER", "")
@@ -57,6 +58,7 @@ def detect_drives():
                         found.append(e.path)
             except OSError:
                 continue
+        found += [p for p in network_shares() if p not in found]
     out = []
     for p in found:
         try:
@@ -64,6 +66,48 @@ def detect_drives():
         except OSError:
             pass
     return out
+
+
+# network shares the file manager connected (Linux, gvfs) – never a phone (mtp:, gphoto2:)
+NETWORK_SCHEMES = ("smb-share:", "sftp:", "dav:", "davs:", "nfs:", "afp-volume:", "ftp:")
+
+
+def gvfs_dir():
+    return Path(f"/run/user/{os.getuid()}/gvfs") if hasattr(os, "getuid") else None
+
+
+def network_shares():
+    """Network drives connected in the file manager (e.g. a NAS share): their folders."""
+    d = gvfs_dir()
+    out = []
+    try:
+        for e in sorted(os.scandir(d), key=lambda e: e.name) if d else []:
+            if e.name.startswith(NETWORK_SCHEMES) and e.is_dir():
+                out.append(e.path)
+    except OSError:
+        pass
+    return out
+
+
+def gvfs_share_of(path):
+    """/run/user/1000/gvfs/smb-share:server=nas,share=photos/x -> the share's own folder (each
+    share is a drive of its own, although all of them are on one mount point) – else None."""
+    parts = Path(path).parts
+    if "gvfs" in parts:
+        i = parts.index("gvfs")
+        if i + 1 < len(parts):
+            return str(Path(*parts[:i + 2]))
+    return None
+
+
+def shown_drive(path):
+    """A readable name for the drive menu: 'Network drive: photos on nas' for a gvfs share."""
+    name = Path(path).name
+    if name.startswith(NETWORK_SCHEMES):
+        kv = dict(x.split("=", 1) for x in name.split(":", 1)[1].split(",") if "=" in x)
+        share, server = kv.get("share") or kv.get("prefix", "").strip("/"), kv.get("host") or kv.get("server", "")
+        return tr("Network drive: %s on %s", share, server) if share else tr("Network drive: %s", server or name)
+    return str(path)
 
 
 def free_space(path):

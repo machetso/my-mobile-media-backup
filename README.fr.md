@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.2**
+**Version 0.9.9.3**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.
@@ -19,8 +19,9 @@ fichier par fichier, triées par année et par mois, avec un rapport après chaq
   programme choisit tout seul.
 * **Jamais le mauvais téléphone** – chaque sauvegarde connaît son téléphone ; un autre téléphone est refusé.
 * **Sauvegardes automatiques** – quand un téléphone connu rentre à la maison, le programme peut le sauvegarder tout seul.
-* **Deuxième copie** sur un autre disque ou sur Google Drive, avec les anciens états conservés
-  (Grand-père-Père-Fils), et **restauration** en un clic.
+* **Deuxième copie** sur un autre disque, un disque réseau ou Google Drive – aussi deux en même temps – avec les anciens
+  états conservés (Grand-père-Père-Fils), et **restauration** en un clic. Une copie interrompue
+  reprend là où elle s’était arrêtée.
 * **Les anciens téléphones et les anciens disques** peuvent être ajoutés à une sauvegarde ou recevoir leur propre sauvegarde.
 * Un rapport (texte, page web et tableau) après chaque sauvegarde.
 * En allemand, anglais, français, espagnol, roumain, hébreu et klingon.
@@ -85,7 +86,8 @@ besoin d’être branché : quand il est sur le même Wi-Fi, sa ligne indique pa
   Manuel et À propos. Le globe
   en haut à droite change la langue.
 * **En bas :** l’avancement, la vitesse et le temps restant – la vérification de chaque copie sur les disques compte
-  aussi ; une ligne orange indique quand les copies sont relues. Avec **Annuler** (s’arrête après le fichier en cours),
+  aussi ; une ligne orange indique quand les copies sont relues. Quand la tâche est terminée, seuls *Terminé* et
+  le nombre de fichiers restent. Avec **Annuler** (s’arrête après le fichier en cours),
   **Ouvrir le rapport** et **Ouvrir le dossier de sauvegarde**. Chaque tâche écrit aussi un fichier journal.
 
 ### Connecter le téléphone
@@ -243,7 +245,13 @@ Les deux peuvent être combinés, par exemple *Simple* sur un disque et *Grand-p
   (`PXL_20261102_…`) ; sinon de la date du fichier.
 * Les photos animées, HEIC, PNG, etc. comptent comme des photos ; les DNG et autres fichiers RAW vont dans `raw`.
 * Même nom, contenu différent → le nouveau fichier est enregistré sous `name_1.jpg`. Les fichiers identiques ne sont stockés
-  qu’une seule fois.
+  qu’une seule fois. Une copie enregistrée sans sa localisation est remplacée par la copie avec la localisation.
+* **Versions d’une vidéo** (*Video Boost* des Pixel : `….VB-01.COVER.mp4` juste après l’enregistrement,
+  `….VB-02.MAIN.mp4` traitée par Google) restent toutes dans le dossier du mois, même quand deux montrent la même
+  vidéo. Un fichier texte portant le nom de la vidéo (`PXL_….txt`) à côté d’elles indique ce qu’est chaque version –
+  résolution, codec, couleur (SDR/HDR), fréquence d’images, son, durée, empreinte. Un fichier téléchargé depuis
+  Google Photos avec un nom comme `exported_123456789_PXL_….mp4` reçoit le schéma de noms du téléphone :
+  `PXL_…_exported_123456789.mp4`.
 * Un deuxième rapport le même jour reçoit l’heure en plus dans son nom.
 * Les sauvegardes faites avec d’anciennes versions (dossiers de mois comme `02.February-photos`, dossiers de sauvegarde comme
   `Pixel 10 Pro - Karen`, rapports à côté des photos) sont converties avant la sauvegarde suivante. Avant
@@ -280,6 +288,10 @@ Les deux peuvent être combinés, par exemple *Simple* sur un disque et *Grand-p
   revient sous un autre chemin (par exemple des emplacements VeraCrypt échangés) est retrouvé tout seul.
 * **Dossiers du téléphone** – les dossiers que *Mettre à jour la sauvegarde* copie (*Dossiers supplémentaires…*).
 * **Importer des médias** – ajouter d’anciennes photos à cette sauvegarde (voir ci-dessous).
+* **Versions de fichiers traitées** – ajoute à la sauvegarde des versions de tes vidéos téléchargées depuis Google
+  (Google Photos, Video Boost) : *Ajouter des fichiers…* ou *Ajouter un dossier…*, puis *Démarrer*. La liste montre pour chaque
+  fichier la résolution, le codec, la profondeur de couleur et SDR/HDR, ainsi que le fichier du téléphone dans la sauvegarde
+  auquel il appartient ; il est rangé à côté de ce fichier. Les fichiers déjà dans la sauvegarde ne sont pas copiés deux fois.
 * **Historique des sauvegardes** – chaque sauvegarde avec son résultat et son rapport.
 
 **Anciens téléphones et anciens disques.** *Nouvelle sauvegarde…* crée une sauvegarde à part
@@ -296,9 +308,11 @@ caches, miniatures, corbeilles et dossiers cachés sont laissés de côté. Pour
 Chaque fichier est vérifié comme pour une sauvegarde de téléphone, les fichiers identiques ne sont stockés qu’une fois, et les anciens dossiers
 sont seulement lus.
 
-**Sauvegardes sûres (deuxième copie)** – sa propre page dans la barre latérale. Copie une sauvegarde sur un deuxième disque ou
-sur **Google Drive**. Chaque copie
-reçoit son propre dossier daté.
+**Sauvegardes sûres (deuxième copie)** – sa propre page dans la barre latérale. Copie une sauvegarde sur un deuxième disque,
+un **disque réseau** (un dossier partagé dans le gestionnaire de fichiers ; Windows : un lecteur réseau) ou sur **Google
+Drive** – jusqu’à **deux en même temps**. Chaque copie reçoit son propre dossier daté. Si la connexion est perdue, le
+programme attend son retour ; si la copie s’arrête quand même, la fois suivante elle continue dans le même
+dossier – les fichiers déjà copiés ne sont pas copiés à nouveau.
 
 | Type | Copie |
 |---|---|
@@ -337,6 +351,9 @@ programme reconstruit un dossier complet à partir du plus petit nombre de copie
   paramètres d’alimentation eux-mêmes ne sont pas modifiés. Linux : la mise en veille, la fermeture du capot et l’arrêt sont bloqués
   pendant une tâche, et l’écran reste allumé. Windows : la mise en veille est empêchée et Windows demande avant
   de s’éteindre ; le capot et le bouton d’alimentation suivent les paramètres de Windows.
+* **Journal des bogues et des plantages** (désactivé sauf si tu l’actives) – quand quelque chose ne va pas, le programme note
+  ce qui s’est passé sur cet ordinateur ; les noms et ton dossier personnel sont omis, rien n’est envoyé.
+  *Ouvrir le dossier des rapports de bogues* montre les rapports.
 * **Rechercher une nouvelle version au démarrage** – une fois par jour. *Mettre à jour maintenant* télécharge la nouvelle version, vérifie
   qu’elle est signée par le projet, remplace le programme et le redémarre. Les paramètres, disques, téléphones
   et associations sont conservés. Si la nouvelle version ne démarre pas, l’ancienne est remise en place automatiquement.

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.9.3] - 2026-12-14
+
+- **Secure backups resume after an interruption** – on a drive, a network drive or Google Drive: a
+  lost connection is waited for, and the next run continues where the last one stopped. A backup can
+  now be secured to **two places at once** (drive, network drive or Google Drive).
+- **Photos and videos keep their location.** The phone app sends the originals with their location;
+  copies saved without it (“…_1”) are replaced by the copy with the location.
+- **Video versions (Video Boost):** every version of a video is kept in its month folder like all
+  other files, with a text file next to it that says what each version is (resolution, codec,
+  HDR, …). Downloads from Google Photos (“exported_…”) get the phone's name scheme.
+- **Processed file versions:** a new tab adds versions downloaded from Google to the backup, next to
+  their original.
+- **Bug and crash log** (optional, on this computer only – nothing is sent).
+
 ## [0.9.9.2] - 2026-12-13
 
 - **Auto backup only when everything is ready.** Until every needed step is done the switch is grey

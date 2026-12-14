@@ -29,6 +29,10 @@ class FakeDrive:
         self.shortcuts = 0
         self.moves = 0
         self.t = 1_800_000_000.0             # fake clock for createdTime / modifiedTime
+        self.cut_after = None    # bytes of an upload after which the connection breaks off
+        self.offline_for = 0     # … for this many calls (each call: OSError = no connection)
+        self.offline = 0
+        self.fail_on = None      # callable(method, url) -> True: no connection for this call
 
     def clock(self):
         self.t += 1
@@ -40,6 +44,11 @@ class FakeDrive:
 
     def __call__(self, method, url, headers, body):
         with self.lock:                     # the export uploads several files at once
+            if self.offline > 0:
+                self.offline -= 1
+                raise OSError("Network is unreachable")
+            if self.fail_on is not None and self.fail_on(method, url):
+                raise OSError("Network is unreachable")
             return self._call(method, url, headers, body)
 
     def _call(self, method, url, headers, body):
@@ -100,16 +109,28 @@ class FakeDrive:
         if method == "PUT":
             key = url.split("?")[0]
             s = self.sessions[key]
-            s["data"] += body or b""
+            if s.get("done"):                          # asked again after the end: the file
+                return 200, {}, s["done"]
+            rng = headers.get("Content-Range", "")
+            m = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", rng)
+            if m:                                      # like Google: a part at its position
+                start = int(m.group(1))
+                s["data"] = s["data"][:start] + (body or b"")
+            if self.cut_after is not None and len(s["data"]) >= self.cut_after:
+                self.cut_after = None                  # the connection breaks off mid-file: only
+                s["data"] = s["data"][:len(s["data"]) // 2]   # half of the last part arrived
+                self.offline = self.offline_for
+                raise OSError("Network is unreachable")
             if len(s["data"]) < s["size"]:
-                return 308, {}, b""
+                return 308, ({"Range": f"bytes=0-{len(s['data']) - 1}"} if s["data"] else {}), b""
             fid = self._id()
             self.uploads += 1
             data = s["data"] + (b"x" if self.corrupt else b"")
             self.files[fid] = {"name": s["meta"]["name"], "mimeType": "image/jpeg",
                                "parents": s["meta"]["parents"], "data": data}
-            return 200, {}, json.dumps({"id": fid, "size": str(len(data)),
-                                        "sha256Checksum": hashlib.sha256(data).hexdigest()}).encode()
+            s["done"] = json.dumps({"id": fid, "size": str(len(data)),
+                                    "sha256Checksum": hashlib.sha256(data).hexdigest()}).encode()
+            return 200, {}, s["done"]
         m = re.fullmatch(r"/drive/v3/files/([^/]+)/copy", path)
         if m and method == "POST":
             src = self.files[m.group(1)]
@@ -231,6 +252,34 @@ class GDriveExportTest(unittest.TestCase):
         folders = [f for f in fake.files.values() if f["mimeType"] == gdrive.FOLDER_MIME]
         names = [(f["name"], f["parents"][0]) for f in folders]
         self.assertEqual(len(names), len(set(names)), "a folder was created twice")
+
+    def test_moved_file_is_moved_on_drive_not_uploaded(self):
+        """User 2026-12-14: the versions of a video were put into one folder."""
+        import hashlib
+        from phonebackup.index import BackupIndex
+        fake = FakeDrive()
+        self.run_export(fake)
+        old, new = "2026/26.01/PXL_2.mp4", "2026/26.01/PXL_2/PXL_2.mp4"
+        (self.parent / new).parent.mkdir(parents=True)
+        (self.parent / old).rename(self.parent / new)
+        data = self.data.pop(old)
+        self.data[new] = data
+        idx = BackupIndex(self.parent)
+        idx.add("/DCIM/Camera/PXL_2.mp4", len(data), 0, hashlib.sha256(data).hexdigest(), new, "video",
+                None, "filename")
+        idx.commit()
+        idx.close()
+        uploads, moves = fake.uploads, fake.moves
+        status, _p, verdict = self.run_export(fake)
+        self.assertEqual(status, "COMPLETED", verdict)
+        self.assertEqual(fake.moves - moves, 1)
+        prefix = f"{gdrive.ROOT_NAME}/Sam/Pixel 10 Pro/"
+        on_drive = fake.paths()
+        self.assertEqual(on_drive[prefix + new], data)
+        self.assertNotIn(prefix + old, on_drive)
+        self.assertFalse([k for k in on_drive if k.startswith(prefix) and k.endswith("PXL_2.mp4")
+                          and k != prefix + new])
+        self.assertLess(fake.uploads - uploads, 4, "only the reports are uploaded")
 
     def test_conflict_not_overwritten(self):
         fake = FakeDrive()

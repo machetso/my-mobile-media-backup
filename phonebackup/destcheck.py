@@ -50,6 +50,10 @@ def backup_around(path):
 
 def _drive_of(path, roots):
     from .findbackup import mount_root
+    from .locations import gvfs_share_of
+    share = gvfs_share_of(_norm(path))
+    if share:                                 # every network share counts as a drive of its own
+        return share
     r = mount_root(_norm(path), [_norm(x) for x in roots])
     if r:
         return r

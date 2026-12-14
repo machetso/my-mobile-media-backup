@@ -28,6 +28,18 @@ class MediaIndex(private val ctx: Context) {
 
         fun hasPermission(ctx: Context) = hasFullAccess(ctx)
 
+        /** Android 10+: without "media location" every photo/video is read with its GPS position
+         *  overwritten by zeros (same size, other content) – the backup then lacked the location and
+         *  a cable backup of the same photo got "_1" (user report 2026-12-14). With it the files are
+         *  read as they are (MediaStore.setRequireOriginal), the same bytes as over ADB. */
+        const val MEDIA_LOCATION = "android.permission.ACCESS_MEDIA_LOCATION"
+
+        fun hasLocation(ctx: Context) = Build.VERSION.SDK_INT < 29 ||
+            ctx.checkSelfPermission(MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+        /** The permissions to ask for together with the photo access. */
+        fun wanted(): List<String> = PERMISSIONS.toList() + (if (Build.VERSION.SDK_INT >= 29) listOf(MEDIA_LOCATION) else emptyList())
+
         /** Android 17+: talking to devices in the local network (the computer) needs a permission. */
         const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -161,8 +173,18 @@ class MediaIndex(private val ctx: Context) {
         if (System.currentTimeMillis() - cacheTime > 3_000) all(0)[rel] else null
     }
 
-    fun open(item: Item): InputStream =
-        ctx.contentResolver.openInputStream(item.uri) ?: throw java.io.FileNotFoundException(item.rel)
+    fun open(item: Item): InputStream {
+        // the original file (with its location) when allowed – else Android hands out a copy whose
+        // location is blanked; the computer learns which one it gets from /info ("originals")
+        val uri = if (Build.VERSION.SDK_INT >= 29 && hasLocation(ctx))
+            runCatching { MediaStore.setRequireOriginal(item.uri) }.getOrDefault(item.uri) else item.uri
+        return try {
+            ctx.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(item.rel)
+        } catch (e: SecurityException) {            // permission taken away meanwhile
+            if (uri == item.uri) throw e
+            ctx.contentResolver.openInputStream(item.uri) ?: throw java.io.FileNotFoundException(item.rel)
+        }
+    }
 
     fun sha256(item: Item): String {
         val md = MessageDigest.getInstance("SHA-256")

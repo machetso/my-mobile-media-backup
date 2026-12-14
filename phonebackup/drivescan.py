@@ -60,6 +60,8 @@ def _scan_backup(cfg, b, snap):
             from .regroup import plan as regroup_plan
             snap.setdefault("nested", {})[(b["key"], d)] = [str(x) for x in inner_sets(copy)]
             snap.setdefault("regroup", {})[(b["key"], d)] = sum(len(f.moves) for f in regroup_plan(copy))
+            from .videoversions import count as video_groups     # versions of one video (2026-12-14)
+            snap.setdefault("videos", {})[(b["key"], d)] = video_groups(copy)
             snap["plans"][(b["key"], d)] = plans.folder_plan(set_dir)
             if snap["plans"][(b["key"], d)] == plans.GFS:
                 generations.of(cfg, b["key"], d, set_dir)        # remembered in the settings

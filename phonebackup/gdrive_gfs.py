@@ -46,9 +46,9 @@ from pathlib import Path
 
 from . import gfs, migrate, setfolders, ui
 from .copier import Cancelled, file_chunks
-from .export import EXPORT_DIR, Catalog, _category, scan_backup
+from .export import EXPORT_DIR, UNFINISHED, Catalog, _category, scan_backup
 from .gdrive import (FOLDER_MIME, ROOT_NAME, STATUS_FULL, STATUS_SIGNIN_LOST, UPLOAD_WORKERS, Drive,
-                     DriveError, DriveFull, NotSignedIn, _q, API, attention, category_label,
+                     DriveError, DriveFull, DriveOffline, NotSignedIn, _q, API, attention, category_label,
                      files_size)
 from .i18n import N_, tr, trp
 from .index import open_readonly_lookup
@@ -57,6 +57,7 @@ from .safety import inside, safe_component, safe_rel, valid_run_folder
 
 SUFFIX = " (Grandfather-Father-Son)"
 CAT_REL = f"{EXPORT_DIR}/catalog.sqlite"
+CATALOG_SAVE_EVERY = 300      # seconds: an interrupted run is on Google Drive (and is continued)
 PREFIX = "gdrive-gfs:"                       # restore list entries: "gdrive-gfs:<Phone - Owner>"
 
 
@@ -274,18 +275,45 @@ def runs_of(set_name, cfg, drive=None):
         ds.close()
 
 
-def _state(cat):
-    """Current state = restore chain of the newest export: rel -> (size, mtime, sha, run)."""
-    runs = gfs.active(cat.runs())
+def _state(cat, without=None):
+    """Current state = restore chain of the newest export: rel -> (size, mtime, sha, run).
+    without = a run that is being continued (not part of what it compares with)."""
+    runs = [r for r in gfs.active(cat.runs()) if r.id != without]
     if not runs:
         return {}, None
     chain = gfs.chain(runs, runs[-1].id)
-    state = {}
-    for run in chain:
-        for rel, (size, mtime, sha) in cat.files_of([run.id]).items():
-            state[rel] = (size, mtime, sha, run)
+    by_id = {r.id: r for r in chain}
+    # a place recorded as moved away (gone, 2026-12-14) is not part of the state any more
+    state = {rel: (v[0], v[1], v[2], by_id[v[3]]) for rel, v in cat.state([r.id for r in chain]).items()}
     full = chain[0] if chain and chain[0].type == "full" else None
     return state, full
+
+
+def plan_moves(items, current, state, known):
+    """Files to upload whose content (size + SHA-256 from the backup's list) is already stored at
+    another place (user 2026-12-14: the versions of a video were put into one folder) – linked to
+    the stored file instead of uploaded. Returns (items with action 'move', {rel: (old rel,
+    gone)}); gone = the old place is no longer in the backup (a restore puts the file only at its
+    new place)."""
+    by_content = {}
+    for orel, v in state.items():
+        if v[2]:
+            by_content.setdefault((v[0], v[2]), []).append(orel)
+    out, moves, used = [], {}, set()
+    for rel, sz, mt, action in items:
+        k = known.get(rel)
+        sha = k[1] if k and k[0] == sz else None
+        cands = sorted(by_content.get((sz, sha), []), key=lambda o: (o in current or o in used, o)) \
+            if action == "upload" and rel not in state and sha else []
+        if cands:
+            old = cands[0]
+            gone = old not in current and old not in used
+            if gone:
+                used.add(old)
+            moves[rel] = (old, gone)
+            action = "move"
+        out.append((rel, sz, mt, action))
+    return out, moves
 
 
 def plan_items(mode, current, state, full_files):
@@ -335,11 +363,19 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
     _sets.append(ds)
     cat = ds.catalog()
     chosen_by = None
-    if mode == "auto":
+    resume = cat.resumable()                   # interrupted before: continued (user 2026-12-14)
+    if resume is not None and mode not in ("auto", resume.type):
+        resume = None
+    if resume is not None:
+        mode = resume.type
+        chosen_by = tr("continues the interrupted safety copy of %s (%s)", resume.started, resume.folder)
+        ui.info(tr("The safety copy of %s did not finish - it is continued now; files secured already are "
+                   "not copied again.", resume.started))
+    elif mode == "auto":
         mode, why = gfs.choose(cat.runs(), now)
         chosen_by = tr("Grandfather-Father-Son scheme: %s because %s", _role(mode), why)
         ui.info(chosen_by)
-    state, full = _state(cat)
+    state, full = _state(cat, without=resume.id if resume else None)
     if mode != "full" and full is None:
         cat.close()
         raise ValueError(tr("A differential or incremental safety copy needs a full safety copy first."))
@@ -349,11 +385,32 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
     current = scan_backup(source_parent)
     known = open_readonly_lookup(source_parent)
     items = plan_items(mode, current, state, full_files)
-    missing = {it[0] for it in items if it[3] == "link"
-               and ds.stored_sha(ds.file_id(state[it[0]][3].folder, it[0]) or "") is None}
+    before = 0
+    if resume is not None:                     # what the interrupted run secured: skipped
+        done_before = cat.state([resume.id])
+        left = [it for it in items if done_before.get(it[0], (None, None))[:2] != (it[1], it[2])]
+        before = len(items) - len(left)
+        items = left
+        ui.info("  " + trp("%d file was secured before the interruption.",
+                           "%d files were secured before the interruption.", before, before))
+    items, moves = plan_moves(items, current, state, known)
+    if moves:
+        n_gone = sum(1 for _o, g in moves.values() if g)
+        ui.info("  " + trp("%d file was moved or copied inside the backup – linked to the stored file "
+                           "instead of uploaded again.",
+                           "%d files were moved or copied inside the backup – linked to the stored file "
+                           "instead of uploaded again.", len(moves), len(moves))
+                + (" " + trp("(%d moved)", "(%d moved)", n_gone, n_gone) if n_gone else ""))
+    def src_of(rel, action):
+        return moves[rel][0] if action == "move" else rel
+    missing = {it[0] for it in items if it[3] in ("link", "move")
+               and ds.stored_sha(ds.file_id(state[src_of(it[0], it[3])][3].folder, src_of(it[0], it[3])) or "")
+               is None}
     if missing:                    # deleted on Google Drive by hand: upload again when possible
         items = [(r, s, m, ("upload" if r in current else "lost") if r in missing else a)
                  for r, s, m, a in items]
+        for r in missing:
+            moves.pop(r, None)
     mirror = ds.mirror() if any(it[3] == "upload" for it in items) else {}
     if mirror:                     # already in the Copy on Google Drive: link to it, if identical
         items = [(r, s, m, "mirror" if a == "upload" and mirror.get(r, {}).get("size") == s
@@ -381,7 +438,7 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                                "finish – they are reused (moved, not uploaded again) when the SHA-256 "
                                "matches.", n_o, n_o))
     up = [it for it in items if it[3] in ("upload", "mirror", "adopt")]
-    cp = [it for it in items if it[3] == "link"]
+    cp = [it for it in items if it[3] in ("link", "move")]
     up_bytes = sum(it[1] for it in up)
     cp_bytes = sum(it[1] for it in cp)
     ui.info("  " + trp("%s: %d file – %d to upload (%s), %d already stored on Google Drive – "
@@ -389,7 +446,7 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                        "%s: %d files – %d to upload (%s), %d already stored on Google Drive – "
                        "linked (shortcuts, no extra space).", len(items), _role(mode), len(items),
                        len(up), ui.human_size(up_bytes), len(cp)))
-    if mode == "incremental" and not items:
+    if mode == "incremental" and not items and resume is None:
         cat.close()
         verdict = both.tr("NOTHING NEW - every file of the backup is already in the Google Drive backups.")
         ui.ok(verdict)
@@ -399,18 +456,56 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
         raise DriveError(tr("Not enough space on Google Drive: %s free, %s needed.",
                             ui.human_size(acct["free"]), ui.human_size(up_bytes)), "no_space")
 
-    folder = f"{started:%Y-%m-%d_%H-%M-%S}_{mode}"
-    n = 2
-    while folder in ds.folders:
-        folder = f"{started:%Y-%m-%d_%H-%M-%S}_{mode}_{n}"
-        n += 1
-    run_id = cat.new_run(mode, folder, started)
+    if resume is not None:
+        folder, run_id = resume.folder, resume.id
+        cat.continue_run(run_id)
+        # uploaded after the catalog was last saved: kept when it is the same file, else replaced
+        there = {k[len(folder) + 1:]: v for k, v in ds.remote.items() if k.startswith(folder + "/")}
+        kept = {}
+        for rel, sz, _mt, _a in items:
+            v = there.get(rel)
+            k = known.get(rel)
+            if v and "target" not in v and v.get("size") == sz and k and k[0] == sz and v.get("sha256") == k[1]:
+                kept[rel] = k[1]
+        items = [(r, sz, m, "kept" if r in kept else a) for r, sz, m, a in items]
+    else:
+        folder = f"{started:%Y-%m-%d_%H-%M-%S}_{mode}"
+        n = 2
+        while folder in ds.folders:
+            folder = f"{started:%Y-%m-%d_%H-%M-%S}_{mode}_{n}"
+            n += 1
+        run_id = cat.new_run(mode, folder, started)
+        there, kept = {}, {}
+    try:                       # the run is on Google Drive from the start: if the connection or the
+        cat.db.commit()        # computer stops, the next safety copy finds it and continues it
+        ds.save_catalog()
+    except (DriveError, OSError) as e:
+        ui.warn(tr("Google Drive: %s", e))
     prog = ui.Progress(len(items), up_bytes + cp_bytes)
     stop = threading.Event()
     fatal = []
     adopted = set()
+    lock = threading.Lock()
 
     def one(nr, rel, sz, mt, action):
+        for attempt in (1, 2):
+            try:
+                return _one(nr, rel, sz, mt, action)
+            except DriveOffline as e:
+                if attempt == 1 and not getattr(e, "waited", False) and not stop.is_set():
+                    try:
+                        if drive.wait_online(cancel):
+                            continue
+                    except Cancelled:
+                        stop.set()
+                        return None
+                with lock:
+                    if not any(str(f).startswith("INTERRUPTED") for f in fatal):
+                        fatal.append(f"INTERRUPTED - {both.tr('no connection to Google')} ({e})")
+                stop.set()
+                return None
+
+    def _one(nr, rel, sz, mt, action):
         if stop.is_set() or (cancel is not None and cancel.is_set()):
             return None
         folder_rel, _, fname = rel.rpartition("/")
@@ -421,6 +516,14 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                 return [nr, fname, tr(_category(rel)), ui.human_size(sz), sz, rel,
                         "ERROR: no longer on Google Drive and not in the backup – cannot be added", "",
                         action, mt]
+            if action == "kept":
+                prog.update(add_bytes=sz)
+                done = True
+                return [nr, fname, tr(_category(rel)), ui.human_size(sz), sz, rel,
+                        "OK - uploaded before the interruption (SHA-256 checked)", kept[rel], "kept", mt]
+            old = there.pop(rel, None)               # continued run: a leftover at this place goes
+            if old is not None:
+                drive.delete(old["id"])
             pid = drive.ensure_path(ds.folders, f"{folder}/{folder_rel}" if folder_rel else folder)
             if action == "adopt":
                 k = known.get(rel)
@@ -470,15 +573,18 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                 else:
                     st = "OK - uploaded and verified"
             else:
-                s = state[rel]
-                fid = ds.file_id(s[3].folder, rel)
+                src = moves[rel][0] if action == "move" else rel
+                s = state[src]
+                fid = ds.file_id(s[3].folder, src)
                 sha = s[2]
                 gsha = ds.stored_sha(fid)
                 if gsha and gsha != sha:
                     st = "ERROR: the stored file on Google Drive differs (SHA-256 mismatch) - not linked"
                 else:
                     drive.shortcut(fid, pid, fname)
-                    st = f"OK - linked to the stored file (SHA-256 checked, from {s[3].folder})"
+                    st = (f"OK - moved inside the backup; linked to the stored file (SHA-256 checked, from "
+                          f"{s[3].folder}/{src})" if action == "move" else
+                          f"OK - linked to the stored file (SHA-256 checked, from {s[3].folder})")
                 prog.update(add_bytes=sz)
             done = True
         except Cancelled:
@@ -488,6 +594,8 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
             fatal.append(e)
             stop.set()
             return None
+        except DriveOffline:
+            raise                                    # one(): wait for the connection
         except (DriveError, OSError) as e:
             st = f"ERROR: {e}"
             if isinstance(e, DriveFull):
@@ -499,11 +607,20 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
 
     rows, errors, warnings, by_cat = [], 0, 0, {}
     status = "COMPLETED"
+    saved = time.monotonic()
+    every = float(cfg.get("catalog_save_every", CATALOG_SAVE_EVERY))
     try:
         with ThreadPoolExecutor(max_workers=UPLOAD_WORKERS) as pool:
             futures = [pool.submit(one, nr, *it) for nr, it in enumerate(items, 1)]
             for f in futures:
                 row = f.result()
+                if time.monotonic() - saved >= every and not stop.is_set():
+                    saved = time.monotonic()         # what is done so far is recorded on Google Drive
+                    try:
+                        cat.db.commit()
+                        ds.save_catalog()
+                    except (DriveError, OSError):
+                        pass
                 if row is None:
                     continue
                 st, sz, rel, sha, mt = row[6], row[4], row[5], row[7], row[9]
@@ -513,13 +630,16 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                     if st.startswith("WARNING"):
                         warnings += 1
                     cat.add_file(run_id, rel, sz, mt, sha)       # catalog only in this thread
+                    if row[8] == "move" and moves.get(rel, (None, False))[1]:
+                        cat.add_gone(run_id, moves[rel][0])     # the old place: not restored
                     c = _category(rel)
                     by_cat.setdefault(c, [0, 0, 0])
                     by_cat[c][0] += 1
                     by_cat[c][1] += sz
                     if row[8] == "upload":
                         by_cat[c][2] += sz
-                rows.append(row[:8] + [{"upload": tr("uploaded"), "adopt": tr("reused (moved)")}.get(
+                rows.append(row[:8] + [{"upload": tr("uploaded"), "adopt": tr("reused (moved)"),
+                                        "kept": tr("uploaded before the interruption")}.get(
                     row[8], tr("linked (shortcut)"))])
     finally:
         prog.finish()
@@ -528,7 +648,7 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
         elif cancel is not None and cancel.is_set():
             status = "CANCELLED by user"
         elif fatal:
-            status = fatal[0]
+            status = str(fatal[0])
         if status == "COMPLETED" and errors:
             status = "COMPLETED WITH ERRORS"
         cat.finish_run(run_id, status)
@@ -571,6 +691,8 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                    "EVERYTHING SECURED CORRECTLY - %s safety copy on Google Drive: %d files (%s) verified "
                    "with SHA-256.", n, _role(mode), n, ui.human_size(b)) if ok else
                attention(status, errors, warnings))
+    if status.startswith(UNFINISHED):
+        verdict = both.tr("%s The next safety copy to this target continues where this one stopped.", verdict)
     if mode == "full":
         basis = tr("none (full safety copy of everything)")
     elif mode == "differential":
@@ -595,7 +717,8 @@ def _perform_drive_gfs_export(_sets, source_parent, cfg, mode="auto", cancel=Non
                                (tr("Uploaded"), ui.human_size(ub)),
                                (tr("Linked (shortcuts, no extra space)"), ui.human_size(b - ub))] +
          [(category_label(c), files_size(v[0], v[1])) for c, v in sorted(by_cat.items())] +
-         [(tr("Files in backup"), str(len(current))), (tr("Errors"), str(errors)),
+         [(tr("Files in backup"), str(len(current))),
+          (tr("Secured before the interruption (continued run)"), str(before)), (tr("Errors"), str(errors)),
           (tr("Warnings"), str(warnings))]),
     ]
     columns = [tr("Nr"), tr("File"), tr("Type"), tr("Size"), tr("Bytes"), tr("Path in backup"),
@@ -695,12 +818,15 @@ def _perform_restore(_sets, set_name, upto_id, restore_dir, cfg, cancel=None, dr
         cat.close()
         raise ValueError(tr("No completed full safety copy found - nothing to restore from."))
     plan, refused = {}, []
-    for run in chain:                                  # later runs win
-        for rel, (sz, mt, sha) in cat.files_of([run.id]).items():
-            if safe_rel(rel) is None or not valid_run_folder(run.folder):
-                refused.append(rel)                    # the catalog points outside the folders
-                continue
-            plan[rel] = (run, sz, mt, sha)
+    by_id = {r.id: r for r in chain}
+    # later runs win; a place recorded as moved away is not restored (2026-12-14) – the shortcut at
+    # the new place leads to the stored file
+    for rel, (sz, mt, sha, rid, _sr, _srel) in cat.state([r.id for r in chain]).items():
+        run = by_id[rid]
+        if safe_rel(rel) is None or not valid_run_folder(run.folder):
+            refused.append(rel)                        # the catalog points outside the folders
+            continue
+        plan[rel] = (run, sz, mt, sha)
     cat.close()
     for rel in refused:
         ui.error(tr("Refused (the catalog points outside the restore folder): %s", repr(rel)))

@@ -5,6 +5,8 @@
     <!-- READ ONLY: photos and videos. Nothing else on the phone can be read or changed. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- the photos' and videos' location as recorded (without it Android blanks it in every file read, 2026-12-14) -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <!-- ONLY to switch USB debugging on for a backup over the cable (UsbDebug.kt). Android gives it

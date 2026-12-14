@@ -93,6 +93,7 @@ def adb_devices(adb):
 
 class AdbSource:
     supports_phone_hash = True
+    originals = True               # the files as they are, location included (location.py)
 
     def __init__(self, adb, serial):
         self.adb = adb
@@ -605,6 +606,7 @@ class GvfsMtpSource(FolderSource):
     thread under a watchdog (user request 2026-11-20): a hanging MTP mount blocks file accesses for
     good, so without it a backup could hang forever. No answer for STALL_S seconds → MtpStalled
     (the backup stops with a clear message), the mount is reset; the stuck helper is left behind."""
+    originals = True               # MTP reads the files as they are (location.py checks each one)
 
     STALL_S = 45          # no progress this long = hanging (a big video still sends a chunk in time)
     CHECK_S = 8           # quick checks (is it there? which folders?)
@@ -856,6 +858,7 @@ def _windows_stalled():
 class WindowsMtpSource:
     """Windows: read the phone through the Explorer shell (needs: pip install pywin32). All Explorer
     objects live in the connection's own worker thread (_ComWorker) with a watchdog."""
+    originals = True               # MTP reads the files as they are (location.py checks each one)
     kind = N_("MTP (fallback)")
     supports_phone_hash = False
     STALL_S = 45          # no progress this long = hanging (like GvfsMtpSource)

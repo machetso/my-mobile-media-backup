@@ -780,6 +780,9 @@ class CompanionSource:
         self.android = info.get("android", "")
         self.app_version = info.get("app_version", "")
         self.full_access = bool(info.get("full_access", True))
+        # "media location" allowed: files come with their location (2026-12-14); older apps:
+        # always blanked
+        self.originals = bool(info.get("originals", False))
         # Auto backup requirements (2026-11-23) – None when an older app does not report them
         self.auto_backup = bool(info["auto_backup"]) if "auto_backup" in info else None
         self.unrestricted = bool(info.get("unrestricted")) if "home_wifi" in info else None

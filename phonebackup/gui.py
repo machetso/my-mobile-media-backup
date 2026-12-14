@@ -30,6 +30,7 @@ from .keepawake import KeepAwake, windows_block_shutdown
 from .backup_anim import BackupArrow, ScannerLine
 from .backup import SourceSwitch, backup_parent_name, perform_backup
 from .export import Catalog, folder_size, has_catalog, perform_export, perform_restore, remove_runs
+from .export import unfinished as export_unfinished
 from . import gfs
 from . import gdrive, gdrive_gfs
 from .copier import Cancelled
@@ -40,7 +41,7 @@ from .importer import (CAMERA, OTHER, perform_old_phone_import,  # noqa: F401 - 
 from .layout import same_volume
 from .index import backup_totals, describe_totals
 from .locations import (describe_unmounted, detect_drives, detect_unmounted, drive_label_of,
-                        find_export_sets, free_space, is_backup_folder,
+                        find_export_sets, free_space, is_backup_folder, shown_drive,
                         mount_device, mount_for_paths_status)
 from .sources import AdbSource, adb_devices, connect_source, find_adb, find_mtp
 from . import adbsetup, lastbackup, phoneid, wireless
@@ -225,6 +226,7 @@ class Bridge(QObject):
     phone_wants = Signal()            # "Back up now" was tapped on the connected phone (2026-11-20)
     hello = Signal(object)            # a paired phone checked in (hello.Hello, battery-saving 2026-11-23)
     list_changed = Signal(str, str)   # the phone's real file list differs from the saved one: (key, text)
+    pair_code = Signal(str)           # cable pairing: the code to compare ("" = pairing over, 2026-12-14)
 
 
 class GuiHandler:
@@ -299,14 +301,18 @@ class LocationList(QWidget):
     changed = Signal()
     cloud_requested = Signal(str)
 
-    def __init__(self, cfg, key, sel_key, multi, default_folder, hint, cloud=False, plans_column=False):
+    def __init__(self, cfg, key, sel_key, multi, default_folder, hint, cloud=False, plans_column=False,
+                 max_selected=None):
         super().__init__()
+        self.max_selected = max_selected      # safety copy: one or two targets at once (2026-12-14)
         self.cloud = cloud
         self.plans_column = plans_column      # backup drives: "Backup plan" per drive
         self.cloud_info = {}           # GDRIVE -> {"email", "free"} filled by the main window
         self.cfg, self.key, self.sel_key = cfg, key, sel_key
         self.multi, self.default_folder = multi, default_folder
         self.cfg.setdefault(sel_key, list(cfg.get(key, [])) if multi else cfg.get(key, [])[:1])
+        if max_selected and len(self.cfg[sel_key]) > max_selected:
+            self.cfg[sel_key] = self.cfg[sel_key][:max_selected]
         self._updating = False
         self.only = None            # show_only(): just these paths (one phone's drives), None = all
         self.added = []             # added while the filter is on: stay visible
@@ -513,7 +519,7 @@ class LocationList(QWidget):
         config.save(self.cfg)
         self.changed.emit()
 
-    def _check_changed(self, _item, _col):
+    def _check_changed(self, item, _col):
         if self._updating:
             return
         sel = []
@@ -521,7 +527,24 @@ class LocationList(QWidget):
             it = self.tree.topLevelItem(i)
             if it.checkState(0) == Qt.Checked:
                 sel.append(it.data(0, Qt.UserRole))
+        if self.max_selected and len(sel) > self.max_selected:
+            self._updating = True
+            item.setCheckState(0, Qt.Unchecked)
+            self._updating = False
+            QMessageBox.information(self, tr("Safety copy"), tr(
+                "A safety copy goes to at most two places at once. Untick one of the others first."))
+            return
+        if item is not None and item.checkState(0) == Qt.Checked:
+            self.tree.setCurrentItem(item)     # its type and its safety copies are shown
         self._store_selection(sel)
+
+    def current_path(self):
+        """The row clicked last (its details are shown) – or the first ticked one."""
+        it = self.tree.currentItem()
+        if it is not None and it.data(0, Qt.UserRole) in self.paths():
+            return it.data(0, Qt.UserRole)
+        sel = self.selected_paths()
+        return sel[0] if sel else None
 
     def _selection_changed(self):
         if self._updating:
@@ -537,7 +560,7 @@ class LocationList(QWidget):
             a = self.drive_menu.addAction(tr("No external drive found – plug one in"))
             a.setEnabled(False)
         for p, free in drives:
-            a = self.drive_menu.addAction(tr("%s    (%s free)", p, ui.human_size(free)))
+            a = self.drive_menu.addAction(tr("%s    (%s free)", shown_drive(p), ui.human_size(free)))
             a.triggered.connect(lambda _checked=False, p=p: self._add_on_drive(p))
         if unmounted:
             self.drive_menu.addSection(tr("Attached but not mounted – click to mount"))
@@ -939,9 +962,9 @@ def frame_menu():
     # "Smartphone Backups" (was "Backup"; plural like the others, 2026-11-23), "Secure backups" right
     # below "Manage backups" (user request 2026-11-23)
     nav = [("home", tr("Smartphone Backups")), ("manage", tr("Manage backups")),
-           ("secure", tr("Secure backups")),
-           ("settings", tr("Program settings"), gear_icon(theme.BLACK))]
-    lower = [("manual", tr("Manual"))]          # down, right above About (2026-11-20)
+           ("secure", tr("Secure backups"))]
+    # the gear down too, right above Manual (user 2026-12-14); Manual right above About (2026-11-20)
+    lower = [("settings", tr("Program settings"), gear_icon(theme.BLACK)), ("manual", tr("Manual"))]
     return nav, lower, ("about", tr("About"))
 
 
@@ -957,6 +980,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.bridge.progress.connect(self._on_progress)
         self.bridge.status.connect(lambda t: self.busy and self.progress_label.setText(html.escape(t)))
         self.bridge.request.connect(self._on_request)
+        self.bridge.pair_code.connect(self._show_pair_code)
         self.bridge.done.connect(self._on_done)
         self.bridge.adb_state.connect(self._on_adb_state)
         self.bridge.conn_step.connect(self._conn_step)
@@ -1270,9 +1294,79 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         return menu
 
     def _restart(self):
+        if getattr(sys, "frozen", False):
+            # the packaged program (one file): a FRESH instance – started as a child of this one it
+            # used this instance's unpacked files, which are deleted when this one ends → the new one
+            # could not load the window and fell back to the terminal version, which needs a
+            # terminal ("lost sys.stdin", Windows, user 2026-12-14). The same start as after an update.
+            from . import selfupdate
+            selfupdate.start(sys.executable)
+            return
         from PySide6.QtCore import QProcess
-        args = sys.argv[1:] if getattr(sys, "frozen", False) else [os.path.abspath(sys.argv[0]), *sys.argv[1:]]
-        QProcess.startDetached(sys.executable, args)
+        QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), *sys.argv[1:]])
+
+    # ------------------------------------------------------------- bug and crash log (2026-12-14)
+    def _bug_context(self):
+        """What the window is doing – for the bug report (no names, no paths)."""
+        job = getattr(self, "_job", None) or {}
+        page = self.pages.currentWidget() if hasattr(self, "pages") else None
+        out = {"Job": job.get("name", "") if self.busy else "",
+               "Busy": str(self.busy),
+               "Page": (page.objectName() or type(page).__name__) if page is not None else "",
+               "Window": f"{self.width()}×{self.height()}{' maximized' if self.isMaximized() else ''}"}
+        try:
+            phone = self._connected_phone()
+            out["Phone connected"] = getattr(phone, "kind", "") or ("yes" if phone else "no")
+        except Exception:  # noqa: BLE001
+            pass
+        return out
+
+    def _set_bug_log(self, on):
+        from . import crashlog
+        self.cfg["bug_log"] = bool(on)
+        if on:
+            crashlog.install(self.cfg, self._bug_context, self._bug_report_saved)
+        else:
+            crashlog.uninstall()
+
+    def _bug_report_saved(self, path):
+        """After an unhandled error: say so (the program goes on)."""
+        def show():
+            box = QMessageBox(QMessageBox.Warning, tr("Something went wrong"), tr(
+                "An unexpected error happened. The program goes on, but please check the last step. "
+                "A bug report was saved:") + f"\n\n{path}", parent=self)
+            folder = box.addButton(tr("Open the folder"), QMessageBox.ActionRole)
+            box.setEscapeButton(box.addButton(QMessageBox.Ok))   # X / Esc close it (2026-12-14)
+            box.exec()
+            if box.clickedButton() is folder:
+                self._open_bug_reports()
+        QTimer.singleShot(0, show)
+
+    def _open_bug_reports(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from . import crashlog
+        d = crashlog.log_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
+
+    def _ask_bug_log(self):
+        """Windows, first start (there is no installer – the first start is the installation):
+        does the user want the bug and crash log? Asked once, a setting afterwards."""
+        from . import crashlog
+        if crashlog.asked(self.cfg) or not sys.platform.startswith("win"):
+            return
+        yes = QMessageBox.question(self, tr("Bug and crash log"), tr(
+            "Should the program keep a bug and crash log on this computer?") + "\n\n" + tr(
+            "When something goes wrong, it writes down what happened, what the program was doing and "
+            "facts about the computer (Windows version, memory, screen). Your home folder, user name and "
+            "names are left out. Nothing is sent – you decide whether to pass a report on.") + "\n\n" + tr(
+            "You can change this any time in the settings."), QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes) == QMessageBox.Yes
+        self._set_bug_log(yes)
+        if hasattr(self, "buglog_check"):
+            self.buglog_check.setChecked(yes)
+        config.save(self.cfg)
 
     def _menu_language(self, code):
         """Language from the start-screen menu: the same path as the combo box in Settings."""
@@ -1602,11 +1696,14 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         lay.addWidget(_group(tr("Backup to secure"), box))
 
         self.export_targets = LocationList(
-            self.cfg, "export_targets", "selected_export_target", False, "PhoneBackups-Export",
-            tr("Click the drive, folder or cloud storage for the safety copy (a different drive than the backup)."),
-            cloud=True)
+            self.cfg, "export_targets", "selected_export_target", True, "PhoneBackups-Export",
+            tr("Tick the drive, network drive, folder or cloud storage for the safety copy (a different drive "
+               "than the backup) – one, or two to secure to both at once. Click one to see its type and "
+               "its safety copies."),
+            cloud=True, max_selected=2)
         self.export_targets.check = self._dest_problem
         self.export_targets.changed.connect(self._refresh_export_info)
+        self.export_targets.tree.currentItemChanged.connect(lambda *_: self._refresh_export_info())
         self.export_targets.cloud_requested.connect(self._add_cloud)
         lay.addWidget(_group(tr("Safety copy drive"), self.export_targets), 1)
 
@@ -1767,6 +1864,15 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                                          "nothing about you or your backups is sent)"))
         self.update_check.setChecked(bool(self.cfg.get("update_check", True)))
         form.addRow("", self.update_check)
+        self.buglog_check = WrapCheck(tr("Keep a bug and crash log on this computer (helps to find errors – "
+                                         "nothing is sent)"))
+        self.buglog_check.setChecked(bool(self.cfg.get("bug_log")))
+        buglog_open = QPushButton(tr("Open the bug reports folder"))
+        buglog_open.clicked.connect(self._open_bug_reports)
+        buglog_row = QHBoxLayout()
+        buglog_row.addWidget(self.buglog_check, 1)
+        buglog_row.addWidget(buglog_open)
+        form.addRow("", buglog_row)
         save = QPushButton(tr("Save settings"))
         save.clicked.connect(self._save_settings)
         form.addRow("", save)
@@ -1932,9 +2038,12 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if not busy and self.progress_label.text() == tr("Working …"):
             self.progress_label.setText("")       # nothing was reported: no "Working …" left behind
         elif not busy and getattr(self, "_progress_shown", False):
-            # the last progress line stays, but clearly as the END (user 2026-11-23: it still said
-            # "0 % … to go" after the job had finished)
-            self.progress_label.setText(f"<b>{html.escape(tr('Finished'))}</b> – " + self.progress_label.text())
+            # only "Finished" and the number of files – no "0 to go", no "0 s left", no file lines
+            # any more (user 2026-11-23 + 2026-12-14)
+            done, total = getattr(self, "_progress_files", (0, 0))
+            files = (trp("%s file", "%s files", done, f"{done:,}") if done >= total else
+                     trp("%s of %s file", "%s of %s files", total, f"{done:,}", f"{total:,}"))
+            self.progress_label.setText(f"<b>{html.escape(tr('Finished'))}</b> – " + files)
         self._progress_shown = False
         if busy:
             self.cancel_event.clear()
@@ -2033,6 +2142,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         pct = d.get("percent", 100.0 * d["bytes"] / tb if tb else 100.0)
         self.progress.setValue(int(10 * pct))
         to_go = d.get("to_go", d["total_files"] - d["files"])
+        self._progress_files = (d["files"], d["total_files"])
         line = (f"<b>{tr('%.1f %%', pct)}</b>  –  "
                 + trp("%s of %s file done", "%s of %s files done", d["total_files"],
                       f"{d['files']:,}", f"{d['total_files']:,}")
@@ -2311,10 +2421,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             if not connected:
                 hint += " " + tr("Fastest: open “My Mobile Media Backup” on the phone, switch on “Allow backup”"
                                  " and plug in the USB cable (or over the Wi-Fi).")
-            # clickable also without a drive: the click explains / lets you choose one (user request 2026-11-19)
-            w.button.setEnabled(not self.busy)
+            # clickable also without a drive: the click explains / lets you choose one (user request
+            # 2026-11-19) – but only with the phone there (user 2026-12-14: grey until it is connected)
             w.button.setToolTip(tr("Same phone, folders and drives as last time – only new photos and "
                                    "videos are copied.") + "\n\n" + hint)
+        self._fill_phone_rows()
 
     def _update_latest(self, key, folders_once=None):
         """"Update backup" of one backup: its standard folders (or `folders_once`) and its drives,
@@ -2382,7 +2493,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             text += "\n\n" + tr("The backup drives are VeraCrypt volumes: open them in VeraCrypt first.")
         box = QMessageBox(QMessageBox.Information, tr("Backup drives not available"), text, parent=self)
         manage = box.addButton(tr("Destination drives…"), QMessageBox.ActionRole)
-        box.addButton(QMessageBox.Ok)
+        box.setEscapeButton(box.addButton(QMessageBox.Ok))   # X / Esc close it (2026-12-14)
         box.exec()
         if box.clickedButton() is manage:
             self._open_backup_drives(key)
@@ -2431,7 +2542,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 "charging, or within 30 minutes. At once: open the app on the phone – or plug in the "
                 "USB cable.", phone), parent=self)
             conn = box.addButton(tr("Connect phone…"), QMessageBox.ActionRole)
-            box.addButton(QMessageBox.Ok)
+            box.setEscapeButton(box.addButton(QMessageBox.Ok))   # X / Esc close it (2026-12-14)
             box.exec()
             if box.clickedButton() is conn:
                 self._connect_phone_dialog()
@@ -2527,6 +2638,42 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     def _show_usb_guide(self):
         model = self._connected_phone() or self.phone_edit.text().strip()
         UsbDebugGuide(self, model, with_app=True).exec()
+
+    def _show_pair_code(self, code):
+        """Cable pairing (user 2026-12-14: "the code is only shown on the phone"): the code in large
+        digits in a window of its own until the pairing is over; Cancel stops waiting."""
+        old = getattr(self, "_pair_code_dlg", None)
+        if old is not None:
+            old.close()
+            self._pair_code_dlg = None
+        if not code:
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("Pair the phone app"))
+        lay = QVBoxLayout(dlg)
+        top = QLabel(tr("Compare this code with the code on the phone:"))
+        top.setWordWrap(True)
+        lay.addWidget(top)
+        big = QLabel(f"{code[:3]} {code[3:]}")
+        big.setAlignment(Qt.AlignCenter)
+        big.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        big.setStyleSheet("font-size:32pt;font-family:monospace;font-weight:700;padding:12px")
+        lay.addWidget(big)
+        how = QLabel(tr("The same code: tap “Pair” on the phone.<br>A different code: tap “Refuse” on the "
+                        "phone – somebody else may be trying to connect.<br>The phone waits 3 minutes."))
+        how.setWordWrap(True)
+        lay.addWidget(how)
+        cancel = QPushButton(tr("Cancel pairing"))
+        cancel.clicked.connect(lambda: (self.cancel_event.set(), dlg.close()))
+        row = QHBoxLayout()
+        row.addStretch()
+        row.addWidget(cancel)
+        lay.addLayout(row)
+        dlg.setModal(False)
+        self._pair_code_dlg = dlg
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def _cable_setup(self, src):
         """Phone on USB debugging: verify it through the phone app (key check over the cable).
@@ -2625,9 +2772,15 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     "over Wi-Fi).")):
                 return None
             step(tr("pairing – compare the code on the phone"))
-            pair_over_cable(src, self.cfg, cancel=self.cancel_event, on_code=lambda code: ui.warn(tr(
-                "The phone must show the code  %s %s  – only then tap “Pair” "
-                "there (3 minutes). A different code: tap “Refuse”.", code[:3], code[3:])))
+
+            def on_code(code):                    # in a window of its own, not only in the log
+                ui.warn(tr("The phone must show the code  %s %s  – only then tap “Pair” "
+                           "there (3 minutes). A different code: tap “Refuse”.", code[:3], code[3:]))
+                self.bridge.pair_code.emit(code)
+            try:
+                pair_over_cable(src, self.cfg, cancel=self.cancel_event, on_code=on_code)
+            finally:
+                self.bridge.pair_code.emit("")    # the code window closes
             ui.ok(tr("Paired over the USB cable."))
             link, why = link_over_cable(src, self.cfg)
             if not link:
@@ -4013,7 +4166,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         ui.warn(tr("Could not write the log file: %s", err))
         return None
 
-    def _finished(self, status, paths, verdict, what):
+    def _finished(self, status, paths, verdict, what, good=None):
         html_reports = [p for p in paths if str(p).endswith(".html")]
         if html_reports:
             self.last_report = str(html_reports[0])
@@ -4028,7 +4181,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         log = txt[0] if txt else (self._save_job_log(status_t.lower()) if getattr(self, "_job", None) else None)
         if log:
             ui.info(tr("Log file (report): %s", log))
-        good = _verdict_good(verdict)            # compared in English, not the shown text
+        if good is None:
+            good = _verdict_good(verdict)        # compared in English, not the shown text
         if good:
             self.progress.setValue(1000)
         text = (f"{_status_text(verdict)}\n\n" + tr("Status: %s", status_t) + "\n\n" + "\n".join(summary)
@@ -4116,12 +4270,23 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             config.save(self.cfg)
         self._fill_export_sources(select=p)
 
-    def _export_target_parent(self):
+    def _export_target_parent(self, target=None):
+        """(backup, target base, target folder) of the shown target (or `target`); None if it is
+        not connected."""
         src = self.export_src.currentData()
-        tgt = self.export_targets.selected_available()
-        if not src or not tgt:
+        tgt = target or self.export_targets.current_path()
+        if not src or not tgt or is_cloud(tgt) or not os.path.isdir(tgt):
             return src, None, None
-        return src, tgt[0], Path(tgt[0]) / setfolders.rel_of(src)
+        return src, tgt, Path(tgt) / setfolders.rel_of(src)
+
+    def _target_mode(self, target):
+        """The safety copy type of one target – each remembers its own (2026-12-14: two at once)."""
+        cloud = is_cloud(target)
+        mode = (self.cfg.get("export_modes") or {}).get(target) or (
+            self.cfg.get("gdrive_export_mode", "mirror") if cloud else self.cfg.get("export_mode", "auto"))
+        if mode not in ("mirror", "auto", "full", "differential", "incremental") or (mode == "mirror" and not cloud):
+            mode = "mirror" if cloud else "auto"
+        return mode
 
     # ---- cloud storage (Google Drive): a mirror, only new files, nothing deleted
     def _add_cloud(self, service):
@@ -4217,10 +4382,14 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     # ---- export type: Google Drive has "Copy (mirror)" in addition to the HDD types
     def _show_modes(self, cloud):
         self.mode_buttons["mirror"].setVisible(cloud)
-        key, default = ("gdrive_export_mode", "mirror") if cloud else ("export_mode", "auto")
-        mode = self.cfg.get(key, default)
-        if mode not in self.mode_buttons or (mode == "mirror" and not cloud):
-            mode = default
+        cur = self.export_targets.current_path() if hasattr(self, "export_targets") else None
+        if cur is not None and is_cloud(cur) == cloud:
+            mode = self._target_mode(cur)
+        else:
+            key, default = ("gdrive_export_mode", "mirror") if cloud else ("export_mode", "auto")
+            mode = self.cfg.get(key, default)
+            if mode not in self.mode_buttons or (mode == "mirror" and not cloud):
+                mode = default
         self.mode_buttons[mode].setChecked(True)
 
     def _mode(self):
@@ -4345,48 +4514,6 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             self.run_job(wireless.stop_hotspot, done, busy=False)
         return True
 
-    def _start_gdrive_export(self, src):
-        if self._gdrive_blocked_by_hotspot():
-            return
-        if not gdrive.signed_in_email():
-            QMessageBox.warning(self, tr("Cannot start yet"), tr("Sign in to Google Drive first "
-                                "(“Add to cloud storage” → Google Drive)."))
-            return
-        if not ask_layout(self, self.cfg, [src]):        # which old month folders are kept
-            return
-        self.last_folder = None
-        mode = self._mode()
-        if mode == "mirror":
-            ui.title(tr("Google Drive safety copy (copy) of %s", src))
-            self.run_job(lambda: gdrive.perform_drive_export(src, self.cfg, cancel=self.cancel_event),
-                         self._gdrive_export_done, awake=N_("Safety copy"))
-            return
-        name = setfolders.rel_of(src)
-        if self._gdrive_runs.get(name) == "loading":
-            QMessageBox.information(self, tr("Restore"), tr("Still reading the safety copies on "
-                                                       "Google Drive – please try again in a moment."))
-            return
-        ui.title(tr("Google Drive safety copy (%s) of %s",
-                    tr("Grandfather-Father-Son") if mode == "auto" else mode, src))
-
-        def done(res):
-            self._gdrive_export_done(res)
-            self._gdrive_runs.pop(name, None)
-            self._gdrive_sets = None
-            after = (lambda: self._cleanup_gdrive(name, after_export=True)) if res[0] == "COMPLETED" else None
-            self._load_gdrive_runs(name, then=after)
-            self._fill_restore_sets()
-
-        self.run_job(lambda: gdrive_gfs.perform_drive_gfs_export(src, self.cfg, mode,
-                                                                 cancel=self.cancel_event),
-                     done, awake=N_("Safety copy"))
-
-    def _gdrive_export_done(self, res):
-        status, paths, verdict = res
-        self.folder_btn.setEnabled(False)
-        self._finished(status, paths, verdict, N_("Google Drive safety copy"))
-        self._gdrive_refresh_account()
-
     def _cleanup_gdrive(self, name, after_export=False):
         cached = self._gdrive_runs.get(name)
         if not isinstance(cached, tuple):
@@ -4412,8 +4539,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _refresh_export_info(self):
         self._update_export_size()
-        sel = self.export_targets.selected_paths()
-        if sel and is_cloud(sel[0]):
+        cur = self.export_targets.current_path()
+        if cur and is_cloud(cur):
             self._show_modes(cloud=True)
             self._refresh_gdrive_export_info(self.export_src.currentData())
             return
@@ -4438,6 +4565,15 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             hints.append(tr("No backup found – connect the backup drive and click “Refresh”, or use “Browse…”."))
         if not tgt:
             hints.append(tr("Choose a connected safety copy drive."))
+        sel = self.export_targets.selected_paths()
+        if len(sel) > 1:
+            info.append(tr("This safety copy goes to both ticked places, one after the other: %s.",
+                           html.escape(" + ".join("Google Drive" if is_cloud(t) else t for t in sel))))
+        if tparent and has_catalog(tparent):
+            un = [r for r in act if export_unfinished(r)]
+            if un and un[-1] is act[-1]:
+                info.append(tr("The safety copy of %s did not finish – the next one continues it.",
+                               html.escape(un[-1].started)))
         if src and tgt and not has_full and not self.mode_buttons["auto"].isChecked():
             self.mode_buttons["full"].setChecked(True)
             hints.append(tr("There is no full safety copy on this drive yet – the first safety copy must be a full one."))
@@ -4453,8 +4589,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _export_mode_clicked(self, _id):
         mode = self._mode()
-        sel = self.export_targets.selected_paths()
-        self.cfg["gdrive_export_mode" if sel and is_cloud(sel[0]) else "export_mode"] = mode
+        cur = self.export_targets.current_path()
+        self.cfg["gdrive_export_mode" if cur and is_cloud(cur) else "export_mode"] = mode
+        if cur:
+            self.cfg.setdefault("export_modes", {})[cur] = mode
         config.save(self.cfg)
         self._refresh_export_info()
 
@@ -4462,8 +4600,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         """GFS cleanup: list the exports the scheme retires, delete only after confirmation.
         tparent: a Grandfather-Father-Son folder (second storage or backup drive)."""
         if tparent is None:
-            sel = self.export_targets.selected_paths()
-            if sel and is_cloud(sel[0]):
+            cur = self.export_targets.current_path()
+            if cur and is_cloud(cur):
                 src = self.export_src.currentData()
                 if src:
                     self._cleanup_gdrive(setfolders.rel_of(src), after_export)
@@ -4528,40 +4666,128 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self._fill_restore_sets()
 
     def _start_export(self):
+        """Secure the chosen backup to the ticked target(s) – one, or two at once (user request
+        2026-12-14), one after the other in one job; each target keeps its own type."""
         sel = self.export_targets.selected_paths()
-        if sel and is_cloud(sel[0]):
-            self._fill_export_sources()
-            src = self.export_src.currentData()
-            if not src:
-                QMessageBox.warning(self, tr("Cannot start yet"), tr("Choose a backup first."))
-                return
-            self._start_gdrive_export(src)
+        if not sel:
+            QMessageBox.warning(self, tr("Cannot start yet"), tr("Tick a safety copy drive or cloud storage."))
             return
-        self._mount_selected(self.export_targets)
+        if any(not is_cloud(t) for t in sel):
+            self._mount_selected(self.export_targets)
         self._fill_export_sources()
-        src, tgt, tparent = self._export_target_parent()
-        if not src or not tgt:
-            QMessageBox.warning(self, tr("Cannot start yet"), tr("Choose a backup and a connected safety copy drive."))
+        src = self.export_src.currentData()
+        if not src:
+            QMessageBox.warning(self, tr("Cannot start yet"), tr("Choose a backup first."))
             return
-        if same_volume(src, tgt) and QMessageBox.question(
-                self, tr("Same drive"), tr("The safety copy drive is the same "
-                                           "drive as the backup.\nContinue anyway?")) != QMessageBox.Yes:
+        steps, layout, missing = [], [src], []
+        for t in sel:
+            mode = self._target_mode(t)
+            if is_cloud(t):
+                if self._gdrive_blocked_by_hotspot():
+                    return
+                if not gdrive.signed_in_email():
+                    QMessageBox.warning(self, tr("Cannot start yet"), tr("Sign in to Google Drive first "
+                                        "(“Add to cloud storage” → Google Drive)."))
+                    return
+                name = setfolders.rel_of(src)
+                if mode != "mirror" and self._gdrive_runs.get(name) == "loading":
+                    QMessageBox.information(self, tr("Safety copy"), tr("Still reading the safety copies on "
+                                                                     "Google Drive – please try again in a moment."))
+                    return
+                if mode == "mirror":
+                    fn = (lambda: gdrive.perform_drive_export(src, self.cfg, cancel=self.cancel_event))
+                else:
+                    fn = (lambda m=mode: gdrive_gfs.perform_drive_gfs_export(src, self.cfg, m,
+                                                                            cancel=self.cancel_event))
+                steps.append({"target": t, "label": "Google Drive", "mode": mode, "run": fn, "name": name})
+                continue
+            if not os.path.isdir(t):
+                missing.append(t)
+                continue
+            tparent = Path(t) / setfolders.rel_of(src)
+            if same_volume(src, t) and QMessageBox.question(
+                    self, tr("Same drive"), tr("The safety copy drive %s is the same drive as the backup.\n"
+                                               "Continue anyway?", t)) != QMessageBox.Yes:
+                return
+            layout.append(tparent)
+            steps.append({"target": t, "label": t, "mode": mode, "tparent": tparent,
+                          "run": (lambda t=t, m=mode: perform_export(src, t, m, self.cfg, cancel=self.cancel_event))})
+        if missing:
+            text = tr("Not connected: %s", ", ".join(missing))
+            if not steps:
+                QMessageBox.warning(self, tr("Cannot start yet"),
+                                    text + "\n\n" + tr("Connect the drive (or network drive) and try again."))
+                return
+            if QMessageBox.question(self, tr("Safety copy"), text + "\n\n" + tr(
+                    "Secure only to %s now?", ", ".join(s_["label"] for s_ in steps))) != QMessageBox.Yes:
+                return
+        if not ask_layout(self, self.cfg, layout):       # which old month folders are kept
             return
-        if not ask_layout(self, self.cfg, [src, tparent]):   # which old month folders are kept
-            return
-        mode = [m for m, b in self.mode_buttons.items() if b.isChecked()][0]
-        self.last_folder = str(tparent)
-        ui.title(tr("Safety copy (%s) of %s", tr("Grandfather-Father-Son") if mode == "auto" else mode, src))
-        self.run_job(lambda: perform_export(src, tgt, mode, self.cfg, cancel=self.cancel_event),
-                     self._export_done, awake=N_("Safety copy"), log_dir=str(tparent))
+        drives = [s_ for s_ in steps if "tparent" in s_]
+        self.last_folder = str(drives[0]["tparent"]) if drives else None
+        for s_ in steps:
+            m = s_["mode"]
+            ui.title(tr("Safety copy (%s) of %s to %s",
+                        tr("Grandfather-Father-Son") if m == "auto" else tr("copy") if m == "mirror" else m,
+                        src, s_["label"]))
 
-    def _export_done(self, res):
-        status, paths, verdict = res
-        self._finished(status, paths, verdict, N_("Safety copy"))
+        def work():
+            out = []
+            for s_ in steps:
+                if self.cancel_event.is_set():
+                    break
+                if len(steps) > 1:
+                    ui.info(tr("—— Safety copy to %s ——", s_["label"]))
+                try:
+                    out.append((s_, s_["run"](), None))
+                except Exception as e:  # noqa: BLE001 - the other target is secured all the same
+                    if len(steps) == 1:
+                        raise
+                    ui.error(tr("Safety copy to %s: %s", s_["label"], e))
+                    out.append((s_, None, e))
+            return out
+
+        self.run_job(work, self._export_done, awake=N_("Safety copy"),
+                     log_dir=str(drives[0]["tparent"]) if drives else None)
+
+    def _export_done(self, results):
+        cloud = [s_ for s_, _r, _e in results if "tparent" not in s_]
+        if not cloud:
+            self.folder_btn.setEnabled(bool(self.last_folder))
+        if len(results) == 1 and results[0][2] is None:
+            status, paths, verdict = results[0][1]
+            self._finished(status, paths, verdict,
+                           N_("Google Drive safety copy") if cloud else N_("Safety copy"))
+        else:
+            lines, paths, statuses, good = [], [], [], True
+            for s_, res, err in results:
+                if err is not None:
+                    lines.append(f"• {s_['label']}: " + tr("not done – %s", err))
+                    statuses.append("STOPPED")
+                    good = False
+                    continue
+                st, p, v = res
+                paths += list(p or [])
+                statuses.append(st)
+                good = good and _verdict_good(v)
+                lines.append(f"• {s_['label']}: {_status_text(v)}")
+            status = next((x for x in statuses if x != "COMPLETED"), "COMPLETED")
+            self._finished(status, paths, "\n\n".join(lines), N_("Safety copy"), good=good)
+        for s_, res, _err in results:                   # what is shown, then the clean-up offers
+            if "tparent" in s_:
+                if res and res[0] == "COMPLETED":
+                    self._cleanup_exports(after_export=True, tparent=s_["tparent"])
+            elif s_["mode"] != "mirror":
+                name = s_["name"]
+                self._gdrive_runs.pop(name, None)
+                self._gdrive_sets = None
+                after = ((lambda n=name: self._cleanup_gdrive(n, after_export=True))
+                         if res and res[0] == "COMPLETED" else None)
+                self._load_gdrive_runs(name, then=after)
+        if cloud:
+            self._gdrive_refresh_account()
         self._refresh_export_info()
         self._fill_restore_sets()
-        if status == "COMPLETED":
-            self._cleanup_exports(after_export=True)
 
     # ------------------------------------------------------------------ restore
     def _fill_restore_sets(self, select=None):
@@ -4987,6 +5213,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.cfg["fsync"] = self.fsync_check.isChecked()
         self.cfg["keep_awake"] = self.awake_check.isChecked()
         self.cfg["update_check"] = self.update_check.isChecked()
+        self._set_bug_log(self.buglog_check.isChecked())
         config.save(self.cfg)
         if hasattr(self, "adb_status"):
             self._update_adb_hint()
@@ -5014,6 +5241,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     # ------------------------------------------------------------------ known phone near?
     PRESENCE_EVERY = 60          # seconds between two searches while no phone is connected
+    PRESENCE_EARLY = 180         # the first minutes after the start …
+    PRESENCE_EARLY_EVERY = 10    # … search every 10 s until a phone is found
 
     def _presence_tick(self):
         """Every 3 s (timer): remember the Wi-Fi address of a phone connected over Wi-Fi; while no
@@ -5021,6 +5250,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         and show the result below "No phone connected"."""
         if not hasattr(self, "nearby_box") or os.environ.get("PHONEBACKUP_NO_PRESENCE"):
             return                      # tests / screenshots: never poke real phones
+        if not hasattr(self, "_presence_t0"):
+            self._presence_t0 = time.monotonic()
         src = self.source
         if src is not None:
             self._nearby = []
@@ -5043,7 +5274,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 if not hasattr(self, "_nearby_seen"):
                     self._nearby_seen = {}
                 self._nearby = presence.keep_seen(self._nearby_seen, found)
-                self._presence_next = time.monotonic() + self.PRESENCE_EVERY
+                # just started and nothing found yet: the phone app may answer late (user 2026-12-14:
+                # "nearby" only after a minute) – look again soon during the first minutes
+                early = time.monotonic() - getattr(self, "_presence_t0", 0) < self.PRESENCE_EARLY
+                self._presence_next = time.monotonic() + (
+                    self.PRESENCE_EARLY_EVERY if early and not self._nearby else self.PRESENCE_EVERY)
                 self._presence_running = False
                 self._presence_first_done = True      # the "Looking for your phone nearby …" box ends
             threading.Thread(target=work, daemon=True).start()
@@ -5218,6 +5453,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         plugged in with USB debugging."""
         if self.busy or self.connecting or self._auto_mode:
             return
+        if QApplication.activeModalWidget() is not None or getattr(self, "_video_offer_open", False):
+            return      # a question is open: the backup waits for the answer (user 2026-12-14 – it
+                        # ran inside the open video question and sorted the videos before "Yes")
         pend = self._auto_pending
         if pend and time.monotonic() > pend["until"]:
             self._auto_pending = pend = None
@@ -5539,6 +5777,17 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             w.nearby.setVisible(bool(text))
             dests = list(e.get("destinations") or []) + list(backuplist.profile(self.cfg, key).get("destinations") or [])
             ready = (here or g is not None) and any(os.path.isdir(d) for d in dests) and not self.busy
+            # the phone connected, or its phone app answering over the Wi-Fi (one click starts the
+            # backup): clickable – else grey and not clickable (user 2026-12-14)
+            can = (here or self._nearby_for(e) is not None) and not self.busy
+            if w.button.isEnabled() != can:
+                w.button.setEnabled(can)
+            tip = (w.button.toolTip().split("\n\n" + tr("Connect the phone first"))[0] if can else
+                   w.button.toolTip().split("\n\n" + tr("Connect the phone first"))[0] + "\n\n" +
+                   tr("Connect the phone first: plug in the USB cable, or open “My Mobile Media Backup” on "
+                      "the phone (over the Wi-Fi). The automatic backup does not need this button."))
+            if w.button.toolTip() != tip:
+                w.button.setToolTip(tip)
             want = _BIG_BUTTON_CSS + ("" if ready else "QPushButton{background:#5a5a5a;color:#c8c8c8}")
             if w.button.styleSheet() != want:
                 w.button.setStyleSheet(want)
@@ -5592,6 +5841,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         head = tr("%s is nearby", head)
         # no "6 photos … not backed up yet" here – it is in "Your phones" (user request 2026-11-23)
         lines = ["<b>" + html.escape(head) + "</b>", html.escape(how)]
+        if not f.get("ask"):            # its phone app does not answer (yet): say how (user 2026-12-14)
+            lines[0] += " – " + html.escape(tr("open “My Mobile Media Backup” on the phone to connect"))
         if info:
             lines.append(f"<i>{html.escape(info)}</i>")
         # Auto backup looks after this phone (its app not listening): only "… is nearby" – it shows the
@@ -5764,7 +6015,12 @@ def main():
     from . import selfupdate
     selfupdate.clean_previous()          # old version kept by an update that worked
     w = MainWindow()
+    if w.cfg.get("bug_log"):                # bug and crash log (user request 2026-12-14)
+        w._set_bug_log(True)
     w.show()
+    QTimer.singleShot(1200, w._ask_bug_log)
+    from . import stallwatch                # diagnosis: what blocks the window (2026-12-11)
+    w._stallwatch = stallwatch.start()
     QTimer.singleShot(1500, selfupdate.report_started)   # "the new version runs" after an update
     failed = os.environ.pop(selfupdate.FAILED_ENV, "")
     if failed:

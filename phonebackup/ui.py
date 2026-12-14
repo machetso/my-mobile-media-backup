@@ -41,8 +41,20 @@ def _c(code, text):
     return f"\033[{code}m{text}\033[0m" if _COLOR else text
 
 
+listeners = []        # f(level, text) – e.g. the bug log (crashlog.py, 2026-12-14); never raises
+
+
+def _notify(level, msg):
+    for f in listeners:
+        try:
+            f(level, str(msg))
+        except Exception:  # noqa: BLE001 - a listener must never break a message
+            pass
+
+
 def info(msg):
     msg = _shown(msg)
+    _notify("info", msg)
     if _handler:
         return _handler.log("info", msg)
     print(msg)
@@ -50,6 +62,7 @@ def info(msg):
 
 def ok(msg):
     msg = _shown(msg)
+    _notify("ok", msg)
     if _handler:
         return _handler.log("ok", msg)
     print(_c("32", msg))
@@ -57,6 +70,7 @@ def ok(msg):
 
 def warn(msg):
     msg = _shown(msg)
+    _notify("warn", msg)
     if _handler:
         return _handler.log("warn", msg)
     print(_c("33;1", msg))
@@ -64,6 +78,7 @@ def warn(msg):
 
 def error(msg):
     msg = _shown(msg)
+    _notify("error", msg)
     if _handler:
         return _handler.log("error", msg)
     print(_c("31;1", msg))

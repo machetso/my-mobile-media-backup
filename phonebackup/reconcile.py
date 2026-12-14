@@ -38,6 +38,7 @@ from .i18n import tr, trp
 from .index import INTERNAL_DIR
 from .layout import safe_name, unique_path
 from .report import LOGS_DIR
+from .videoversions import is_description
 
 EXPORT_DIR = ".phonebackup-export"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -120,6 +121,8 @@ def folder_files(set_dir):
         for fn in filenames:
             if fn.startswith(".") or (not rel_dir and fn.lower().endswith((".txt", ".html", ".csv"))
                                       and fn.startswith(("Backup ", "Import "))):
+                continue
+            if rel_dir and is_description(f"{rel_dir}/{fn}"):    # each drive writes its own (2026-12-14)
                 continue
             full = os.path.join(dirpath, fn)
             try:
@@ -411,6 +414,8 @@ def fill_from(src, dst, cfg, cancel=None, prog=None, plan=None, done_before=0):
             if rows:
                 _add_rows(dst.index, rows, new_rel)
             dst.on_written(new_rel, size, mtime, stream_sha)
+            if isinstance(getattr(dst, "new_rels", None), list):
+                dst.new_rels.append(new_rel)
             res.copied += 1
             res.bytes += size
         except Cancelled:

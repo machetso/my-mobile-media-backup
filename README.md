@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.2**
+**Version 0.9.9.3**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.
@@ -19,8 +19,9 @@ file by file, sorted by year and month, with a report after every backup. For Wi
   chooses by itself.
 * **Never the wrong phone** – every backup knows its phone; another phone is refused.
 * **Automatic backups** – when a known phone comes home, the program can back it up by itself.
-* **Second copy** on another drive or on Google Drive, with older states kept
-  (Grandfather-Father-Son), and **restore** with one click.
+* **Second copy** on another drive, a network drive or Google Drive – also two at once – with older
+  states kept (Grandfather-Father-Son), and **restore** with one click. An interrupted copy
+  continues where it stopped.
 * **Old phones and old drives** can be added to a backup or get a backup of their own.
 * A report (text, web page and table) after every backup.
 * In German, English, French, Spanish, Romanian, Hebrew and Klingon.
@@ -85,7 +86,8 @@ even that click is needed.
   Manual and About. The globe
   top right changes the language.
 * **Bottom:** progress, speed and remaining time – the check of every copy on the drives counts too;
-  an orange line shows when the copies are being read back. With **Cancel** (stops after the current file),
+  an orange line shows when the copies are being read back. When the job is done, only *Finished*
+  and the number of files stay. With **Cancel** (stops after the current file),
   **Open report** and **Open backup folder**. Every job also writes a log file.
 
 ### Connecting the phone
@@ -242,7 +244,13 @@ Both can be mixed, for example *Simple* on one drive and *Grandfather-Father-Son
   (`PXL_20261102_…`); otherwise from the file date.
 * Motion photos, HEIC, PNG and so on count as photos; DNG and other RAW files go to `raw`.
 * Same name, different content → the new file is saved as `name_1.jpg`. Identical files are stored
-  only once.
+  only once. A copy saved without its location is replaced by the copy with the location.
+* **Versions of one video** (Pixel *Video Boost*: `….VB-01.COVER.mp4` right after recording,
+  `….VB-02.MAIN.mp4` processed by Google) all stay in the month folder, also when two show the same
+  video. A text file with the video's name (`PXL_….txt`) next to them says what each version is –
+  resolution, codec, colour (SDR/HDR), frame rate, sound, length, fingerprint. A file downloaded
+  from Google Photos with a name like `exported_123456789_PXL_….mp4` gets the phone's name scheme:
+  `PXL_…_exported_123456789.mp4`.
 * A second report on the same day gets the time added to its name.
 * Backups made with older versions (month folders like `02.February-photos`, backup folders like
   `Pixel 10 Pro - Karen`, reports next to the photos) are converted before the next backup. Before
@@ -279,6 +287,10 @@ Both can be mixed, for example *Simple* on one drive and *Grandfather-Father-Son
   comes back under another path (for example VeraCrypt slots swapped) is found again by itself.
 * **Phone folders** – the folders that *Update backup* copies (*Additional folders…*).
 * **Import media** – add old photos to this backup (see below).
+* **Processed file versions** – add versions of your videos downloaded from Google (Google Photos,
+  Video Boost) to the backup: *Add files…* or *Add folder…*, then *Start*. The list shows each file's
+  resolution, codec, bit depth and SDR/HDR, and which phone file in the backup it belongs to; it is
+  stored next to that file. Files already in the backup are not copied twice.
 * **Backup history** – every backup with its result and report.
 
 **Old phones and old drives.** *New backup…* creates a backup of its own
@@ -295,9 +307,11 @@ caches, thumbnails, trash and hidden folders are left out. For each folder choos
 Every file is checked like a phone backup, identical files are stored only once, and the old folders
 are only read.
 
-**Secure backups (second copy)** – its own page in the side bar. Copies a backup to a second drive or
-to **Google Drive**. Each copy
-gets its own dated folder.
+**Secure backups (second copy)** – its own page in the side bar. Copies a backup to a second drive,
+a **network drive** (a shared folder in the file manager; Windows: a mapped drive) or to **Google
+Drive** – up to **two at once**. Each copy gets its own dated folder. If the connection is lost, the
+program waits for it to come back; if the copy stops anyway, the next run continues in the same
+folder – files already copied are not copied again.
 
 | Type | Copies |
 |---|---|
@@ -336,6 +350,9 @@ program rebuilds one complete folder from the fewest copies needed and checks ev
   settings themselves are not changed. Linux: standby, closing the lid and shutting down are blocked
   while a job runs, and the screen stays on. Windows: sleep is prevented and Windows asks before
   shutting down; the lid and the power button follow the Windows settings.
+* **Bug and crash log** (off unless you switch it on) – when something goes wrong, the program writes
+  down what happened on this computer; names and your home folder are left out, nothing is sent.
+  *Open the bug reports folder* shows the reports.
 * **Check for a new version at start** – once a day. *Update now* downloads the new version, checks
   that it is signed by the project, replaces the program and restarts it. Settings, drives, phones
   and pairings stay. If the new version does not start, the old one is put back automatically.

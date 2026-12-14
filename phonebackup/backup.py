@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from . import ui
+from . import location, ui
 from .i18n import N_, tr, trp
 from .copier import Cancelled, sha256_file, stream_copy
 from .index import INTERNAL_DIR, BackupIndex
@@ -33,6 +33,10 @@ class Dest:
     written: int = 0
     written_bytes: int = 0
     errors: int = 0
+    new_rels: list = field(default_factory=list)   # places written by this run (video tidy-up)
+    location_pending: list = field(default_factory=list)  # written with the location blanked
+    stale: dict = field(default_factory=dict)      # {source_key: rel} copies without location
+    stale_done: set = field(default_factory=set)   # … of them replaced (or confirmed) by this run
 
     plan = "simple"
 
@@ -102,6 +106,69 @@ def _remove(path):
         os.remove(path)
     except OSError:
         pass
+
+
+def _location_prepare(dests, source, files, cancel=None):
+    """Before the backup (rules in location.py, user 2026-12-14): the "X"/"X_1" pairs of each
+    backup folder once; then, when this connection gives the files with their location, the
+    copies WITHOUT location count as not backed up (d.stale)."""
+    for d in dests:
+        if not d.alive or d.plan == "gfs":
+            continue
+        st = location.load_state(d.home)
+        where = _where(d)
+        if not st.get("pairs_v2"):
+            ui.info(tr("Checking photos/videos that were saved twice (“_1”) on %s …", where))
+            n = location.fix_pairs(d.home, d.index.db, cancel, where)
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            st["pairs_v2"] = True  # v2: the first check missed PXL names (2026-12-14)
+            location.save_state(d.home, st)
+            if n:
+                ui.info("  " + trp("%s: %d photo/video was saved twice, once without its location – the copy "
+                                   "without location was replaced by the one with location.",
+                                   "%s: %d photos/videos were saved twice, once without their location – each "
+                                   "copy without location was replaced by the one with location.",
+                                   n, shown(d.label), n))
+        if location.originals(source):
+            only = set(st.get("pending", [])) if st.get("phone_checked") else None
+            d.stale = location.stale(d.home, d.index.db, files, only, where)
+
+
+def _where(d):
+    """The drive in status lines: "Destination 1 – /media/…/MMMB_Vol.1" (which copy is checked)."""
+    return f"{shown(d.label)} – {d.base}"
+
+
+def location_hint(dests, mode):
+    """At the start (user 2026-12-14): the check of the photos/videos saved twice comes later, after
+    the phone's file list – say so, and on which drives."""
+    if mode == "import":
+        return
+    todo = [d for d in dests if d.alive and d.plan != "gfs" and not location.load_state(d.home).get("pairs_v2")]
+    if todo:
+        msg = tr("Once only: after the phone's file list is read, the photos/videos saved twice (“_1”) are "
+                 "checked on %s. Each pair is read completely – this can take a while; the copying starts "
+                 "after it.", "; ".join(_where(d) for d in todo))
+        ui.info(msg)
+        ui.status(msg)
+
+
+def _location_finish(dests, source, status):
+    """Remember what still lacks its location (written over an older phone app, or not replaced
+    yet) – the next backup that gives the originals backs it up again."""
+    for d in dests:
+        if d.plan == "gfs" or not d.home.is_dir():
+            continue
+        st = location.load_state(d.home)
+        pending = (set(st.get("pending", [])) | set(d.location_pending) | set(d.stale.values())) - d.stale_done
+        st["pending"] = sorted(p for p in pending if (d.home / p).is_file())
+        if location.originals(source) and status == "COMPLETED":
+            st["phone_checked"] = True
+        try:
+            location.save_state(d.home, st)
+        except OSError:
+            pass
 
 
 def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placement=None):
@@ -198,7 +265,40 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
 
     for d, w in good:
         try:
+            # a copy of this file WITHOUT location is in the backup (location.py): the secured copy
+            # with location takes its place in one step – the old one stays until then
+            old_rel = d.stale.get(sf.source_key)
+            old = d.parent / old_rel if old_rel else None
             existing = d.index.find_by_sha(stream_sha)
+            if old is not None and old.is_file():
+                if existing == old_rel:                    # the phone gives the same bytes: nothing to do
+                    d.stale_done.add(old_rel)
+                elif existing and location.compare(old, d.parent / existing, cancel) == "b_more":
+                    _remove(w.path)                        # already secured under another name ("X_1")
+                    location.replace_with(d.parent / existing, old)
+                    location.point(d.index.db, existing, old_rel)
+                    location.content(d.index.db, old_rel, stream_sha)
+                    d.index.add(sf.source_key, sf.size, sf.mtime, stream_sha, old_rel, cat, taken, how)
+                    d.stale_done.add(old_rel)
+                    res.per_dest[d.label] = (both.tr("OK - the copy without location was replaced by the "
+                                                     "copy with location already in the backup"), old_rel)
+                    continue
+                elif not existing and location.compare(old, w.path, cancel) == "b_more":
+                    location.replace_with(w.path, old)
+                    if sf.mtime:
+                        try:
+                            os.utime(old, (sf.mtime, sf.mtime))
+                        except OSError:
+                            pass
+                    location.content(d.index.db, old_rel, stream_sha)
+                    d.index.add(sf.source_key, sf.size, sf.mtime, stream_sha, old_rel, cat, taken, how)
+                    d.on_written(old_rel, sf.size, sf.mtime, stream_sha)
+                    d.stale_done.add(old_rel)
+                    d.written += 1
+                    d.written_bytes += sf.size
+                    res.per_dest[d.label] = (both.tr("OK - copied and verified (replaces the copy without "
+                                                     "location)"), old_rel)
+                    continue
             if existing:
                 _remove(w.path)
                 d.index.add(sf.source_key, sf.size, sf.mtime, stream_sha, existing, cat, taken, how)
@@ -207,16 +307,33 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
             final = d.parent / reldir / safe_name(sf.name)
             status = both.tr("OK - copied and verified")
             there = d.existing(final)
+            replaces = False
             if there is not None:
-                if there.stat().st_size == sf.size and sha256_file(there) == stream_sha:
+                there_sha = sha256_file(there) if there.stat().st_size == sf.size else None
+                if there_sha == stream_sha:
                     _remove(w.path)
                     rel = final.relative_to(d.parent).as_posix()
                     d.index.add(sf.source_key, sf.size, sf.mtime, stream_sha, rel, cat, taken, how)
                     res.per_dest[d.label] = (both.tr("DUPLICATE: identical file already in backup"), rel)
                     continue
-                # GFS: a name is also taken when an earlier backup of the chain has it
-                final = unique_path(final, taken=lambda p: d.existing(p) is not None)
-                status = both.tr("OK - copied and verified (renamed: name already used by a different file)")
+                # the same photo/video, one copy with its location blanked by Android (2026-12-14):
+                # no "_1" – the copy WITH location is kept under the name
+                same_place = there_sha and Path(there) == final and d.plan != "gfs"
+                loc = location.compare(there, w.path, cancel) if same_place else "other"
+                if loc == "a_more":
+                    _remove(w.path)
+                    rel = final.relative_to(d.parent).as_posix()
+                    d.index.add(sf.source_key, sf.size, sf.mtime, there_sha, rel, cat, taken, how)
+                    res.per_dest[d.label] = (both.tr("DUPLICATE: same file already in backup (with its location)"),
+                                             rel)
+                    continue
+                if loc == "b_more":                        # the verified copy replaces it in one step
+                    replaces = True
+                    status = both.tr("OK - copied and verified (replaces the copy without location)")
+                else:
+                    # GFS: a name is also taken when an earlier backup of the chain has it
+                    final = unique_path(final, taken=lambda p: d.existing(p) is not None)
+                    status = both.tr("OK - copied and verified (renamed: name already used by a different file)")
             final.parent.mkdir(parents=True, exist_ok=True)   # year/month folder only when needed
             os.replace(w.path, final)
             if sf.mtime:
@@ -226,7 +343,12 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
                     pass
             rel = final.relative_to(d.parent).as_posix()
             d.index.add(sf.source_key, sf.size, sf.mtime, stream_sha, rel, cat, taken, how)
+            if replaces:
+                location.content(d.index.db, rel, stream_sha)
+            elif location.blanked(final):            # whatever the connection: it came without its
+                d.location_pending.append(rel)        # location – counts as not backed up (location.py)
             d.on_written(rel, sf.size, sf.mtime, stream_sha)
+            d.new_rels.append(rel)
             d.written += 1
             d.written_bytes += sf.size
             res.per_dest[d.label] = (status, rel)
@@ -353,6 +475,7 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     if hasattr(source, "staging"):
         source.staging = dests[0].home / INTERNAL_DIR / "staging"
 
+    location_hint(dests, mode)
     if listing is not None:                  # read just before by the check (precheck.run)
         files, missing = listing
     else:
@@ -374,6 +497,8 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     # are already in it are recognised and not copied again (user request 2026-11-22)
     adopted = {}
     try:
+        if mode != "import":
+            _location_prepare(dests, source, [sf for sf, _c in supported], cancel)
         for d in dests:
             if d.alive and reconcile.simple(d):
                 pend = [(sf, cat) for sf, cat in supported if not d.index.has(sf.source_key, sf.size)]
@@ -385,8 +510,9 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     # after the phone part (reconcile.fill_all), only the new files come from the phone
     todo, already, later = [], 0, {}
     for sf, cat in supported:
-        need = [d for d in dests if not d.index.has(sf.source_key, sf.size)]
-        own = [d for d in need if not reconcile.held_by_other(dests, d, sf)]
+        # a copy without location counts as not backed up, and comes from the phone (location.py)
+        need = [d for d in dests if not d.index.has(sf.source_key, sf.size) or sf.source_key in d.stale]
+        own = [d for d in need if sf.source_key in d.stale or not reconcile.held_by_other(dests, d, sf)]
         for d in need:
             if d not in own:
                 later[d] = later.get(d, 0) + 1
@@ -408,6 +534,12 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
                            "%d photos/videos on the phone, %d already backed up, %d new (%s).",
                            len(supported), len(supported), already, len(todo),
                            ui.human_size(total_bytes)))
+    n_stale = sum(1 for sf, _c, need in todo if any(sf.source_key in d.stale for d in need))
+    if n_stale:
+        ui.info("  " + trp("%d of them was saved without its location – it is backed up again; the copy without "
+                           "location is replaced as soon as the new copy is secured.",
+                           "%d of them were saved without their location – they are backed up again; each copy "
+                           "without location is replaced as soon as its new copy is secured.", n_stale, n_stale))
     if unsupported:
         ui.info("  " + trp("%d other file is skipped (%s).", "%d other files are skipped (%s).",
                            len(unsupported), len(unsupported), _skip_text(source)))
@@ -527,6 +659,17 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
         finally:
             for d in dests:
                 shutil.rmtree(d.tmp, ignore_errors=True)
+    if mode != "import":
+        _location_finish(dests, source, status)
+        blanked = max((len(d.location_pending) for d in dests), default=0)
+        if blanked:
+            ui.warn(trp("%d photo/video came over this connection (%s) WITHOUT its location – it counts as not "
+                        "backed up yet and is copied again complete at the next backup over the cable (or over "
+                        "the phone app once “media location” is allowed on the phone).",
+                        "%d photos/videos came over this connection (%s) WITHOUT their location – they count as "
+                        "not backed up yet and are copied again complete at the next backup over the cable (or "
+                        "over the phone app once “media location” is allowed on the phone).",
+                        blanked, blanked, tr(source.kind)))
     for d in dests:                           # everything in the index file before others read it
         d.index.commit()
     for d in dests:                           # GFS: full/differential also get the earlier files
@@ -542,6 +685,15 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     for d in dests:
         d.index.close()
         plans.close(d)
+    if not status.startswith("CANCELLED"):    # the versions of one video into one folder (2026-12-13)
+        from . import videoversions
+        for d in dests:
+            if d.plan != plans.GFS:
+                n = videoversions.tidy(d.home, cancel, only=d.new_rels)
+                if n:
+                    ui.info("  " + trp("%s: %d video version put into the folder of its video.",
+                                       "%s: %d video versions put into the folders of their videos.",
+                                       n, d.label, n))
     _record_history(cfg, source, phone_name, mode, parent_name, started, status, results, dests)
     return status, paths, results, verdict
 
