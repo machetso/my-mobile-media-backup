@@ -6,11 +6,15 @@ from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
+try:
+    from PySide6.QtWidgets import QApplication
+    from phonebackup import gui_precheck
+    HAVE_QT = True
+except ImportError:              # GitHub's test machines run without PySide6
+    HAVE_QT = False
 
-from phonebackup import gui_precheck
 
-
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
 class PrecheckDialogTest(unittest.TestCase):
     """User 2026-12-20: "Prüfung fertig in 0 s" – once the check is done, no progress line and no
     bar; they show only while the check runs."""
