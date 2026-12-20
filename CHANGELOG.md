@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.9.9.4] - 2026-12-20
+
+- **Windows: backups over the USB cable work again, and faster.** adb on Windows changed the line
+  ends inside every file, so the SHA-256 check rejected the files; they are now copied byte for byte.
+  When the phone stops sending, the backup no longer hangs: the program says to plug the cable in
+  again and continue.
+- **No standby during a backup.** On laptops with Modern Standby (standby as soon as the screen
+  goes off) the screen now stays on while a backup runs; elsewhere the screen may still switch off.
+  The backup drives are kept from switching off on every computer.
+- **Continue a stopped backup.** After a cancelled or interrupted backup the program offers to
+  continue it; files already on the backup drives are skipped. *Continue backup* starts at once –
+  no second *Start backup?* window.
+- **The phone stays connected over the cable.** After a backup over the USB cable (finished or
+  cancelled) USB debugging and *Allow backup* stay on while the cable is plugged in; the phone app
+  switches them off 5 minutes after unplugging.
+- **All nearby phones** are listed, each with its own button – and none while a phone is connected
+  over the cable.
+- **Windows gets the Linux abilities:** the phone app and Wireless debugging are found in the network
+  by name (mDNS, without avahi), on every network adapter; a phone counts as nearby only when it has
+  just answered (no more phones that already left); a phone with only USB debugging (no file
+  transfer) is recognised on the cable.
+- **Choosing folders** opens at once; without “Other folders than Camera …” only the camera folders
+  are shown.
+- **The window starts maximized**, so nothing is cut off on small screens, and the question before
+  installing the phone app shows every button in full (one per line).
+
 ## [0.9.9.3] - 2026-12-14
 
 - **Secure backups resume after an interruption** – on a drive, a network drive or Google Drive: a

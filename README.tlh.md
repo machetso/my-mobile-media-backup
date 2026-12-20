@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.3**
+**Version 0.9.9.4**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.

@@ -1675,20 +1675,13 @@ class BackupsTabMixin:
         """The connected phone's folders to tick (or typed ones) → done(list)."""
         src = self.source
         g = _gui()
-
-        def collect():
-            if src is None:
-                return []
-            return g.phone_folders(src)
-
-        def show(candidates):
-            dlg = g.FolderDialog(self, candidates or [], current, src is not None)
-            if title:
-                dlg.setWindowTitle(title)
-            if dlg.exec() == QDialog.Accepted and dlg.folders():
-                done(dlg.folders())
-
-        self.run_job(collect, show)
+        dlg = g.FolderDialog(self, [], current, src is not None, loading=src is not None)
+        if title:
+            dlg.setWindowTitle(title)
+        if src is not None:                   # the window opens at once, the folders follow
+            self.load_phone_folders(src, dlg)
+        if dlg.exec() == QDialog.Accepted and dlg.folders():
+            done(dlg.folders())
 
     # ---------------------------------------------------------------- drives tab
     def _fill_backup_drives(self):

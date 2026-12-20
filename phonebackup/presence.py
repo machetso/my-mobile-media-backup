@@ -113,6 +113,46 @@ def remember_wifi(cfg, name, address, pid=None):
 
 _FRESH = ("REACHABLE", "DELAY")
 
+# Windows' neighbour table WITH its states (Reachable, Stale, …) – the same information as Linux'
+# `ip neigh`. `arp -a` has no state: every remembered entry looked "just answered", so a phone that had
+# left the Wi-Fi still counted as nearby (user 2026-12-20: "another phone is near").
+_WIN_NEIGH = r"""
+Get-NetNeighbor -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.LinkLayerAddress } |
+  ForEach-Object { 'N ' + $_.IPAddress + ' ' + $_.LinkLayerAddress + ' ' + $_.State }
+"""
+
+
+def parse_win_neighbours(text):
+    """Lines 'N ip mac state' → {mac: (ip, fresh)}; None if the script failed."""
+    if "PSERROR" in text or not text.strip():
+        return None
+    out = {}
+    for m in re.finditer(r"^N (\d+\.\d+\.\d+\.\d+) ([0-9a-f]{2}(?:[-:][0-9a-f]{2}){5}) (\w+)\s*$", text, re.I | re.M):
+        mac, fresh = m.group(2).replace("-", ":").lower(), m.group(3).upper() in _FRESH
+        if mac == "00:00:00:00:00:00" or mac.startswith("01:00:5e") or mac == "ff:ff:ff:ff:ff:ff":
+            continue                               # incomplete / multicast / broadcast
+        if fresh or mac not in out:
+            out[mac] = (m.group(1), fresh)
+    return out
+
+
+_WIN_TABLE = {"t": -9.0, "table": None}
+
+
+def _win_neighbours(max_age=1.0):
+    """Windows' neighbour table; one reading takes ~1.5 s, so the checks of several phones in the same
+    moment share it (check_wifi waits longer than max_age between its rounds)."""
+    if time.monotonic() - _WIN_TABLE["t"] < max_age:
+        return _WIN_TABLE["table"]
+    from . import winps
+    try:
+        _code, text = winps.run(_WIN_NEIGH, timeout=20)
+        table = parse_win_neighbours(text)
+    except (OSError, subprocess.SubprocessError):
+        table = None
+    _WIN_TABLE.update(t=time.monotonic(), table=table)
+    return table
+
 
 def _neighbours():
     """{hardware address: (ip, answered just now)} from the computer's neighbour table."""
@@ -125,6 +165,9 @@ def _neighbours():
                 if fresh or mac not in out:
                     out[mac] = (m.group(1), fresh)
         else:
+            win = _win_neighbours() if sys.platform.startswith("win") else None
+            if win is not None:
+                return win
             text = _run(["arp", "-a"], timeout=5).stdout.decode("utf-8", "replace")
             for m in re.finditer(r"(\d+\.\d+\.\d+\.\d+)\s+([0-9a-f]{2}([-:])(?:[0-9a-f]{2}\3){4}[0-9a-f]{2})", text, re.I):
                 out[m.group(2).replace("-", ":").lower()] = (m.group(1), True)
@@ -134,7 +177,12 @@ def _neighbours():
 
 
 def _reachable(ip, mac):
-    """Linux: the neighbour entry must be fresh (the phone answered just now)."""
+    """The neighbour entry must be fresh (the phone answered just now) – Linux and Windows."""
+    if sys.platform.startswith("win"):
+        win = _win_neighbours()
+        if win is not None:
+            hit = win.get(mac)
+            return bool(hit and hit[0] == ip and hit[1])
     if sys.platform.startswith("linux"):
         try:
             out = _run(["ip", "neigh", "show", ip], timeout=5).stdout.decode("utf-8", "replace")

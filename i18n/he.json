@@ -3013,6 +3013,22 @@
   "stereo": "סטריאו",
   "%d channels": "%d ערוצים",
   "profile %s": "פרופיל %s",
-  "level %s": "רמה %s"
+  "level %s": "רמה %s",
+  "%d backup drives kept from switching off": {
+   "one": "כונן גיבוי %d נשמר פעיל",
+   "other": "%d כונני גיבוי נשמרים פעילים"
+  },
+  "%d of %d files were done.": "%d מתוך %d קבצים הושלמו.",
+  "Connect %s again – the stopped backup then continues.": "חבר/י שוב את %s – הגיבוי שנעצר ימשיך אז.",
+  "Continue backup": "המשך גיבוי",
+  "Continue backup?": "להמשיך את הגיבוי?",
+  "Continue it now? Files that are already on the backup drives are skipped.": "להמשיך עכשיו? קבצים שכבר נמצאים בכונני הגיבוי ידולגו.",
+  "Do not continue": "לא להמשיך",
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "מוצגות רק תיקיות המצלמה (DCIM). לתיקיות אחרות – צילומי מסך, WhatsApp, הורדות … – יש לסמן קודם „תיקיות אחרות מלבד מצלמה …“ מתחת לרשימה.",
+  "Reading the folders on the phone …": "קורא את התיקיות בטלפון …",
+  "The last backup of %s was stopped before it was finished.": "הגיבוי האחרון של %s נעצר לפני שהסתיים.",
+  "The phone's folders could not be read: %s": "לא ניתן היה לקרוא את תיקיות הטלפון: %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "טיימר השינה של Windows הושהה; מחשב זה משתמש ב-Modern Standby (מצב המתנה ברגע שהמסך נכבה), לכן המסך נשאר דולק",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "הטלפון כבר לא שולח נתונים דרך ADB – נתק/י את כבל ה-USB וחבר/י אותו שוב, ואז המשך/י את הגיבוי"
  }
 }

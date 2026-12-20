@@ -616,7 +616,17 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
                     r.per_dest[d.label] = (both.tr("ERROR: destination unavailable (%s)", d.problem), "")
                 results.append(r)
                 continue
-            r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
+            try:
+                r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
+            except Exception as e:  # noqa: BLE001
+                if not getattr(e, "abort_backup", False):
+                    raise
+                # the connection hangs (ADB/MTP watchdog): stop like a pulled cable – with report,
+                # saved list and the offer to continue, not as a crash (user test 2026-12-20)
+                ui.warn(str(e))
+                status = ("ABORTED (source folder no longer reachable)" if mode == "import"
+                          else "ABORTED (phone disconnected)")
+                break
             # the connection was lost during this file: wait for another one (e.g. cable pulled →
             # Wi-Fi) and copy the file again over it – the backup is not incomplete (2026-11-23)
             while (not r.ok and r.transfer_check.startswith("ERROR") and switch is not None

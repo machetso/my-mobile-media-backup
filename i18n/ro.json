@@ -3013,6 +3013,23 @@
   "stereo": "stereo",
   "%d channels": "%d canale",
   "profile %s": "profil %s",
-  "level %s": "nivel %s"
+  "level %s": "nivel %s",
+  "%d backup drives kept from switching off": {
+   "one": "%d unitate de backup ținută pornită",
+   "other": "%d unități de backup ținute pornite",
+   "few": "%d unități de backup ținute pornite"
+  },
+  "%d of %d files were done.": "%d din %d fișiere au fost gata.",
+  "Connect %s again – the stopped backup then continues.": "Conectează din nou %s – backupul oprit continuă atunci.",
+  "Continue backup": "Continuă backupul",
+  "Continue backup?": "Continui backupul?",
+  "Continue it now? Files that are already on the backup drives are skipped.": "Îl continui acum? Fișierele care sunt deja pe unitățile de backup sunt sărite.",
+  "Do not continue": "Nu continua",
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "Sunt afișate doar folderele camerei (DCIM). Pentru alte foldere – capturi de ecran, WhatsApp, descărcări … – bifează mai întâi „Alte foldere decât Cameră …” sub listă.",
+  "Reading the folders on the phone …": "Se citesc folderele de pe telefon …",
+  "The last backup of %s was stopped before it was finished.": "Ultimul backup al %s a fost oprit înainte de a se termina.",
+  "The phone's folders could not be read: %s": "Folderele telefonului nu au putut fi citite: %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Temporizatorul de repaus Windows a fost oprit; acest computer folosește Modern Standby (repaus imediat ce ecranul se stinge), deci ecranul rămâne aprins",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "telefonul nu mai trimite date prin ADB – scoate cablul USB și conectează-l din nou, apoi continuă backupul"
  }
 }

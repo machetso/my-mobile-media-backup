@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.3**
+**Version 0.9.9.4**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.

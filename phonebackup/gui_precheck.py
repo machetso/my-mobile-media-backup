@@ -122,8 +122,7 @@ class PrecheckDialog(QDialog):
         self.reject()
 
     def _on_failed(self, msg):
-        self.bar.setRange(0, 1)
-        self.bar.setValue(0)
+        self.bar.hide()                       # nothing runs any more – only the message stays
         self.status.setText(tr("The check did not work (%s). The backup can start anyway – it works "
                                "out the new files itself.", msg))
         self.skip_btn.hide()
@@ -138,9 +137,10 @@ class PrecheckDialog(QDialog):
         if self._skipping or not res.complete:
             self.accept()
             return
-        self.bar.setRange(0, 1)
-        self.bar.setValue(1)
-        self.status.setText(tr("Check finished in %s.", ui.human_duration(res.seconds)))
+        # finished: no "Check finished in 0 s" and no full bar – progress and time left only while
+        # the check runs (user 2026-12-20)
+        self.bar.hide()
+        self.status.hide()
         self.result.setText(describe(res, mbs, key))
         self.result.show()
         self.skip_btn.hide()

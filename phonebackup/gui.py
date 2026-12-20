@@ -58,11 +58,12 @@ PHONE_FOLDER_ROOTS = ["DCIM", "Pictures", "Movies", "Download",
 CAMERA_FOLDER = "DCIM/Camera"       # Android's standard camera folder (almost every phone)
 
 
-def phone_folders(src):
+def phone_folders(src, roots=None):
     """Folders of the connected phone to choose from: the main folders themselves (Download,
-    Pictures, … – user 2026-11-22: they could not be chosen) and the folders inside them."""
+    Pictures, … – user 2026-11-22: they could not be chosen) and the folders inside them.
+    roots: only these main folders (default: all of PHONE_FOLDER_ROOTS)."""
     out = []
-    for root in PHONE_FOLDER_ROOTS:
+    for root in roots or PHONE_FOLDER_ROOTS:
         try:
             if src.folder_exists(root):
                 out.append(root)
@@ -674,21 +675,26 @@ class LocationList(QWidget):
         self.changed.emit()
 
 
-def _split_by_phone(folders, on_phone):
+def _split_by_phone(folders, on_phone, roots=None):
     """(folders that exist on the phone, folders that do not). A folder below a folder of the
-    phone (typed by hand, e.g. DCIM/Camera/Trip) counts as existing."""
+    phone (typed by hand, e.g. DCIM/Camera/Trip) counts as existing. roots: only these main
+    folders were read from the phone – folders outside them are not judged (kept)."""
     have = set(on_phone)
     keep, drop = [], []
     for f in folders:
-        ok = f in have or any(f.startswith(h + "/") for h in have)
+        outside = roots is not None and not any(f == r or f.startswith(r + "/") for r in roots)
+        ok = outside or f in have or any(f.startswith(h + "/") for h in have)
         (keep if ok else drop).append(f)
     return keep, drop
 
 
 class FolderDialog(QDialog):
-    """Tick the phone folders to back up, or type a folder path."""
+    """Tick the phone folders to back up, or type a folder path. Opens at once; the phone's folders
+    come later through `loaded` (user 2026-12-20: the window appeared only after ~2 minutes)."""
 
-    def __init__(self, parent, candidates, current, connected):
+    loaded = Signal(object, object)          # (folders read from the phone, error text or None)
+
+    def __init__(self, parent, candidates, current, connected, loading=False, note=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Folders on the phone"))
         self.resize(560, 480)
@@ -700,6 +706,17 @@ class FolderDialog(QDialog):
         lab = QLabel(info)
         lab.setWordWrap(True)
         lay.addWidget(lab)
+        if note:
+            n = QLabel(note)
+            n.setWordWrap(True)
+            n.setStyleSheet(f"color:{GRAY}")
+            lay.addWidget(n)
+        self.status = QLabel(tr("Reading the folders on the phone …"))
+        self.status.setStyleSheet(f"color:{ORANGE}")
+        self.status.setVisible(loading)
+        lay.addWidget(self.status)
+        self.on_loaded = None                 # caller's hook: on_loaded(dialog, folders)
+        self.loaded.connect(self._loaded)
         self.list = QListWidget()
         for c in sorted(set(candidates) | set(current)):
             self._add_item(c, c in current)
@@ -725,6 +742,26 @@ class FolderDialog(QDialog):
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
+    def _loaded(self, candidates, error):
+        if error:
+            self.status.setText(tr("The phone's folders could not be read: %s", error))
+            self.status.setStyleSheet(f"color:{RED}")
+            return
+        self.status.hide()
+        have = {self.list.item(i).text() for i in range(self.list.count())}
+        for c in candidates or []:
+            if c not in have:
+                self._add_item(c, False)
+        self.list.sortItems()
+        if self.on_loaded:
+            self.on_loaded(self, candidates or [])
+
+    def remove(self, folders):
+        drop = set(folders)
+        for i in reversed(range(self.list.count())):
+            if self.list.item(i).text() in drop:
+                self.list.takeItem(i)
+
     def _add_item(self, text, checked):
         it = QListWidgetItem(text)
         it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
@@ -746,6 +783,55 @@ class FolderDialog(QDialog):
     def folders(self):
         return [self.list.item(i).text() for i in range(self.list.count())
                 if self.list.item(i).checkState() == Qt.Checked]
+
+
+class InstallAskDialog(QDialog):
+    """Asks before anything is installed on the phone. Own dialog instead of QMessageBox: its
+    buttons stand in one row, and the long texts (German …) overlapped in the narrow window on
+    Windows (user 2026-12-20). Here every button has its own line, as wide as the window."""
+
+    def __init__(self, parent, title, text, details, choices, default):
+        """choices: [(key, label)] from top to bottom; default: the key Enter / Esc choose."""
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.choice = default
+        lay = QVBoxLayout(self)
+        top = QHBoxLayout()
+        icon = QLabel()
+        icon.setPixmap(self.style().standardIcon(QStyle.SP_MessageBoxWarning).pixmap(40, 40))
+        top.addWidget(icon, 0, Qt.AlignTop)
+        texts = QVBoxLayout()
+        for t in (text, details):
+            lab = QLabel(t)
+            lab.setTextFormat(Qt.RichText)
+            lab.setWordWrap(True)
+            lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            texts.addWidget(lab)
+        top.addLayout(texts, 1)
+        body = QWidget()
+        body.setLayout(top)
+        area = QScrollArea()                  # long details on small screens: scroll, not cut off
+        area.setWidgetResizable(True)
+        area.setFrameShape(QScrollArea.NoFrame)
+        area.setWidget(body)
+        lay.addWidget(area, 1)
+        for key, label in choices:
+            b = QPushButton(label)
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            b.setAutoDefault(key == default)
+            b.setDefault(key == default)
+            b.clicked.connect(lambda _c=False, k=key: self._pick(k))
+            lay.addWidget(b)
+        self.default = default
+        self.resize(620, 640)
+
+    def _pick(self, key):
+        self.choice = key
+        self.accept()
+
+    def reject(self):                         # Esc / window close = the safe default
+        self.choice = self.default
+        super().reject()
 
 
 class ImportSelectionDialog(QDialog):
@@ -1238,8 +1324,12 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.nearby_label.setTextFormat(Qt.RichText)
         nb.addWidget(self.nearby_label, 1)
         self.nearby_btn = QPushButton(tr("Connect over Wi-Fi instead"))
-        self.nearby_btn.clicked.connect(self._connect_nearby)
+        self.nearby_btn.clicked.connect(lambda: self._connect_nearby(0))
         nb.addWidget(self.nearby_btn, 0, Qt.AlignVCenter)
+        # every other known phone nearby: one row each, with its own button (user request 2026-12-20)
+        self.nearby_more = QVBoxLayout()
+        outer.addLayout(self.nearby_more)
+        self._nearby_rows = []           # [(label, button)] for found[1:]
         # the light sweeping along a line while the phone is nearby (user request 2026-11-19)
         self.nearby_scan = ScannerLine(theme.GOLD)
         outer.addWidget(self.nearby_scan)
@@ -1482,6 +1572,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _open_backup_page(self, new_backup=True):
         self.backup_page.title_label.setText(tr("New backup"))
+        if new_backup and self.owner_edit.text():
+            # a new backup: no owner of an earlier backup suggested – the field starts empty (user 2026-12-20)
+            self.owner_edit.clear()
+            self._load_profile()
         self.dest_list.reset_added()
         self._apply_dest_filter()
         self._update_conn_hints()
@@ -1503,7 +1597,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         cols.addLayout(right, 1)
 
         form = QFormLayout()
-        self.owner_edit = QLineEdit(self.cfg.get("owner", ""))
+        self.owner_edit = QLineEdit()      # empty: "New backup…" never suggests an earlier owner (2026-12-20)
         self.owner_edit.setPlaceholderText(tr("e.g. Karen"))
         self.owner_edit.textChanged.connect(self._update_preview)
         self.owner_edit.editingFinished.connect(self._load_profile)
@@ -1965,9 +2059,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         return w
 
     # ------------------------------------------------------------------ jobs
-    def run_job(self, func, on_done, busy=True, awake=None, log_dir=None, quiet=False):
+    def run_job(self, func, on_done, busy=True, awake=None, log_dir=None, quiet=False, disks=None):
         """awake = name of a long job ("Backup", ...): the computer is kept from sleeping meanwhile.
-        log_dir = the backup folder the job works on: its job log goes into <log_dir>/Logs."""
+        log_dir = the backup folder the job works on: its job log goes into <log_dir>/Logs.
+        disks = folders on the drives the job writes to: kept from switching off (default: log_dir)."""
         if busy:
             self._set_busy(True, quiet)
         if awake:                       # long job: summary + log file at the end
@@ -1983,7 +2078,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         def wrapper():
             try:
                 # Entered in the worker thread: on Windows the execution state is per thread.
-                with KeepAwake(awake or "", enabled=keep) as ka:
+                with KeepAwake(awake or "", enabled=keep,
+                               disks=disks if disks is not None else [log_dir] if log_dir else None) as ka:
                     if keep:
                         (ui.info if ka.active else ui.warn)(ka.message())
                     res, err = func(), None
@@ -2080,8 +2176,6 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             self.showNormal()
             self.raise_()
             self.activateWindow()
-            box = QMessageBox(QMessageBox.Warning, title, text, parent=self)
-            box.setTextFormat(Qt.RichText)
             d = html.escape(details).replace("\n", "<br>")
             # the headings in bold – English or in the chosen language (the text comes translated)
             from .companion import INSTALL_HEADINGS
@@ -2090,19 +2184,17 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     if h in d:
                         d = d.replace(h, f"<b>{h}</b>")
                         break
-            box.setInformativeText(d)
-            yes = box.addButton(tr("Install on the phone"), QMessageBox.AcceptRole)
+            choices = [("yes", tr("Install on the phone"))]
             # user decision 2026-11-10: the phone app may be kept up to date without asking again
-            auto = (box.addButton(tr("Install and update automatically from now on for this phone"),
-                                  QMessageBox.AcceptRole) if never_key else None)
+            if never_key:
+                choices.append(("auto", tr("Install and update automatically from now on for this phone")))
             # declining is always possible – the backup over the cable then runs without the app
-            no = box.addButton(tr("No – back up without the app"), QMessageBox.RejectRole)
-            never = (box.addButton(tr("Never ask for this phone"), QMessageBox.DestructiveRole)
-                     if never_key else None)
-            box.setDefaultButton(no)
-            box.setEscapeButton(no)
+            choices.append(("no", tr("No – back up without the app")))
+            if never_key:
+                choices.append(("never", tr("Never ask for this phone")))
+            box = InstallAskDialog(self, title, text, d, choices, "no")
             box.exec()
-            if auto is not None and box.clickedButton() is auto:
+            if box.choice == "auto":
                 lst = self.cfg.setdefault("companion_auto", [])
                 if never_key not in lst:
                     lst.append(never_key)
@@ -2110,14 +2202,14 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 ui.info(tr("The phone app is updated automatically on this phone from now on (Program "
                            "settings → “Ask again before updating the phone app” undoes it)."))
                 return True
-            if never is not None and box.clickedButton() is never:
+            if box.choice == "never":
                 lst = self.cfg.setdefault("companion_never", [])
                 if never_key not in lst:
                     lst.append(never_key)
                     config.save(self.cfg)
                 ui.info(tr("The phone app will not be offered for this phone again (Program settings → "
                            "“Install / update over USB cable…” still works)."))
-            return box.clickedButton() is yes
+            return box.choice == "yes"
         return None
 
     def _on_request(self, req):
@@ -2449,8 +2541,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 known.append(d)
         self.cfg["destinations"] = known
         self.cfg["selected_destinations"] = list(dests)
-        if owner:
-            self.owner_edit.setText(owner)
+        self.owner_edit.setText(owner)        # also empty: no owner left over from another backup
         self.phone_edit.setText(phone)
         self._auto_phone_name = ""
         if key not in self.cfg.get("backup_profiles", {}):   # backups found on a drive: folders unknown
@@ -3025,17 +3116,18 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         silent = getattr(self, "_app_silent", None)
         if silent and silent[0] == addr and time.monotonic() - silent[1] < self.APP_SILENT_WAIT:
             return                    # the reason stays in the status box (VPN on the phone?)
-        on_cable = adbsetup.detect_usb_phone()
-        if on_cable:                  # the phone on the cable comes first - never take another one
-            self._set_phone_status(tr("A phone is on the USB cable: switch on “Allow backup” in the "
-                                      "phone app."), ORANGE)
-            return
         self.connecting = True
         self._set_phone_status(tr("Phone app found – connecting …"), GRAY, searching=True)
         self._conn_step(tr("connecting to the phone app over Wi-Fi (encrypted)"))
+        on_cable = []
 
         def attempt():
             from .companion import Unreachable
+            # the phone on the cable comes first - never take another one. Asked here in the
+            # background: on Windows the question takes ~2 s, the window froze each time (2026-12-20)
+            if adbsetup.detect_usb_phone():
+                on_cable.append(True)
+                return None
             try:
                 src = CompanionSource(entry, addr)
             except Unreachable as e:
@@ -3055,7 +3147,16 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 save_phone(self.cfg, entry)
             return src
 
-        self.run_job(attempt, self._on_connected, busy=False)
+        def done(src):
+            if on_cable:
+                self.connecting = False
+                self._end_conn_steps()
+                self._set_phone_status(tr("A phone is on the USB cable: switch on “Allow backup” in the "
+                                          "phone app."), ORANGE)
+                return
+            self._on_connected(src)
+
+        self.run_job(attempt, done, busy=False)
 
     def _connect_phone_dialog(self):
         """QR code / Bluetooth for a paired phone (user request 2026-11-10)."""
@@ -3501,6 +3602,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                                    "This is slower, and the phone itself cannot calculate hashes; "
                                    "the copies are compared with the received data instead.", reason, tr(src.kind)))
         self._say_connection(src)
+        if self.cfg.get("resume_backup"):              # a stopped backup of this phone: continue it?
+            QTimer.singleShot(1500, self._offer_resume)
         self._update_preview()
 
     def _say_connection(self, src):
@@ -3518,12 +3621,14 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             return
         if key == "mtp":                 # nothing in the log – the status bar has the hint (user 2026-11-10)
             return
-        on_cable = adbsetup.detect_usb_phone()
-        ui.info(tr("Connection: %s (%s) – not the fastest.", tr(conn.short), conn.speed_short) + " "
-                + (tr("The %s is on the USB cable: switch on “Allow backup” in the phone "
-                      "app – the program then switches to the cable by itself.", on_cable) if on_cable else
-                   tr("Faster: plug the phone in with a USB cable and switch on “Allow backup” in "
-                      "the phone app – the program switches to the cable by itself.")))
+        def hint():          # in the background: ~2 s on Windows, the window must not freeze
+            on_cable = adbsetup.detect_usb_phone()
+            ui.info(tr("Connection: %s (%s) – not the fastest.", tr(conn.short), conn.speed_short) + " "
+                    + (tr("The %s is on the USB cable: switch on “Allow backup” in the phone "
+                          "app – the program then switches to the cable by itself.", on_cable) if on_cable else
+                       tr("Faster: plug the phone in with a USB cable and switch on “Allow backup” in "
+                          "the phone app – the program switches to the cable by itself.")))
+        threading.Thread(target=hint, daemon=True, name="cable-hint").start()
 
     def _faster_hint_html(self):
         """Why and how the current connection could be faster: USB cable with USB debugging."""
@@ -3668,32 +3773,52 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     def _choose_folders(self):
         src = self.source
         current = list(self.cfg.get("source_folders") or ["DCIM/Camera"])
+        # user 2026-12-20: without "Other folders than Camera …" ticked only the DCIM folders
+        only_dcim = not self.keep_structure_check.isChecked()
+        roots = ["DCIM"] if only_dcim else None
+        note = (tr("Only the camera folders (DCIM) are shown. For other folders – screenshots, "
+                   "WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.")
+                if only_dcim else None)
+        dlg = FolderDialog(self, [], current, src is not None, loading=src is not None, note=note)
+        state = {"keep": current, "dropped": []}
 
-        def collect():
-            if src is None:
-                return []
-            return phone_folders(src)
-
-        def show(candidates):
-            keep, dropped = current, []
-            if src is not None:          # never offer folders of another phone
-                keep, dropped = _split_by_phone(current, candidates)
-            dlg = FolderDialog(self, candidates, keep, src is not None)
+        def on_loaded(d, candidates):
+            keep, dropped = _split_by_phone(current, candidates, roots)   # never another phone's
+            state.update(keep=keep, dropped=dropped)
             if dropped:
+                d.remove(dropped)
                 QMessageBox.information(
-                    self, tr("Folders on the phone"),
+                    d, tr("Folders on the phone"),
                     trp("%d folder in the list is not on this phone (probably from another "
                         "phone) and was left out:",
                         "%d folders in the list are not on this phone (probably from another "
                         "phone) and were left out:", len(dropped), len(dropped))
                     + "\n\n" + "\n".join(dropped[:15])
                     + ("\n…" if len(dropped) > 15 else ""))
-            if dlg.exec() == QDialog.Accepted:
-                self._set_folders(dlg.folders() or [CAMERA_FOLDER])
-            elif dropped:
-                self._set_folders(keep or [CAMERA_FOLDER])
 
-        self.run_job(collect, show)
+        dlg.on_loaded = on_loaded
+        if src is not None:
+            self.load_phone_folders(src, dlg, roots)
+        if dlg.exec() == QDialog.Accepted:
+            self._set_folders(dlg.folders() or [CAMERA_FOLDER])
+        elif state["dropped"]:
+            self._set_folders(state["keep"] or [CAMERA_FOLDER])
+
+    def load_phone_folders(self, src, dlg, roots=None):
+        """Read the phone's folders for an open FolderDialog. Over ADB in an own thread: every
+        call is its own adb process, so it need not wait for a job in the queue (a pairing, a
+        background check … – user 2026-12-20: ~2 minutes). Other connections are not made for
+        two threads at once and go through the queue as before; the window is open meanwhile."""
+        def read():
+            try:
+                return phone_folders(src, roots), None
+            except Exception as e:  # noqa: BLE001 - shown in the window
+                return [], str(e) or e.__class__.__name__
+
+        if isinstance(src, AdbSource):
+            threading.Thread(target=lambda: dlg.loaded.emit(*read()), daemon=True).start()
+        else:
+            self.run_job(read, lambda r: dlg.loaded.emit(*r), busy=False)
 
     # ------------------------------------------------------------------ backup
     def _update_preview(self):
@@ -3864,9 +3989,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 if guards[0]:
                     off = bool(self.cfg.get("debugging_off_after", True))
                     last = self._switched_to or src
-                    if self._keep_on_cable(last, auto):
-                        # automatic backup over the cable: USB debugging stays on while the cable is in –
-                        # the phone app switches it off 5 minutes after unplugging (user 2026-11-24)
+                    if self._keep_on_cable(last):
+                        # any backup over the cable: USB debugging and backup mode stay on while the
+                        # cable is in – the phone app switches them off 5 minutes after unplugging
+                        # (automatic: user 2026-11-24; every backup: user 2026-12-20)
                         guards[0].end(switch_off=False)
                     elif off and isinstance(last, AdbSource) and getattr(last, "link", None):
                         # over the cable / Wireless debugging: NOT /guard/end first – it switched the
@@ -3878,7 +4004,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                         guards[0].end(switch_off=off)
 
         self._backup_t0 = time.time()        # "since" of the next "how many are new?" question
-        self.run_job(job, self._backup_done, awake=N_("Backup"), log_dir=self.last_folder)
+        self.run_job(job, self._backup_done, awake=N_("Backup"), log_dir=self.last_folder,
+                     disks=list(dests))
 
     def _check_folders(self, src, folders, keep_list=True):
         """Folders of the list that are not on this phone (e.g. from another phone): say so and
@@ -4035,11 +4162,37 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         return pid, results
 
     @staticmethod
-    def _keep_on_cable(src, auto):
-        """After an AUTOMATIC backup over the USB cable with the phone app: leave USB debugging on –
-        the phone app's guard switches it off 5 minutes after the cable is unplugged. Without the
-        phone app there is no guard on the phone, so then it is switched off as after any backup."""
-        return bool(auto) and isinstance(src, AdbSource) and not src.wireless and getattr(src, "link", None) is not None
+    def _keep_on_cable(src):
+        """After a backup over the USB cable with the phone app: leave USB debugging and backup mode
+        ("Allow backup") on – the phone app's guard switches them off 5 minutes after the cable is
+        unplugged. Without the phone app there is no guard on the phone, so then debugging is switched
+        off as before; over Wireless debugging too.
+        User 2026-11-24: after an automatic backup; user 2026-12-20: after EVERY backup over the cable –
+        a cancelled one could not be continued, and after a finished one the phone was gone although
+        the cable was still in."""
+        return isinstance(src, AdbSource) and not src.wireless and getattr(src, "link", None) is not None
+
+    def _end_adb_session(self):
+        """Backup mode on the phone off ("/done" over the phone app), then USB / Wireless debugging off;
+        the phone counts as no longer connected."""
+        src, self.source = self.source, None
+        self._adb_retry_at = time.monotonic() + 30
+
+        def off(src=src):
+            link = getattr(src, "link", None)
+            if link is not None:                # backup mode on the phone off, then debugging
+                try:
+                    link.client.request("POST", "/done", {})
+                except Exception:  # noqa: BLE001 - phone gone: the guard there switches off
+                    pass
+                link.close()
+            src.switch_off_debugging()
+
+        threading.Thread(target=off, daemon=True).start()
+        what = tr("Wireless debugging") if src.wireless else tr("USB debugging")
+        ui.ok(tr("%s on the phone was switched off.", what))
+        self._set_phone_status(tr("Backup done – %s on the phone was switched off. "
+                                  "You can unplug the phone.", what), GRAY)
 
     def _backup_done(self, res):
         status, paths, results, verdict = res
@@ -4060,6 +4213,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                           started=getattr(self, "_backup_t0", None))
         key = setfolders.key(phone, owner)
         standard = backuplist.profile(self.cfg, key).get("folders") or []
+        resumable = self._remember_resume(status, phone, owner, folders, standard, t)
         if status == "COMPLETED" and set(folders) >= set(standard):
             # the phone's last count ("6 photos … not backed up yet") is out of date now – the phone
             # is not asked again after the backup (backup mode is switched off), user 2026-11-23
@@ -4069,29 +4223,13 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             src, self.source = self.source, None
             threading.Thread(target=src.finish, daemon=True).start()
             self._set_phone_status(tr("Backup done – backup mode on the phone was switched off."), GRAY)
-        elif self._keep_on_cable(self.source, auto):
-            # the cable stays usable (user 2026-11-24: plugged in for an update, the automatic backup
-            # ran and switched USB debugging off) – the phone app's guard switches it off after unplugging
-            self._auto_cable_seen = self.source          # not again over this connection
+        elif self._keep_on_cable(self.source):
+            # the cable stays usable (user 2026-11-24 and 2026-12-20) – the phone app's guard switches
+            # USB debugging and backup mode off 5 minutes after the cable is unplugged
+            self._auto_cable_seen = self.source          # no automatic backup again over this connection
+            self._set_phone_status(self._conn_subtitle(self.source), GREEN)
         elif isinstance(self.source, AdbSource) and self.cfg.get("debugging_off_after", True):
-            src, self.source = self.source, None
-            self._adb_retry_at = time.monotonic() + 30
-
-            def off(src=src):
-                link = getattr(src, "link", None)
-                if link is not None:                # backup mode on the phone off, then debugging
-                    try:
-                        link.client.request("POST", "/done", {})
-                    except Exception:  # noqa: BLE001 - phone gone: the guard there switches off
-                        pass
-                    link.close()
-                src.switch_off_debugging()
-
-            threading.Thread(target=off, daemon=True).start()
-            what = tr("Wireless debugging") if src.wireless else tr("USB debugging")
-            ui.ok(tr("%s on the phone was switched off.", what))
-            self._set_phone_status(tr("Backup done – %s on the phone was switched off. "
-                                      "You can unplug the phone.", what), GRAY)
+            self._end_adb_session()
         if auto:                                  # no window to click away (user request 2026-11-17)
             self._set_phone_status(tr("Automatic backup finished: %s", _status_text(verdict)), GRAY)
             ui.info(tr("Automatic backup finished: %s", _status_text(verdict)))
@@ -4099,7 +4237,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             QTimer.singleShot(60_000, lambda: self.progress_label.text() == shown and not self.busy
                               and self.progress_label.setText(""))
         else:
-            self._finished(status, paths, verdict, N_("Backup"))
+            self._finished(status, paths, verdict, N_("Backup"),
+                           extra=(tr("Continue backup"), self._continue_backup) if resumable else None)
         self._fill_export_sources()
         from . import plans
         if status == "COMPLETED":                 # Grandfather-Father-Son drives: suggest cleanup
@@ -4112,6 +4251,91 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             # the phone's folders secured and SHA-256 checked on every drive = complete
             self._mark_complete_auto(phone, owner, [d for d in dests if (Path(d) / name).is_dir()],
                                      results, verdict)
+
+    # ---- continue a stopped backup (user request 2026-12-20, simple variant): the same backup is
+    # started again – files already on the drives are skipped (as with "Update backup"), the file
+    # that was cut off is copied again from its start.
+    def _remember_resume(self, status, phone, owner, folders, standard, transfer):
+        """After a backup: remember a stopped/cancelled one (cfg["resume_backup"]), forget it after a
+        finished one. True if it can be continued."""
+        key = setfolders.key(phone, owner)
+        st = str(status or "")
+        old = self.cfg.get("resume_backup")
+        if not st.startswith(("ABORTED", "CANCELLED")):
+            if old and old.get("key") == key:
+                self.cfg.pop("resume_backup", None)
+                config.save(self.cfg)
+            return False
+        t = transfer or {}
+        self.cfg["resume_backup"] = {
+            "key": key, "phone": phone, "owner": owner,
+            "model": getattr(self.source, "device_name", "") or getattr(self, "_switch_phone", "") or phone,
+            "folders_once": None if set(folders) >= set(standard) else list(folders),
+            "done": int(t.get("files") or 0), "total": int(t.get("total_files") or 0)}
+        config.save(self.cfg)
+        self._resume_asked = set()
+        return True
+
+    def _resume_phone_here(self, r):
+        src = self.source
+        name = getattr(src, "device_name", "") or "" if src is not None else ""
+        return bool(name) and (lastbackup._same_phone(name, r.get("model")) or lastbackup._same_phone(name, r["phone"]))
+
+    def _continue_backup(self):
+        """"Continue backup": at once if the phone is connected, else as soon as it is."""
+        r = self.cfg.get("resume_backup")
+        if not r or self.busy:
+            return
+        if not self._resume_phone_here(r):
+            self._resume_wanted = True
+            self._set_phone_status(tr("Connect %s again – the stopped backup then continues.",
+                                      lastbackup.title(r)), ORANGE)
+            return
+        self._resume_wanted = False
+        # the click on "Continue backup" was the "yes": no "Start backup?" window again (user 2026-12-20)
+        self._one_click = True
+        try:
+            self._update_latest(r["key"], folders_once=r.get("folders_once"))
+        finally:
+            if not self.busy:
+                self._one_click = False
+
+    def _offer_resume(self):
+        """The phone of a stopped backup is connected: continue it? (asked once per program start)"""
+        r = self.cfg.get("resume_backup")
+        if not r or self.busy or self.connecting or self._auto_mode or not self._resume_phone_here(r):
+            return
+        if r["key"] not in (self.cfg.get("phones") or {}):            # backup removed from the list
+            self.cfg.pop("resume_backup", None)
+            config.save(self.cfg)
+            return
+        if getattr(self, "_resume_wanted", False):                    # "Continue backup" was clicked
+            self._continue_backup()
+            return
+        asked = getattr(self, "_resume_asked", None)
+        if asked is None:
+            asked = self._resume_asked = set()
+        if r["key"] in asked:
+            return
+        if QApplication.activeModalWidget() is not None:              # another question first
+            QTimer.singleShot(3000, self._offer_resume)
+            return
+        asked.add(r["key"])
+        text = tr("The last backup of %s was stopped before it was finished.", lastbackup.title(r))
+        if r.get("total"):
+            text += " " + tr("%d of %d files were done.", min(r.get("done", 0), r["total"]), r["total"])
+        text += "\n\n" + tr("Continue it now? Files that are already on the backup drives are skipped.")
+        box = QMessageBox(QMessageBox.Question, tr("Continue backup?"), text, parent=self)
+        yes = box.addButton(tr("Continue backup"), QMessageBox.AcceptRole)
+        box.addButton(tr("Later"), QMessageBox.RejectRole)
+        drop = box.addButton(tr("Do not continue"), QMessageBox.DestructiveRole)
+        box.setDefaultButton(yes)
+        box.exec()
+        if box.clickedButton() is yes:
+            self._continue_backup()
+        elif box.clickedButton() is drop:
+            self.cfg.pop("resume_backup", None)
+            config.save(self.cfg)
 
     def _mark_complete_auto(self, phone, owner, drives, results, verdict):
         """After a backup from the phone: when every photo and video of the backed-up phone folders
@@ -4166,7 +4390,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         ui.warn(tr("Could not write the log file: %s", err))
         return None
 
-    def _finished(self, status, paths, verdict, what, good=None):
+    def _finished(self, status, paths, verdict, what, good=None, extra=None):
+        """extra: (button text, function) – one more button in the result window."""
         html_reports = [p for p in paths if str(p).endswith(".html")]
         if html_reports:
             self.last_report = str(html_reports[0])
@@ -4191,15 +4416,20 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         title = (tr("%s cancelled", what_t) if st.startswith("CANCELLED") else
                  tr("%s stopped", what_t) if st.startswith("ABORTED") else tr("%s finished", what_t))
         box = QMessageBox(QMessageBox.Information if good else QMessageBox.Warning, title, text, parent=self)
+        extra_btn = box.addButton(extra[0], QMessageBox.AcceptRole) if extra else None
         open_btn = box.addButton(tr("Open report"), QMessageBox.AcceptRole) if html_reports else None
         log_btn = box.addButton(tr("Open log file"), QMessageBox.ActionRole) if log else None
         box.addButton(QMessageBox.Close)
+        if extra_btn is not None:
+            box.setDefaultButton(extra_btn)
         box.exec()
         self._job = None
         if not self.busy:     # the result was in the window – the line at the bottom goes (user 2026-11-23)
             self.progress_label.setText("")
             self.progress.hide()
-        if open_btn is not None and box.clickedButton() is open_btn:
+        if extra_btn is not None and box.clickedButton() is extra_btn:
+            extra[1]()
+        elif open_btn is not None and box.clickedButton() is open_btn:
             self._open(self.last_report)
         elif log_btn is not None and box.clickedButton() is log_btn:
             self._open(log)
@@ -5460,6 +5690,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if pend and time.monotonic() > pend["until"]:
             self._auto_pending = pend = None
             if pend is None and self.source is None and getattr(self, "_one_click_waiting", None):
+                self._nearby_info_for = self._one_click_waiting
                 self._nearby_info = tr("%s did not connect – plug in the USB cable or use “Connect phone…”.",
                                        self._one_click_waiting)
             self._one_click_waiting = None
@@ -5710,6 +5941,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if self._auto_pending or getattr(self, "_auto_asking", False):
             return
         self._auto_asking = True
+        self._nearby_info_for = name
         self._nearby_info = tr("Opening the phone for the backup …")
         self._show_nearby()
 
@@ -5818,7 +6050,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             want = tr("Looking for a phone …") if self._presence_pending() else self._no_phone_text()
             if want != last[0]:                   # the first search is done: "No phone connected" + hint
                 self._set_phone_status(self._no_phone_text(), GRAY)
-        found = [] if self.source is not None or self.busy else list(getattr(self, "_nearby", []) or [])
+        # a phone is connected (e.g. over the cable) or connecting: no "… is nearby" (user 2026-12-20)
+        found = ([] if self.source is not None or self.busy or self.connecting
+                 else list(getattr(self, "_nearby", []) or []))
         self._auto_ask_nearby(found)
         # while the first search runs: only the moving line (the red box says "Looking for a phone …");
         # the headline and the button when a phone was found (user requests 2026-11-23)
@@ -5826,14 +6060,26 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.nearby_box.setVisible(bool(found) or searching)
         self.nearby_label.setVisible(bool(found))
         self.nearby_btn.setVisible(bool(found))
+        self._fill_nearby_rows(found[1:])
         if not found:
             return
-        f = found[0]
+        text, button = self._nearby_row(found[0], first=True)
+        self.nearby_label.setText(text)
+        self.nearby_btn.setVisible(button is not None)
+        if button is not None:
+            self.nearby_btn.setText(button)
+
+    def _nearby_row(self, f, first=False):
+        """Text (rich text) and button text (None = no button) of one nearby phone."""
         # headline in one line, then the hint, then the photos not backed up yet (user request 2026-11-23);
         # the recommendation is in the "No phone connected" box now
         how = {"app": tr("Allow connection on the phone app."), "wifi": tr("It is in the same Wi-Fi."),
                "bluetooth": tr("It was found over Bluetooth.")}[f["how"]]
+        # the answer of the last request goes to the phone it was about (the first one if unknown)
         info = getattr(self, "_nearby_info", "")
+        about = getattr(self, "_nearby_info_for", None)
+        if info and (about != f["name"] if about else not first):
+            info = ""
         # whose phone (user request 2026-11-19): the owner of the backup of this phone, if it is clear
         owners = {e.get("owner", "") for e in lastbackup.phones(self.cfg)
                   if presence._norm(e.get("phone")) == presence._norm(f["name"])} - {""}
@@ -5847,14 +6093,39 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             lines.append(f"<i>{html.escape(info)}</i>")
         # Auto backup looks after this phone (its app not listening): only "… is nearby" – it shows the
         # program sees the phone; no promise, no button (user 2026-11-24: "starts soon" was not true)
-        waiting = self._auto_waiting(f)
-        if waiting:
-            lines = lines[:1]
-        self.nearby_btn.setVisible(not waiting)
-        self.nearby_label.setText("<br>".join(lines))
-        self.nearby_btn.setText(tr("Back up now") if f.get("ask") and self._backup_of(f["name"], f.get("id"))
-                                else tr("Ask the phone for a backup") if f.get("ask")
-                                else tr("Connect over Wi-Fi instead"))
+        if self._auto_waiting(f):
+            return lines[0], None
+        button = (tr("Back up now") if f.get("ask") and self._backup_of(f["name"], f.get("id"))
+                  else tr("Ask the phone for a backup") if f.get("ask")
+                  else tr("Connect over Wi-Fi instead"))
+        return "<br>".join(lines), button
+
+    def _fill_nearby_rows(self, more):
+        """One row (text + button) for each further nearby phone (user request 2026-12-20: all of them)."""
+        rows = self._nearby_rows
+        while len(rows) < len(more):
+            i = len(rows) + 1                        # index in the found list
+            row = QHBoxLayout()
+            label = QLabel()
+            label.setWordWrap(True)
+            label.setTextFormat(Qt.RichText)
+            btn = QPushButton()
+            btn.clicked.connect(lambda _=False, i=i: self._connect_nearby(i))
+            row.addWidget(label, 1)
+            row.addWidget(btn, 0, Qt.AlignVCenter)
+            self.nearby_more.addLayout(row)
+            rows.append((label, btn))
+        for k, (label, btn) in enumerate(rows):
+            if k < len(more):
+                text, button = self._nearby_row(more[k])
+                label.setText(text)
+                label.show()
+                btn.setVisible(button is not None)
+                if button is not None:
+                    btn.setText(button)
+            else:
+                label.hide()
+                btn.hide()
 
     def _auto_waiting(self, f):
         """Nearby phone `f` is looked after by Auto backup: switched on, allowed, its app not listening."""
@@ -5892,14 +6163,16 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     ui.warn(tr("%s did not answer: %s", name, e))
             threading.Thread(target=work, daemon=True).start()
 
-    def _connect_nearby(self):
+    def _connect_nearby(self, index=0):
+        """Button of nearby phone number `index` (0 = the first row)."""
         found = list(getattr(self, "_nearby", []) or [])
-        f = found[0] if found else None
+        f = found[index] if 0 <= index < len(found) else (found[0] if found else None)
         hit = self._backup_of(f["name"], f.get("id")) if f and f.get("ask") and f.get("entry") else None
         if hit:                                  # "Back up now": the same one click as "Update backup"
             self._update_latest(hit[0])
             return
         if f and f.get("ask") and f.get("entry"):
+            self._nearby_info_for = f["name"]
             self._nearby_info = tr("Asking the phone …")
             self._show_nearby()
 
@@ -6017,7 +6290,11 @@ def main():
     w = MainWindow()
     if w.cfg.get("bug_log"):                # bug and crash log (user request 2026-12-14)
         w._set_bug_log(True)
-    w.show()
+    # start maximized – on Windows the window was taller than the screen and parts were cut off
+    # (user 2026-12-20); the same 1040 x 860 window does not fit small Linux laptop screens either,
+    # and the user asked for a maximized start (2026-11-07). Maximized, not borderless full screen:
+    # title bar and taskbar / panel stay.
+    w.showMaximized()
     QTimer.singleShot(1200, w._ask_bug_log)
     from . import stallwatch                # diagnosis: what blocks the window (2026-12-11)
     w._stallwatch = stallwatch.start()

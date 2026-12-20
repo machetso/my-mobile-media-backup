@@ -83,7 +83,17 @@ def parse_avahi(out):
 
 def _avahi_services():
     if not shutil.which("avahi-browse"):
-        return []
+        # Windows (and Linux without avahi): the program asks itself (user request 2026-12-20: the
+        # same second source as on Linux – adb's own mDNS often finds nothing)
+        from . import mdns
+        res = []
+        for kind in (PAIRING, CONNECT):
+            try:
+                found = mdns.browse(kind, timeout=2.5, names=True)
+            except OSError:
+                continue
+            res += [MdnsService(name, kind, addr) for name, _txt, addr in found if valid_address(addr)]
+        return res
     res = []
     for kind in (PAIRING, CONNECT):
         try:

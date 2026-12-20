@@ -346,7 +346,7 @@ class Progress:
     def finish(self):
         global last_transfer
         self.update(force=True)
-        last_transfer = {"files": self.files, "bytes": self.bytes,
+        last_transfer = {"files": self.files, "bytes": self.bytes, "total_files": self.total_files,
                          "seconds": time.monotonic() - self.start}
         if not _handler and sys.stdout is not None and sys.stdout.isatty():
             sys.stdout.write("\n")

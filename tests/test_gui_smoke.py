@@ -291,3 +291,60 @@ class FolderSplitTest(unittest.TestCase):
         keep, drop = _split_by_phone(chosen, samsung)
         self.assertEqual(keep, ["DCIM/Camera", "DCIM/Camera/Trip", "DCIM/Lila"])
         self.assertEqual(drop, ["Movies/Der Maulwurf", "Pictures/PokemonGO"])
+        # only DCIM was read from the phone: folders outside it are not judged
+        keep, drop = _split_by_phone(chosen, ["DCIM/Camera"], roots=["DCIM"])
+        self.assertEqual(keep, ["DCIM/Camera", "DCIM/Camera/Trip", "Movies/Der Maulwurf",
+                                "Pictures/PokemonGO"])
+        self.assertEqual(drop, ["DCIM/Lila"])
+
+    def test_phone_folders_only_dcim(self):
+        if not HAVE_QT:
+            self.skipTest("PySide6 not installed")
+        from phonebackup.gui import phone_folders
+
+        class Fake:
+            asked = []
+
+            def folder_exists(self, rel):
+                return True
+
+            def list_subfolders(self, rel):
+                self.asked.append(rel)
+                return [rel + "/Sub"]
+        src = Fake()
+        self.assertEqual(phone_folders(src, ["DCIM"]), ["DCIM", "DCIM/Sub"])
+        self.assertEqual(src.asked, ["DCIM"])
+
+    def test_install_dialog_one_button_per_line(self):
+        """User 2026-12-20: the German buttons overlapped – each has its own line now."""
+        if not HAVE_QT:
+            self.skipTest("PySide6 not installed")
+        from PySide6.QtWidgets import QApplication, QPushButton
+        from phonebackup.gui import InstallAskDialog
+        QApplication.instance() or QApplication([])
+        choices = [("yes", "Install"), ("auto", "x" * 80), ("no", "No"), ("never", "Never")]
+        dlg = InstallAskDialog(None, "T", "text", "details", choices, "no")
+        dlg.show()
+        QApplication.processEvents()
+        btns = dlg.findChildren(QPushButton)
+        self.assertEqual(len({b.geometry().y() for b in btns}), 4)
+        dlg.reject()
+        self.assertEqual(dlg.choice, "no")
+        dlg.close()
+
+    def test_folder_dialog_opens_before_folders_are_read(self):
+        if not HAVE_QT:
+            self.skipTest("PySide6 not installed")
+        from PySide6.QtWidgets import QApplication
+        from phonebackup.gui import FolderDialog
+        QApplication.instance() or QApplication([])
+        dlg = FolderDialog(None, [], ["DCIM/Camera"], True, loading=True)
+        self.assertFalse(dlg.status.isHidden())
+        seen = []
+        dlg.on_loaded = lambda d, c: seen.append(c)
+        dlg.loaded.emit(["DCIM/Camera", "DCIM/Screenshots"], None)
+        self.assertTrue(dlg.status.isHidden())
+        self.assertEqual(dlg.folders(), ["DCIM/Camera"])          # new ones come unticked
+        self.assertEqual(dlg.list.count(), 2)
+        self.assertEqual(seen, [["DCIM/Camera", "DCIM/Screenshots"]])
+        dlg.close()

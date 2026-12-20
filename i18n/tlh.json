@@ -2823,6 +2823,22 @@
   "stereo": "stereo",
   "%d channels": "%d channels",
   "profile %s": "profile %s",
-  "level %s": "level %s"
+  "level %s": "level %s",
+  "%d backup drives kept from switching off": {
+   "one": "%d polghach jengva' Qongbe'",
+   "other": "%d polghach jengva' Qongbe'"
+  },
+  "%d of %d files were done.": "%d %d De'wI' teywI' ghItlh rInta'.",
+  "Connect %s again – the stopped backup then continues.": "%s yIrarqa' – polghach mevpu'bogh vaj taHqa'.",
+  "Continue backup": "polghach yItaHqa'",
+  "Continue backup?": "polghach DataHqa'?",
+  "Continue it now? Files that are already on the backup drives are skipped.": "DaH DataHqa'? De'wI' teywI' polghach jengvaDDaq tu'lu'bogh DIchu'be'.",
+  "Do not continue": "yItaHqa'Qo'",
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "mIllogh qonwI' ghItlh (DCIM) neH cha'lu'. latlh ghItlhmey – HaSta mIllogh, WhatsApp, Suqmey … – wa'DIch tetlh bIngDaq “mIllogh qonwI' ghItlh latlh …” yIwIv.",
+  "Reading the folders on the phone …": "HablI' ghItlhmey laDlu' …",
+  "The last backup of %s was stopped before it was finished.": "%s polghach Qav mevlu' rInpa'.",
+  "The phone's folders could not be read: %s": "HablI' ghItlhmey laDlaHlu'be': %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Windows Qong poHmey mevlu'; Modern Standby lo' De'wI'vam (HaSta Hotlh chu'Ha'lu'DI' Qong), vaj HaSta Hotlh chu'taH",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "ADB vegh De' ngeHbe'qa' HablI' – USB rutlh yIteq 'ej yIrarqa', vaj polghach yItaHqa'"
  }
 }

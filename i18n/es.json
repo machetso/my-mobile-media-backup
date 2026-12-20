@@ -2888,6 +2888,22 @@
   "stereo": "estéreo",
   "%d channels": "%d canales",
   "profile %s": "perfil %s",
-  "level %s": "nivel %s"
+  "level %s": "nivel %s",
+  "%d backup drives kept from switching off": {
+   "one": "%d unidad de copia se mantiene encendida",
+   "other": "%d unidades de copia se mantienen encendidas"
+  },
+  "%d of %d files were done.": "Se completaron %d de %d archivos.",
+  "Connect %s again – the stopped backup then continues.": "Vuelve a conectar %s: la copia detenida continuará entonces.",
+  "Continue backup": "Continuar la copia",
+  "Continue backup?": "¿Continuar la copia?",
+  "Continue it now? Files that are already on the backup drives are skipped.": "¿Continuarla ahora? Los archivos que ya están en las unidades de copia se omiten.",
+  "Do not continue": "No continuar",
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "Solo se muestran las carpetas de la cámara (DCIM). Para otras carpetas – capturas de pantalla, WhatsApp, descargas … – marca primero “Otras carpetas además de Cámara …” debajo de la lista.",
+  "Reading the folders on the phone …": "Leyendo las carpetas del teléfono …",
+  "The last backup of %s was stopped before it was finished.": "La última copia de %s se detuvo antes de terminar.",
+  "The phone's folders could not be read: %s": "No se pudieron leer las carpetas del teléfono: %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Temporizador de suspensión de Windows en pausa; este ordenador usa Modern Standby (suspensión en cuanto se apaga la pantalla), así que la pantalla permanece encendida",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "el teléfono ya no envía datos por ADB: desconecta el cable USB, vuelve a conectarlo y luego continúa la copia"
  }
 }

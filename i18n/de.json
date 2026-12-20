@@ -644,6 +644,14 @@
   "The program shows %s after a restart. Restart now?": "Das Programm zeigt nach einem Neustart %s. Jetzt neu starten?",
   "Restart now": "Jetzt neu starten",
   "Later": "Später",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "das Telefon sendet über ADB keine Daten mehr – USB-Kabel abziehen und wieder einstecken, dann die Sicherung fortsetzen",
+  "Continue backup": "Sicherung fortsetzen",
+  "Continue backup?": "Sicherung fortsetzen?",
+  "Connect %s again – the stopped backup then continues.": "%s wieder verbinden – die abgebrochene Sicherung geht dann weiter.",
+  "The last backup of %s was stopped before it was finished.": "Die letzte Sicherung von %s wurde abgebrochen, bevor sie fertig war.",
+  "%d of %d files were done.": "%d von %d Dateien waren fertig.",
+  "Continue it now? Files that are already on the backup drives are skipped.": "Jetzt fortsetzen? Dateien, die schon auf den Backup-Laufwerken sind, werden übersprungen.",
+  "Do not continue": "Nicht fortsetzen",
   "System language (%s)": "Systemsprache (%s)",
   "Language:": "Sprache:",
   "Download ADB…": "ADB herunterladen…",
@@ -1102,7 +1110,7 @@
   "disabled in the settings": "in den Einstellungen deaktiviert",
   "Could not keep the computer awake: %s. Make sure it does not go to standby.": "Der Computer konnte nicht wach gehalten werden: %s. Achte darauf, dass er nicht in den Standby geht.",
   "Windows sleep timer paused": "Windows-Ruhezustandstimer angehalten",
-  "Standby/shutdown blocked while the %s runs (%s).": "Standby/Herunterfahren blockiert, solange %s läuft (%s).",
+  "Standby/shutdown blocked while the %s runs (%s).": "Standby/Herunterfahren blockiert, solange diese Aufgabe läuft: %s (%s).",
   "%s not found": "%s nicht gefunden",
   "desktop idle timer paused (%s)": "Leerlauf-Timer des Desktops angehalten (%s)",
   "%s exited with code %d": "%s beendet mit Code %d",
@@ -2889,6 +2897,14 @@
   "stereo": "Stereo",
   "%d channels": "%d Kanäle",
   "profile %s": "Profil %s",
-  "level %s": "Stufe %s"
+  "level %s": "Stufe %s",
+  "%d backup drives kept from switching off": {
+   "one": "%d Backup-Laufwerk wird wach gehalten",
+   "other": "%d Backup-Laufwerke werden wach gehalten"
+  },
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "Es werden nur die Kamera-Ordner (DCIM) angezeigt. Für andere Ordner – Screenshots, WhatsApp, Downloads … – zuerst unter der Liste „Andere Ordner als Kamera …“ ankreuzen.",
+  "Reading the folders on the phone …": "Die Ordner auf dem Telefon werden gelesen …",
+  "The phone's folders could not be read: %s": "Die Ordner des Telefons konnten nicht gelesen werden: %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Windows-Ruhezustand-Timer angehalten; dieser Computer nutzt Modern Standby (Standby, sobald sich der Bildschirm ausschaltet), daher bleibt der Bildschirm an"
  }
 }

@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.3**
+**Version 0.9.9.4**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.

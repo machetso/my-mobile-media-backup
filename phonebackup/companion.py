@@ -56,8 +56,9 @@ def version_code(version):
     return nums[0] * 1000000 + nums[1] * 10000 + nums[2] * 100 + nums[3]
 
 
-# the phone app has the same version as this program (user request 2026-11-17)
-APP_VERSION_NAME = _PROGRAM_VERSION    # versionName of the bundled assets/companion/MediaBackup.apk
+# the phone app has the same version as this program (user request 2026-11-17); replaced below by the
+# version read from the carried assets/companion/MediaBackup.apk itself (_BUNDLED)
+APP_VERSION_NAME = _PROGRAM_VERSION
 APP_VERSION_CODE = version_code(APP_VERSION_NAME)
 APP_NAME = "My Mobile Media Backup"
 # the phone app as a file of every GitHub release (since 0.9.9.0): the "Install the app" QR code
@@ -169,6 +170,22 @@ def apk_path():
         base = Path(__file__).resolve().parent.parent
     p = base / "assets" / "companion" / "MediaBackup.apk"
     return p if p.is_file() else None
+
+
+def _bundled_version():
+    """(versionName, versionCode) read from the carried app file itself; None without a readable file."""
+    from . import apkinfo
+    p = apk_path()
+    info = apkinfo.apk_version(p) if p is not None else None
+    return info if info and info[0] and info[1] else None
+
+
+# the version the program can really install (user bug 2026-12-20: the program 0.9.9.4 carried the
+# app 0.9.9.3 – every "update" installed 0.9.9.3 again and was offered again and again). Normally the
+# same as the program's version; without a readable app file the program's version is assumed.
+_BUNDLED = _bundled_version()
+if _BUNDLED:
+    APP_VERSION_NAME, APP_VERSION_CODE = _BUNDLED
 
 
 def pairing_code(token, fingerprint):
@@ -422,6 +439,14 @@ def discover(timeout=6, service_type=SERVICE_TYPE):
                 if all(a != addr for _t, a in res):
                     res.append((txt, addr))
         except (OSError, subprocess.SubprocessError):
+            pass
+    else:
+        # Windows (and Linux without avahi): the program asks itself (user request 2026-12-20 –
+        # before, the phone was only found at its last address)
+        from . import mdns
+        try:
+            res = mdns.browse(service_type, timeout=min(timeout, 3))
+        except OSError:
             pass
     return res
 

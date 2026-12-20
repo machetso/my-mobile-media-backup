@@ -211,12 +211,12 @@ class WindowTest(unittest.TestCase):
         gui = self.gui
         src = gui.AdbSource.__new__(gui.AdbSource)
         src.serial, src.link = "SER-K", object()
-        self.assertTrue(gui.MainWindow._keep_on_cable(src, True))
-        self.assertFalse(gui.MainWindow._keep_on_cable(src, False))      # started by hand: switched off
+        # since 2026-12-20 also after a backup started by hand (test_cancel_keeps_cable)
+        self.assertTrue(gui.MainWindow._keep_on_cable(src))
         src.link = None
-        self.assertFalse(gui.MainWindow._keep_on_cable(src, True))       # no phone app = no guard there
+        self.assertFalse(gui.MainWindow._keep_on_cable(src))       # no phone app = no guard there
         src.link, src.serial = object(), "192.0.2.9:5555"
-        self.assertFalse(gui.MainWindow._keep_on_cable(src, True))       # Wireless debugging: switched off
+        self.assertFalse(gui.MainWindow._keep_on_cable(src))       # Wireless debugging: switched off
 
     def test_requirements_per_phone(self):
         w = self.w

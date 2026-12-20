@@ -78,7 +78,94 @@ def find_adb(cfg):
 
 
 def _run(args, timeout=30):
+    if _is_adb_call(args):
+        ensure_adb_server(args[0])
     return subprocess.run(args, capture_output=True, timeout=timeout, creationflags=_NO_WINDOW)
+
+
+# ---- Windows: start the adb server ourselves (user test 2026-12-20). Before an adb command, adb
+# connects to its server at 127.0.0.1:5037 and starts the server only when that connection is
+# refused. On some Windows computers a connection to a closed local port is not refused but hangs –
+# then every adb command waits for ever and the server is never started. So the program looks at
+# the port itself, with a short timeout, and starts "adb server nodaemon" in the background.
+try:                                     # adb's own setting for another port
+    ADB_PORT = int(os.environ.get("ANDROID_ADB_SERVER_PORT") or 5037)
+except ValueError:
+    ADB_PORT = 5037
+_server_ok = [0.0]                       # time of the last successful check
+_server_failed = [-1e9]                  # time the server last did not come up
+_server_lock = threading.Lock()
+
+
+def _is_adb_call(args):
+    return (sys.platform.startswith("win") and len(args) > 1
+            and str(args[0]).replace("\\", "/").rsplit("/", 1)[-1].lower() == "adb.exe"
+            and args[1] not in ("server", "kill-server", "version", "start-server"))
+
+
+def _adb_server_answers(timeout=0.5):
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", ADB_PORT), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def ensure_adb_server(adb, wait=10.0):
+    """Windows: make sure the adb server runs (checked at most every 5 s). True if it answers."""
+    if not sys.platform.startswith("win"):
+        return True
+    with _server_lock:
+        if time.monotonic() - _server_ok[0] < 5:
+            return True
+        if time.monotonic() - _server_failed[0] < 30:   # did not come up: not every command waits again
+            return False
+        if not _adb_server_answers():
+            try:
+                subprocess.Popen([adb, "server", "nodaemon"], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True,
+                                 creationflags=_NO_WINDOW | 0x00000200)  # CREATE_NEW_PROCESS_GROUP
+            except OSError:
+                _server_failed[0] = time.monotonic()
+                return False
+            deadline = time.monotonic() + wait
+            while not _adb_server_answers():
+                if time.monotonic() > deadline:
+                    _server_failed[0] = time.monotonic()
+                    return False
+                time.sleep(0.3)
+        _server_ok[0] = time.monotonic()
+        return True
+
+
+class LfRestore:
+    """Undo Windows' line-end conversion in the output of `adb shell -T` (user test 2026-12-20:
+    every file came about 0.3 % too big and was rejected – adb on Windows writes every LF byte of
+    the phone's output as CR LF). The conversion is the same for every byte, so it can be undone
+    exactly: every CR LF becomes LF again (a real CR LF arrives as CR CR LF and stays CR LF). A CR
+    at the end of a chunk waits for the next chunk. The SHA-256 check of every file stays."""
+
+    def __init__(self):
+        self._cr = b""
+
+    def feed(self, data):
+        data = self._cr + data
+        if data.endswith(b"\r"):
+            self._cr, data = b"\r", data[:-1]
+        else:
+            self._cr = b""
+        return data.replace(b"\r\n", b"\n")
+
+    def end(self):
+        rest, self._cr = self._cr, b""
+        return rest
+
+
+class AdbStalled(OSError):
+    """No data from the phone over ADB for STALL_S seconds (user test 2026-12-20: the backup waited
+    45 minutes on one photo, and Cancel did nothing): the backup stops instead of hanging."""
+    abort_backup = True
 
 
 def adb_devices(adb):
@@ -94,6 +181,8 @@ def adb_devices(adb):
 class AdbSource:
     supports_phone_hash = True
     originals = True               # the files as they are, location included (location.py)
+    STALL_S = 45                   # no byte from the phone this long = the connection hangs
+    READ = 256 * 1024              # read in big pieces: Windows' pipe gave 4 KB (12 instead of 25 MB/s)
 
     def __init__(self, adb, serial):
         self.adb = adb
@@ -318,12 +407,36 @@ class AdbSource:
                                     group_bytes=16 * 1024 * 1024, workers=2,
                                     max_file=4 * 1024 * 1024)
 
+    @property
+    def crlf(self):
+        """Does `adb shell -T` on this computer write every LF of the phone's output as CR LF?
+        (Windows: yes, Linux: no – see LfRestore.) Asked once with a command of known answer."""
+        v = getattr(self, "_crlf", None)
+        if v is None:
+            if not sys.platform.startswith("win"):
+                v = False
+            else:
+                cmd = "[ -d " + _q(PHONE_ROOT) + " ] && echo YES"
+                phoneguard.check(cmd)
+                try:
+                    out = _run([self.adb, "-s", self.serial, "shell", "-T", cmd], timeout=30).stdout
+                except (OSError, subprocess.SubprocessError):
+                    return True             # not asked: what adb on Windows does (not remembered)
+                if not out.strip():
+                    return True
+                v = out.endswith(b"\r\n")
+            self._crlf = v
+        return v
+
     def _fetch_group(self, group):
         cmd = "cat " + " ".join(_q(PHONE_ROOT + "/" + sf.rel) for sf in group)
         phoneguard.check(cmd)
+        ensure_adb_server(self.adb)
         r = subprocess.run([self.adb, "-s", self.serial, "shell", "-T", cmd], capture_output=True,
                            timeout=300, creationflags=_NO_WINDOW)
         data, want = r.stdout, sum(sf.size for sf in group)
+        if self.crlf:
+            data = data.replace(b"\r\n", b"\n")        # whole output at once: no chunk edges
         if r.returncode != 0 or len(data) != want:
             return {}            # a file changed or is unreadable: stream them one by one
         out, pos = {}, 0
@@ -362,27 +475,75 @@ class AdbSource:
     def _open_stream(self, sf):
         """Yield the file content.
 
-        'adb shell -T cat' (shell protocol, no terminal = binary-safe) measured 5-6x faster than
-        'adb exec-out cat' on a Pixel 10 Pro over USB 3 (~50 vs ~8 MB/s). Every file is
-        SHA-256-checked against the phone anyway.
+        'adb shell -T cat' (shell protocol, no terminal) measured 5-6x faster than 'adb exec-out
+        cat' on a Pixel 10 Pro over USB 3 (~50 vs ~8 MB/s; Windows, USB 2: 25 vs 6.5 MB/s). On
+        Windows adb writes every LF as CR LF – LfRestore undoes it (user test 2026-12-20). Every
+        file is SHA-256-checked against the phone anyway.
+
+        The pipe is read by a helper thread in big pieces; this generator yields an empty piece
+        every second while nothing comes (the copier then sees Cancel) and raises AdbStalled when
+        no byte came for STALL_S seconds (the connection hangs – user test 2026-12-20).
         """
         cmd = "cat " + _q(PHONE_ROOT + "/" + sf.rel)
         phoneguard.check(cmd)
+        fix = LfRestore() if self.crlf else None
+        ensure_adb_server(self.adb)
         proc = subprocess.Popen(
             [self.adb, "-s", self.serial, "shell", "-T", cmd],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=self.READ,
             creationflags=_NO_WINDOW)
         self._proc = proc
+        pieces = queue.Queue(maxsize=8)
+        end = object()
+
+        def pump():
+            try:
+                while True:
+                    b = proc.stdout.read(self.READ)      # buffered: a full piece, or the rest at the end
+                    if not b:
+                        break
+                    pieces.put(b)
+            except (OSError, ValueError) as e:            # pipe closed (cancelled, killed)
+                pieces.put(e)
+            finally:
+                pieces.put(end)
+
+        reader = threading.Thread(target=pump, daemon=True, name="adb-read")
+        reader.start()
+        last = time.monotonic()
         try:
             while True:
-                b = proc.stdout.read(CHUNK)
-                if not b:
+                try:
+                    b = pieces.get(timeout=1)
+                except queue.Empty:
+                    if time.monotonic() - last > self.STALL_S:
+                        raise AdbStalled(tr("the phone sends no data over ADB any more – unplug the "
+                                            "USB cable and plug it in again, then continue the backup")) from None
+                    yield b""                            # nothing yet: lets the copier check Cancel
+                    continue
+                if b is end:
                     break
-                yield b
+                if isinstance(b, Exception):
+                    raise b
+                last = time.monotonic()
+                yield fix.feed(b) if fix else b
+            if fix:
+                rest = fix.end()
+                if rest:
+                    yield rest
         finally:
             if proc.poll() is None:
                 proc.kill()
-            proc.stdout.close()
+            try:
+                while True:                              # let the reader finish (it may wait on put)
+                    pieces.get_nowait()
+            except queue.Empty:
+                pass
+            reader.join(timeout=2)
+            try:
+                proc.stdout.close()
+            except OSError:
+                pass
             proc.wait()
             self._proc = None
 

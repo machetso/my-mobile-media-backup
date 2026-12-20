@@ -67,6 +67,7 @@ class AdbGroupTest(unittest.TestCase):
         fs = [SourceFile("DCIM/a.jpg", 3, 0), SourceFile("Pictures/it's b.png", 5, 0)]
         src = AdbSource.__new__(AdbSource)
         src.adb, src.serial = "adb", "X"
+        src._crlf = False                      # line ends: tests/test_adb_stream.py
         seen = {}
 
         def run(args, **kw):

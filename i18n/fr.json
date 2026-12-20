@@ -2888,6 +2888,22 @@
   "stereo": "stéréo",
   "%d channels": "%d canaux",
   "profile %s": "profil %s",
-  "level %s": "niveau %s"
+  "level %s": "niveau %s",
+  "%d backup drives kept from switching off": {
+   "one": "%d disque de sauvegarde empêché de s’éteindre",
+   "other": "%d disques de sauvegarde empêchés de s’éteindre"
+  },
+  "%d of %d files were done.": "%d fichiers sur %d étaient terminés.",
+  "Connect %s again – the stopped backup then continues.": "Reconnecte %s – la sauvegarde arrêtée reprendra alors.",
+  "Continue backup": "Reprendre la sauvegarde",
+  "Continue backup?": "Reprendre la sauvegarde ?",
+  "Continue it now? Files that are already on the backup drives are skipped.": "La reprendre maintenant ? Les fichiers déjà présents sur les disques de sauvegarde sont ignorés.",
+  "Do not continue": "Ne pas reprendre",
+  "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "Seuls les dossiers de l’appareil photo (DCIM) sont affichés. Pour d’autres dossiers – captures d’écran, WhatsApp, téléchargements … – coche d’abord « Autres dossiers que Appareil photo … » sous la liste.",
+  "Reading the folders on the phone …": "Lecture des dossiers du téléphone …",
+  "The last backup of %s was stopped before it was finished.": "La dernière sauvegarde de %s a été arrêtée avant la fin.",
+  "The phone's folders could not be read: %s": "Les dossiers du téléphone n’ont pas pu être lus : %s",
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Minuterie de veille de Windows en pause ; cet ordinateur utilise Modern Standby (veille dès que l’écran s’éteint), l’écran reste donc allumé",
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "le téléphone n’envoie plus de données via ADB – débranche le câble USB et rebranche-le, puis reprends la sauvegarde"
  }
 }

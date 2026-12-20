@@ -263,13 +263,36 @@ def _windows_usb_phones():
     # full path: Windows would otherwise also look in the current folder for "powershell.exe"
     ps = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell",
                       "v1.0", "powershell.exe")
+    # every present USB device: the portable devices (file transfer) AND the ADB interfaces – a phone
+    # with only USB debugging (no file transfer) was not seen (user request 2026-12-20: like Linux)
     cmd = [ps, "-NoProfile", "-Command",
-           "Get-PnpDevice -Class WPD -PresentOnly | ForEach-Object { $_.InstanceId + [char]9 + $_.FriendlyName }"]
+           "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_*' } | "
+           "ForEach-Object { $_.InstanceId + [char]9 + $_.FriendlyName + [char]9 + $_.Class }"]
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=15, creationflags=_NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         return []
-    return _wpd_phones(r.stdout.decode("utf-8", "replace"))
+    text = r.stdout.decode("utf-8", "replace")
+    return _wpd_phones(text) or _adb_phones(text)
+
+
+def _adb_phones(text):
+    """Phones of a known maker with an ADB interface ("InstanceId<TAB>FriendlyName<TAB>Class" per
+    line) – USB debugging on, file transfer off. Docks and hubs of phone makers have no ADB interface."""
+    out = []
+    for ln in text.splitlines():
+        parts = ln.strip().split("\t")
+        if len(parts) < 3:
+            continue
+        inst, name, cls = parts[0], parts[1], parts[2]
+        m = re.match(r"(?i)USB\\VID_([0-9a-f]{4})&PID_[0-9a-f]{4}", inst)
+        if not m or m.group(1).lower() not in PHONE_VENDORS:
+            continue
+        if cls.lower() == "androidusbdeviceclass" or re.search(r"(?i)\badb\b", name):
+            label = tr("%s phone", PHONE_VENDORS[m.group(1).lower()])
+            if label not in out:
+                out.append(label)
+    return out
 
 
 def _wpd_phones(text):
@@ -280,9 +303,14 @@ def _wpd_phones(text):
     mode is the USB device itself (InstanceId USB\\VID_…)."""
     out = []
     for ln in text.splitlines():
-        inst, _tab, name = ln.strip().partition("\t")
-        if inst.upper().startswith("USB\\VID_") and name.strip():
-            out.append(name.strip())
+        parts = ln.strip().split("\t")
+        if len(parts) < 2:
+            continue
+        inst, name = parts[0], parts[1].strip()
+        if len(parts) >= 3 and parts[2].strip().upper() != "WPD":      # the list of all USB devices
+            continue
+        if inst.upper().startswith("USB\\VID_") and name:
+            out.append(name)
     return out
 
 
