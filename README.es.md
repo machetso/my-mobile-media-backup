@@ -222,7 +222,7 @@ certificado recordado) antes de enviar nada más.
 
 **Cámara** añade la carpeta de la cámara de Android (`DCIM/Camera`). **Elegir carpetas…** muestra las
 carpetas del teléfono (por ejemplo, capturas de pantalla (`Pictures/Screenshots`, en Samsung
-`DCIM/Screenshots`), imágenes de WhatsApp, `Movies`, `Download`) o te deja escribir una. Solo se ofrecen carpetas con fotos o vídeos: nada de stickers, fondos de pantalla, mensajes de voz ni documentos.
+`DCIM/Screenshots`), imágenes de WhatsApp, `Movies`, `Download`) o te deja escribir una. Solo se ofrecen carpetas con fotos o vídeos: nada de stickers, fondos de pantalla, mensajes de voz ni documentos. Una casilla añade las imágenes y vídeos de mensajería (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). Si el teléfono tiene subcarpetas en `DCIM` (por ejemplo `DCIM/Screenshots`), una casilla decide si se ordenan en carpetas de año y mes como las fotos de la cámara o mantienen sus propias carpetas.
 
 **Mantener la estructura de carpetas original** (opción): los archivos de carpetas distintas de la
 carpeta de la cámara conservan sus carpetas en la copia, por ejemplo *Karen / Pixel 10 Pro /

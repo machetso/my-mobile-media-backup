@@ -13,6 +13,10 @@
   *Add folder…* offers to create it in the chosen folder or to use the chosen folder itself.
 - **Only photo and video folders are offered** when choosing phone folders – no WhatsApp
   stickers, wallpapers, voice messages, documents or backups.
+- **Messenger pictures and videos with one tick** when choosing folders: WhatsApp, Signal,
+  Threema, Telegram and Facebook Messenger – only pictures and videos.
+- **Sub-folders in DCIM** (for example *DCIM/Screenshots*): a check box decides whether they are
+  sorted into year and month folders like the camera photos or keep their own folders.
 
 ## [0.9.9.4] - 2026-12-20
 

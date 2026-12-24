@@ -2915,6 +2915,11 @@
   "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "Sauvegarder uniquement sur le disque connecté ? Le disque manquant recevra les nouvelles photos et vidéos lors d’une sauvegarde ultérieure, quand il sera de nouveau connecté.",
   "new photos and videos not counted: %s": "nouvelles photos et vidéos non comptées : %s",
   "The last backup went to %d backup drives. Not connected now:": "La dernière sauvegarde a été faite sur %d disques de sauvegarde. Non connectés maintenant :",
-  "Only %d of %d backup drives connected": "Seulement %d disques de sauvegarde sur %d connectés"
+  "Only %d of %d backup drives connected": "Seulement %d disques de sauvegarde sur %d connectés",
+  "Sub-folders in DCIM (%s): keep their folder structure instead of sorting them into year/month folders like the camera photos": "Sous-dossiers de DCIM (%s) : garder leur structure de dossiers au lieu de les trier dans des dossiers année/mois comme les photos de l’appareil",
+  "Also back up the pictures and videos of messengers (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)": "Sauvegarder aussi les images et vidéos des messageries (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)",
+  "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "Seulement les images et les vidéos – pas de messages vocaux, documents, autocollants ni sauvegardes. Signal, Threema, Telegram et Messenger : seulement ce qui a été enregistré dans la galerie.",
+  "(no messenger folders found on this phone)": "(aucun dossier de messagerie trouvé sur ce téléphone)",
+  "Found on the phone:": "Trouvés sur le téléphone :"
  }
 }

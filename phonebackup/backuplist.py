@@ -6,6 +6,8 @@ a profile in cfg["backup_profiles"][key]:
 
   folders          standard folders on the phone ("Update backup" on the start screen uses them)
   keep_structure   other folders than Camera keep the phone's folder structure
+  dcim_keep        sub-folders of DCIM keep their folder structure (else year/month like the camera)
+  dcim_subs        the sub-folders of DCIM last found on the phone (the check box is shown then)
   destinations     the backup drives of this backup (base folders, e.g. /media/me/HDD/PhoneBackups)
   import_roots     folders to import from (old drives, old phone copies)
   import_choices   {root: {folder: "camera" | "other"}} – which folders and how they are sorted
@@ -31,6 +33,9 @@ def profile(cfg, key):
     prof = dict((cfg.get("backup_profiles") or {}).get(key) or {})
     prof.setdefault("folders", default_folders(cfg))
     prof.setdefault("keep_structure", False)
+    # before 2026-12-24 "Other folders than Camera …" also covered DCIM/Screenshots & co: unchanged
+    prof.setdefault("dcim_keep", bool(prof["keep_structure"]))
+    prof.setdefault("dcim_subs", [])
     prof.setdefault("import_roots", [])
     prof.setdefault("import_choices", {})
     return prof

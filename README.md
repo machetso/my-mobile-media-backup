@@ -205,7 +205,7 @@ before anything else is sent.
 
 **Camera** adds Android's camera folder (`DCIM/Camera`). **Choose folders…** lists the phone's
 folders – for example screenshots (`Pictures/Screenshots`, on Samsung `DCIM/Screenshots`), WhatsApp
-pictures, `Movies`, `Download` – or lets you type one. Only folders with photos or videos are offered – no stickers, wallpapers, voice messages or documents.
+pictures, `Movies`, `Download` – or lets you type one. Only folders with photos or videos are offered – no stickers, wallpapers, voice messages or documents. A tick adds the pictures and videos of messengers (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). When the phone has sub-folders in `DCIM` (for example `DCIM/Screenshots`), a check box decides whether they are sorted into year and month folders like the camera photos or keep their own folders.
 
 **Keep the original folder structure** (option): files from folders other than the camera folder
 keep their folders in the backup, for example *Karen / Pixel 10 Pro / Pictures / Screenshots*. The

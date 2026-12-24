@@ -207,7 +207,7 @@ certificatul memorat) înainte de a trimite orice altceva.
 
 **Cameră** adaugă folderul camerei Android (`DCIM/Camera`). **Alege foldere…** listează folderele
 telefonului – de exemplu capturile de ecran (`Pictures/Screenshots`, pe Samsung `DCIM/Screenshots`), imaginile
-WhatsApp, `Movies`, `Download` – sau îți permite să tastezi unul. Sunt oferite doar folderele cu fotografii sau videoclipuri – fără stickere, imagini de fundal, mesaje vocale sau documente.
+WhatsApp, `Movies`, `Download` – sau îți permite să tastezi unul. Sunt oferite doar folderele cu fotografii sau videoclipuri – fără stickere, imagini de fundal, mesaje vocale sau documente. O bifă adaugă imaginile și videoclipurile din aplicațiile de mesagerie (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). Dacă telefonul are subfoldere în `DCIM` (de exemplu `DCIM/Screenshots`), o casetă decide dacă sunt sortate în foldere an și lună ca fotografiile camerei sau își păstrează propriile foldere.
 
 **Păstrează structura originală de foldere** (opțiune): fișierele din alte foldere decât folderul camerei
 își păstrează folderele în backup, de exemplu *Karen / Pixel 10 Pro / Pictures / Screenshots*. Folderul

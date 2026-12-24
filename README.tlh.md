@@ -191,7 +191,7 @@ vam nID (De' ngoqlu'bogh rarghach, certificate qawlu'bogh je).
 
 **Camera** Android camera 'aplo' (`DCIM/Camera`) chel. **'aplo'mey yIwIv…** HablI' 'aplo'mey
 tetlh 'agh – rur screenshots (`Pictures/Screenshots`, Samsung Daq `DCIM/Screenshots`), WhatsApp
-mIlloghmey, `Movies`, `Download` – pagh wa' DaghItlhlaH. mIllogh DIvI' ghajbogh pol Daqmey neH nob – sticker, wallpaper, ghogh QIn, ghItlh je nobbe'.
+mIlloghmey, `Movies`, `Download` – pagh wa' DaghItlhlaH. mIllogh DIvI' ghajbogh pol Daqmey neH nob – sticker, wallpaper, ghogh QIn, ghItlh je nobbe'. QIn ghunmey mIllogh DIvI' je chel wa' tick (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). `DCIM` pol Daqmey mach ghajchugh HablI' (mIllogh: `DCIM/Screenshots`), DIS jar pol Daqmey lo'meH pagh pol Daqmeyrap polmeH wIv wa' tick.
 
 **'aplo' mIw wa'DIch yIpol** (DuH): camera 'aplo' latlh 'aplo'mey vo' ghItlhmey polghachDaq 'aplo'
 Daj pol, rur *Karen / Pixel 10 Pro / Pictures / Screenshots*. reH DIS jar je 'aplo'meyDaq camera

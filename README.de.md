@@ -217,7 +217,7 @@ dem gemerkten Zertifikat), bevor irgendetwas anderes gesendet wird.
 
 **Kamera** fügt den Kamera-Ordner von Android hinzu (`DCIM/Camera`). **Ordner wählen…** listet die
 Ordner des Telefons auf – zum Beispiel Screenshots (`Pictures/Screenshots`, bei Samsung `DCIM/Screenshots`),
-WhatsApp-Bilder, `Movies`, `Download` – oder lässt dich einen eintippen. Angeboten werden nur Ordner mit Fotos oder Videos – keine Sticker, Hintergrundbilder, Sprachnachrichten oder Dokumente.
+WhatsApp-Bilder, `Movies`, `Download` – oder lässt dich einen eintippen. Angeboten werden nur Ordner mit Fotos oder Videos – keine Sticker, Hintergrundbilder, Sprachnachrichten oder Dokumente. Ein Haken fügt die Bilder und Videos von Messengern hinzu (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). Hat das Telefon Unterordner in `DCIM` (zum Beispiel `DCIM/Screenshots`), entscheidet ein Kästchen, ob sie wie die Kamerafotos in Jahres- und Monatsordner sortiert werden oder ihre eigenen Ordner behalten.
 
 **Ursprüngliche Ordnerstruktur beibehalten** (Option): Dateien aus anderen Ordnern als dem Kamera-Ordner
 behalten im Backup ihre Ordner, zum Beispiel *Karen / Pixel 10 Pro / Pictures / Screenshots*. Der

@@ -3040,6 +3040,11 @@
   "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "לגבות לכונן המחובר בלבד? הכונן החסר יקבל את התמונות והסרטונים החדשים בגיבוי מאוחר יותר, כשיחובר שוב.",
   "new photos and videos not counted: %s": "תמונות וסרטונים חדשים לא נספרו: %s",
   "The last backup went to %d backup drives. Not connected now:": "הגיבוי האחרון נשמר ב־%d כונני גיבוי. לא מחוברים כעת:",
-  "Only %d of %d backup drives connected": "רק %d מתוך %d כונני גיבוי מחוברים"
+  "Only %d of %d backup drives connected": "רק %d מתוך %d כונני גיבוי מחוברים",
+  "Sub-folders in DCIM (%s): keep their folder structure instead of sorting them into year/month folders like the camera photos": "תיקיות משנה ב-DCIM (%s): לשמור על מבנה התיקיות שלהן במקום למיין אותן לתיקיות שנה/חודש כמו תמונות המצלמה",
+  "Also back up the pictures and videos of messengers (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)": "לגבות גם את התמונות והסרטונים של אפליקציות המסרים (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)",
+  "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "רק תמונות וסרטונים – בלי הודעות קוליות, מסמכים, מדבקות או גיבויים. Signal, Threema, Telegram ו-Messenger: רק מה שנשמר בגלריה.",
+  "(no messenger folders found on this phone)": "(לא נמצאו תיקיות של אפליקציות מסרים בטלפון זה)",
+  "Found on the phone:": "נמצאו בטלפון:"
  }
 }

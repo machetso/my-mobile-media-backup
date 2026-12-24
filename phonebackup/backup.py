@@ -417,7 +417,7 @@ def _connection_text(source):
 
 def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interactive=True, cancel=None,
                    parent_name=None, mode="backup", source_label="", keep_structure=False, switch=None,
-                   listing=None):
+                   listing=None, dcim_keep=False):
     """Run one backup (or, with mode="import", an import of a folder into an existing backup).
 
     Returns (status, report paths, file results, verdict text). status and verdict are English
@@ -425,8 +425,10 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     """
     started = datetime.now()
     t0 = time.monotonic()
-    # keep_structure: folders other than the camera folder keep their path (user request 2026-11-04)
-    placement = keep_structure_placement(folders) if keep_structure else None
+    # keep_structure: folders other than the camera folder keep their path (user request 2026-11-04);
+    # dcim_keep: sub-folders of DCIM keep theirs (user request 2026-12-24)
+    placement = keep_structure_placement(folders, keep_structure, dcim_keep) \
+        if (keep_structure or dcim_keep) else None
 
     from . import migrate, plans, setfolders  # backup plan per drive: simple or Grandfather-Father-Son
     parent_name = parent_name or setfolders.rel(phone_name, owner)       # 'Sam/Pixel 10 Pro'
@@ -482,6 +484,8 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
         ui.info(tr("Reading the file list of the source folder ...") if mode == "import"
                 else tr("Reading the file list from the phone ..."))
         files, missing = source.list_files(folders)
+    seen = set()          # a folder inside another chosen folder (Pictures + Pictures/Telegram): once
+    files = [f for f in files if not (f.rel in seen or seen.add(f.rel))]
     for m in missing:
         ui.warn("  " + (tr("Folder not found in the source folder: %s", m or source.root)
                         if mode == "import" else tr("Folder not found on the phone: %s", m or source.root)))

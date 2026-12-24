@@ -74,14 +74,28 @@ def structure_dir(rel):
     return d
 
 
-def keep_structure_placement(folders):
-    """placement(sf, taken, cat) for perform_backup: files in the chosen non-camera folders keep
-    their folder path, everything else goes into the year/month folders."""
-    keep = [f.strip("/") for f in folders if f.strip("/") and not is_camera_folder(f)]
+def in_dcim_subfolder(rel):
+    """A file in a sub-folder of DCIM – DCIM/Screenshots/x.png, DCIM/Camera/Trip/x.jpg – not one
+    directly in the camera folder itself (DCIM/Camera/x.jpg, DCIM/100ANDRO/x.jpg)."""
+    parts = [p for p in str(rel).replace("\\", "/").split("/") if p]
+    if len(parts) < 3 or parts[0].upper() != "DCIM":
+        return False
+    return len(parts) > 3 or not is_camera_folder("/".join(parts[:2]))
+
+
+def keep_structure_placement(folders, others=True, dcim=False):
+    """placement(sf, taken, cat) for perform_backup. Files in DCIM: directly in the camera folder
+    always into the year/month folders; in a sub-folder of DCIM they keep their folder path when
+    `dcim` (user request 2026-12-24). Files in the other chosen folders (outside DCIM) keep their
+    path when `others` ("Other folders than Camera …"). Everything else: year/month folders."""
+    keep = [f.strip("/") for f in folders if f.strip("/") and not is_camera_folder(f)
+            and f.strip("/").split("/")[0].upper() != "DCIM"]
 
     def placement(sf, taken, cat):
         rel = sf.rel.replace("\\", "/")
-        if any(rel == k or rel.startswith(k + "/") for k in keep):
+        if rel.split("/")[0].upper() == "DCIM":
+            return structure_dir(rel) if dcim and in_dcim_subfolder(rel) else relative_dir(taken, cat)
+        if others and any(rel == k or rel.startswith(k + "/") for k in keep):
             return structure_dir(rel)
         return relative_dir(taken, cat)
 

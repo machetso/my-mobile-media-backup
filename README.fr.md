@@ -206,7 +206,7 @@ avant que quoi que ce soit d’autre ne soit envoyé.
 
 **Appareil photo** ajoute le dossier de l’appareil photo d’Android (`DCIM/Camera`). **Choisir des dossiers…** liste les
 dossiers du téléphone – par exemple les captures d’écran (`Pictures/Screenshots`, sur Samsung `DCIM/Screenshots`), les images
-WhatsApp, `Movies`, `Download` – ou te permet d’en saisir un. Seuls les dossiers contenant des photos ou des vidéos sont proposés – pas d’autocollants, de fonds d’écran, de messages vocaux ni de documents.
+WhatsApp, `Movies`, `Download` – ou te permet d’en saisir un. Seuls les dossiers contenant des photos ou des vidéos sont proposés – pas d’autocollants, de fonds d’écran, de messages vocaux ni de documents. Une case ajoute les images et vidéos des messageries (WhatsApp, Signal, Threema, Telegram, Facebook Messenger). Si le téléphone a des sous-dossiers dans `DCIM` (par exemple `DCIM/Screenshots`), une case décide s’ils sont triés dans des dossiers année et mois comme les photos de l’appareil ou s’ils gardent leurs propres dossiers.
 
 **Garder la structure de dossiers d’origine** (option) : les fichiers des dossiers autres que celui de l’appareil photo
 gardent leurs dossiers dans la sauvegarde, par exemple *Karen / Pixel 10 Pro / Pictures / Screenshots*. Le

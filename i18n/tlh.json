@@ -2850,6 +2850,11 @@
   "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "De' jengva' rarlu'bogh neH yIpolghach'a'? polghach tlha'Daq mIllogh chu' DIvI' chu' je Hev De' jengva' Dachbogh, rarlu'qa'DI'.",
   "new photos and videos not counted: %s": "mI'mey toghlu'be' mIllogh chu' DIvI' chu' je: %s",
   "The last backup went to %d backup drives. Not connected now:": "%d polghach De' jengva'mey lo' polghach Qav. DaH rarlu'be':",
-  "Only %d of %d backup drives connected": "%d polghach De' jengva'mey neH rarlu' %d De' jengva'mey"
+  "Only %d of %d backup drives connected": "%d polghach De' jengva'mey neH rarlu' %d De' jengva'mey",
+  "Sub-folders in DCIM (%s): keep their folder structure instead of sorting them into year/month folders like the camera photos": "DCIM pol Daqmey mach (%s): pol Daq mIw yIpol, DIS/jar pol Daqmey yIlo'Qo' mIllogh qonwI' rur",
+  "Also back up the pictures and videos of messengers (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)": "QIn ghunmey mIllogh DIvI' je yIpolghach (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)",
+  "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "mIllogh DIvI' je neH – ghogh QIn, ghItlh, sticker, polghach je pagh. Signal, Threema, Telegram, Messenger je: mIllogh vey'Daq polta'bogh neH.",
+  "(no messenger folders found on this phone)": "(HablI'vamDaq QIn ghun pol Daqmey tu'lu'be')",
+  "Found on the phone:": "HablI'Daq tu'lu':"
  }
 }

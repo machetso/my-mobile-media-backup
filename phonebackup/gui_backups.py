@@ -921,11 +921,17 @@ class BackupsTabMixin:
         self.backup_folders.changed.connect(self._backup_folders_changed)
         self.backup_folders.choose_requested.connect(
             lambda: self._pick_phone_folders(self.backup_folders.folders(),
-                                             lambda f: self.backup_folders.set_folders(f, emit=True)))
+                                             lambda f: self.backup_folders.set_folders(f, emit=True),
+                                             note_key=(self._current_backup() or {}).get("key")))
         lay.addWidget(self.backup_folders)
         self.backup_keep_check = _gui().WrapCheck(tr("Other folders than Camera: keep the phone's folder "
                                                      "structure instead of sorting them into year/month folders"))
         self.backup_keep_check.toggled.connect(self._backup_keep_changed)
+        # sub-folders found in DCIM (user request 2026-12-24) – shown only when there are any
+        self.backup_dcim_check = _gui().WrapCheck("")
+        self.backup_dcim_check.toggled.connect(self._backup_dcim_changed)
+        self.backup_dcim_check.hide()
+        lay.addWidget(self.backup_dcim_check)
         lay.addWidget(self.backup_keep_check)
         lay.addStretch()
         return w
@@ -1582,6 +1588,7 @@ class BackupsTabMixin:
         self.backup_keep_check.blockSignals(True)
         self.backup_keep_check.setChecked(bool(prof["keep_structure"]))
         self.backup_keep_check.blockSignals(False)
+        self._update_backup_dcim_check()
         self.backup_import.load(prof["import_roots"], prof["import_choices"])
         self._gv_refresh()
         self._fill_backup_drives()
@@ -1651,6 +1658,33 @@ class BackupsTabMixin:
         if self._profile_key() == b["key"]:          # the New backup page shows the same backup
             self._load_profile()
 
+    def _update_backup_dcim_check(self):
+        """The DCIM check box of the chosen backup: shown when sub-folders in DCIM were found."""
+        if not hasattr(self, "backup_dcim_check"):
+            return
+        b = self._current_backup()
+        if b is None:
+            self.backup_dcim_check.hide()
+            return
+        prof = backuplist.profile(self.cfg, b["key"])
+        from .layout import in_dcim_subfolder
+        subs = list(prof.get("dcim_subs") or [])
+        subs += [f for f in prof["folders"] if in_dcim_subfolder(f.strip("/") + "/x") and f not in subs]
+        if subs:
+            self.backup_dcim_check.label.setText(self.dcim_check_text(subs))
+            self.backup_dcim_check.setToolTip(tr("Found on the phone:") + "\n" + "\n".join(subs[:20]))
+        self.backup_dcim_check.blockSignals(True)
+        self.backup_dcim_check.setChecked(bool(prof["dcim_keep"]))
+        self.backup_dcim_check.blockSignals(False)
+        self.backup_dcim_check.setVisible(bool(subs))
+
+    def _backup_dcim_changed(self, on):
+        b = self._current_backup()
+        if b is not None:
+            backuplist.save_profile(self.cfg, b["key"], dcim_keep=bool(on))
+            if self._profile_key() == b["key"]:
+                self._load_profile()
+
     def _backup_keep_changed(self, on):
         b = self._current_backup()
         if b is not None:
@@ -1671,13 +1705,17 @@ class BackupsTabMixin:
         self._pick_phone_folders([], lambda folders: folders and self._update_latest(b["key"], folders_once=folders),
                                  title=tr("Back up these folders once"))
 
-    def _pick_phone_folders(self, current, done, title=None):
+    def _pick_phone_folders(self, current, done, title=None, note_key=None):
         """The connected phone's folders to tick (or typed ones) → done(list)."""
         src = self.source
         g = _gui()
         dlg = g.FolderDialog(self, [], current, src is not None, loading=src is not None)
         if title:
             dlg.setWindowTitle(title)
+        def on_loaded(_d, candidates):          # the sub-folders of DCIM found (2026-12-24)
+            if note_key:
+                self._note_dcim_subs(note_key, getattr(candidates, "dcim_subs", ()) or ())
+        dlg.on_loaded = on_loaded
         if src is not None:                   # the window opens at once, the folders follow
             self.load_phone_folders(src, dlg)
         if dlg.exec() == QDialog.Accepted and dlg.folders():

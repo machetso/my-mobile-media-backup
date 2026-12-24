@@ -87,11 +87,14 @@ def _media_dirs(src, root):
 
 class PhoneFolders(list):
     """The folders to offer; .existing = every folder read from the phone, also those left out
-    because they hold no photos or videos (a chosen folder is never "not on this phone")."""
+    because they hold no photos or videos (a chosen folder is never "not on this phone");
+    .dcim_subs = the sub-folders of DCIM among them; .messengers = messenger folders on the phone."""
     existing = ()
+    dcim_subs = ()
+    messengers = ()
 
 
-def phone_folders(src, roots=None):
+def phone_folders(src, roots=None, messengers=True):
     """Folders of the connected phone to choose from: the main folders themselves (Download,
     Pictures, … – user 2026-11-22: they could not be chosen) and the folders inside them – only
     folders with photos or videos (user 2026-12-24). roots: only these main folders (default: all
@@ -105,6 +108,11 @@ def phone_folders(src, roots=None):
         except Exception:  # noqa: BLE001 - the sub-folders are listed anyway
             pass
         subs = src.list_subfolders(root)
+        if root == "DCIM" and CAMERA_FOLDER in subs:      # folders inside the camera folder (2026-12-24)
+            try:
+                subs = subs + src.list_subfolders(CAMERA_FOLDER)
+            except Exception:  # noqa: BLE001
+                pass
         existing += subs
         out += [f for f in subs if media_folder_name(f)]
         try:
@@ -114,8 +122,14 @@ def phone_folders(src, roots=None):
         if media is not None:     # only folders with at least one photo or video in them or below
             out = [f for f in out if not (f == root or f.startswith(root + "/"))
                    or any(d == f or d.startswith(f + "/") for d in media)]
+    from .layout import in_dcim_subfolder
     res = PhoneFolders(out)
     res.existing = existing
+    res.dcim_subs = [f for f in out if in_dcim_subfolder(f + "/x")]
+    if messengers:
+        from . import messengers as _m
+        res.messengers = _m.found_on(src)
+        res.existing = existing + [f for f in res.messengers if f not in existing]
     return res
 
 GREEN, ORANGE, RED, GRAY = "#1f8a4c", "#c76a00", "#c62828", "#808080"
@@ -274,6 +288,7 @@ class Bridge(QObject):
     hello = Signal(object)            # a paired phone checked in (hello.Hello, battery-saving 2026-11-23)
     list_changed = Signal(str, str)   # the phone's real file list differs from the saved one: (key, text)
     phone_modes = Signal(object, object)   # the connected phone app's settings read again: (src, info) (2026-12-24)
+    dcim_subs = Signal(object, object)     # sub-folders of DCIM found on the connected phone: (src, [folders])
     pair_code = Signal(str)           # cable pairing: the code to compare ("" = pairing over, 2026-12-14)
 
 
@@ -783,6 +798,16 @@ class FolderDialog(QDialog):
         for c in sorted(set(candidates) | set(current)):
             self._add_item(c, c in current)
         lay.addWidget(self.list)
+        # messenger pictures and videos with one tick (user request 2026-12-24)
+        self._messengers = []
+        self.messenger_check = WrapCheck(tr("Also back up the pictures and videos of messengers "
+                                            "(WhatsApp, Signal, Threema, Telegram, Facebook Messenger)"))
+        self.messenger_check.setToolTip(tr("Only pictures and videos – no voice messages, documents, "
+                                           "stickers or backups. Signal, Threema, Telegram and Messenger: "
+                                           "only what was saved to the gallery."))
+        self.messenger_check.box.setEnabled(False)
+        self.messenger_check.toggled.connect(self._messengers_toggled)
+        lay.addWidget(self.messenger_check)
         sel = QHBoxLayout()
         for text, on in ((tr("Select all"), True), (tr("Select none"), False)):
             b = QPushButton(text)
@@ -814,9 +839,28 @@ class FolderDialog(QDialog):
         for c in candidates or []:
             if c not in have:
                 self._add_item(c, False)
+        self._messengers = list(getattr(candidates, "messengers", ()) or ())
+        chosen = set(self.folders())
+        self.messenger_check.blockSignals(True)
+        self.messenger_check.setChecked(bool(self._messengers) and set(self._messengers) <= chosen)
+        self.messenger_check.blockSignals(False)
+        self.messenger_check.box.setEnabled(bool(self._messengers))
+        if not self._messengers:
+            self.messenger_check.label.setText(self.messenger_check.label.text().split("\n")[0] + "\n"
+                                               + tr("(no messenger folders found on this phone)"))
         self.list.sortItems()
         if self.on_loaded:
             self.on_loaded(self, candidates if candidates is not None else [])
+
+    def _messengers_toggled(self, on):
+        have = {self.list.item(i).text(): self.list.item(i) for i in range(self.list.count())}
+        for f in self._messengers:
+            it = have.get(f)
+            if it is None and on:
+                self._add_item(f, True)
+            elif it is not None:
+                it.setCheckState(Qt.Checked if on else Qt.Unchecked)
+        self.list.sortItems()
 
     def remove(self, folders):
         drop = set(folders)
@@ -1137,6 +1181,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.bridge.phone_wants.connect(self._on_phone_wants)
         self.bridge.list_changed.connect(self._on_list_changed)
         self.bridge.phone_modes.connect(self._on_phone_modes)
+        self.bridge.dcim_subs.connect(self._on_dcim_subs)
         self.bridge.ble_seen.connect(self._on_ble_seen)
         self.bridge.conn_probe.connect(self._on_conn_probe)
         ui.set_handler(GuiHandler(self))
@@ -1801,6 +1846,12 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             "sorted into year/month folders. Files that were already backed up stay where they are."))
         self.keep_structure_check.setChecked(bool(self.cfg.get("keep_structure", False)))
         self.keep_structure_check.toggled.connect(self._keep_structure_changed)
+        # sub-folders found in DCIM: sorted like the camera, or their own structure (user 2026-12-24)
+        self.dcim_keep_check = WrapCheck("")
+        self.dcim_keep_check.setChecked(bool(self.cfg.get("dcim_keep", False)))
+        self.dcim_keep_check.toggled.connect(self._dcim_keep_changed)
+        self.dcim_keep_check.hide()
+        fbox.addWidget(self.dcim_keep_check)
         fbox.addWidget(self.keep_structure_check)
         right.addWidget(_group(tr("Folders on the phone"), fbox))
 
@@ -3056,6 +3107,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     self._hotspot_info = self._hotspot_check()
                 except Exception:  # noqa: BLE001 - only a progress display
                     self._hotspot_info = None
+            if (self.source is not None and not self.busy and not self.connecting
+                    and getattr(self, "_dcim_checked_src", None) is not self.source
+                    and isinstance(self.source, (AdbSource, CompanionSource))):
+                self._dcim_checked_src = self.source      # once per connection (2026-12-24)
+                self._dcim_subs_from_phone(self.source)
             if self.source is not None and not self.connecting and now >= next_modes:
                 next_modes = now + 10             # the phone app's settings (2026-12-24)
                 self._modes_from_phone(self.source)
@@ -3681,6 +3737,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _on_connected(self, src):
         self.connecting = False
+        self._dcim_subs_now = []          # found again for this phone (poller)
         if src is None:
             self._adb_retry_at = time.monotonic() + 10
             silent = getattr(self, "_app_silent", None)
@@ -3850,6 +3907,45 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.cfg["keep_structure"] = bool(on)
         self._save_profile()
 
+    def _dcim_keep_changed(self, on):
+        self.cfg["dcim_keep"] = bool(on)
+        self._save_profile()
+
+    @staticmethod
+    def dcim_check_text(subs):
+        """The text of the DCIM check box, with the sub-folders found (at most three named)."""
+        names = [s[len("DCIM/"):] if s.startswith("DCIM/") else s for s in subs]
+        shown = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
+        return tr("Sub-folders in DCIM (%s): keep their folder structure instead of sorting them into "
+                  "year/month folders like the camera photos", shown)
+
+    def _dcim_subs_of(self, key, folders):
+        """The DCIM sub-folders known for backup `key`: found on the phone, or chosen in its list."""
+        from .layout import in_dcim_subfolder
+        subs = list(backuplist.profile(self.cfg, key).get("dcim_subs") or []) if key else []
+        subs += [f for f in getattr(self, "_dcim_subs_now", []) if f not in subs]
+        subs += [f for f in folders if in_dcim_subfolder(f.strip("/") + "/x") and f not in subs]
+        return subs
+
+    def _update_dcim_check(self):
+        """Shown only when sub-folders in DCIM were found (user request 2026-12-24)."""
+        if not hasattr(self, "dcim_keep_check"):
+            return
+        subs = self._dcim_subs_of(self._profile_key(), list(self.cfg.get("source_folders") or []))
+        if subs:
+            self.dcim_keep_check.label.setText(self.dcim_check_text(subs))
+            self.dcim_keep_check.setToolTip(tr("Found on the phone:") + "\n" + "\n".join(subs[:20]))
+        self.dcim_keep_check.setVisible(bool(subs))
+        if hasattr(self, "_update_backup_dcim_check"):
+            self._update_backup_dcim_check()
+
+    def _note_dcim_subs(self, key, subs):
+        """Sub-folders of DCIM read from the phone: remembered for this backup, check box shown."""
+        subs = list(subs or [])
+        if key and subs != list(backuplist.profile(self.cfg, key).get("dcim_subs") or []):
+            backuplist.save_profile(self.cfg, key, dcim_subs=subs)
+        self._update_dcim_check()
+
     # ---- every backup ("Galaxy A55 - Kim") has its own folder list - never another phone's
     def _profile_key(self):
         phone, owner = self.phone_edit.text().strip(), self.owner_edit.text().strip()
@@ -3859,9 +3955,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         key = self._profile_key()
         if key:                    # only these two fields - drives and import folders stay
             backuplist.save_profile(self.cfg, key, folders=list(self.cfg.get("source_folders") or []),
-                                    keep_structure=bool(self.cfg.get("keep_structure", False)))
+                                    keep_structure=bool(self.cfg.get("keep_structure", False)),
+                                    dcim_keep=bool(self.cfg.get("dcim_keep", False)))
         else:
             config.save(self.cfg)
+        self._update_dcim_check()
 
     def _load_profile(self):
         self._apply_dest_filter()
@@ -3871,14 +3969,19 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             return
         prof = backuplist.profile(self.cfg, key)      # without its own list: the standard folders
         if (prof["folders"] != self.cfg.get("source_folders")
-                or prof["keep_structure"] != bool(self.cfg.get("keep_structure", False))):
+                or prof["keep_structure"] != bool(self.cfg.get("keep_structure", False))
+                or prof["dcim_keep"] != bool(self.cfg.get("dcim_keep", False))):
             self.cfg["source_folders"] = list(prof["folders"])
             self.cfg["keep_structure"] = bool(prof["keep_structure"])
-            self.keep_structure_check.blockSignals(True)
-            self.keep_structure_check.setChecked(self.cfg["keep_structure"])
-            self.keep_structure_check.blockSignals(False)
+            self.cfg["dcim_keep"] = bool(prof["dcim_keep"])
+            for box, on in ((self.keep_structure_check, self.cfg["keep_structure"]),
+                            (self.dcim_keep_check, self.cfg["dcim_keep"])):
+                box.blockSignals(True)
+                box.setChecked(on)
+                box.blockSignals(False)
             config.save(self.cfg)
             self._fill_folder_list()
+        self._update_dcim_check()
 
     def _set_folders(self, folders):
         self.cfg["source_folders"] = list(folders)
@@ -3912,6 +4015,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         state = {"keep": current, "dropped": []}
 
         def on_loaded(d, candidates):
+            if "DCIM" in (roots or ["DCIM"]):     # the sub-folders of DCIM found (2026-12-24)
+                self._dcim_subs_now = list(getattr(candidates, "dcim_subs", ()) or ())
+                self._note_dcim_subs(self._profile_key(), self._dcim_subs_now)
             # judged by every folder of the phone, also those not offered (no photos/videos, 2026-12-24)
             keep, dropped = _split_by_phone(current, list(candidates) + list(getattr(candidates, "existing", ())),
                                             roots)   # never another phone's
@@ -4114,6 +4220,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 return perform_backup(src, phone, owner, folders, dests, self.cfg,
                                       interactive=not auto, cancel=self.cancel_event,
                                       keep_structure=bool(self.cfg.get("keep_structure", False)),
+                                      dcim_keep=bool(self.cfg.get("dcim_keep", False)),
                                       switch=switch, listing=listing)
             finally:
                 self._switch = None
@@ -5999,6 +6106,27 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         if want and want != self._want_seen:       # once per tap on the phone
             self._want_seen = want
             self.bridge.phone_wants.emit()
+
+    def _dcim_subs_from_phone(self, src):
+        """Background (poller): the sub-folders of DCIM and of the camera folder on the connected
+        phone – then the check box "Sub-folders in DCIM …" is shown (user request 2026-12-24).
+        Only USB debugging and the phone app (no second connection needed)."""
+        from .layout import in_dcim_subfolder
+        try:
+            subs = src.list_subfolders("DCIM")
+            if CAMERA_FOLDER in subs:
+                subs = subs + src.list_subfolders(CAMERA_FOLDER)
+        except Exception:  # noqa: BLE001 - only an offer
+            return
+        found = [f for f in subs if in_dcim_subfolder(f + "/x") and media_folder_name(f)]
+        self.bridge.dcim_subs.emit(src, found)
+
+    def _on_dcim_subs(self, src, found):
+        if src is not self.source:
+            return
+        self._dcim_subs_now = list(found)
+        hit = self._backup_of(src.device_name or "", *self._src_ids(src))
+        self._note_dcim_subs(hit[0] if hit else "", found)
 
     def _modes_from_phone(self, src):
         """Background (poller, also during a backup – the client has one connection per thread): the
