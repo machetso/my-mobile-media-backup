@@ -3046,6 +3046,12 @@
   "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "רק תמונות וסרטונים – בלי הודעות קוליות, מסמכים, מדבקות או גיבויים. Signal, Threema, Telegram ו-Messenger: רק מה שנשמר בגלריה.",
   "(no messenger folders found on this phone)": "(לא נמצאו תיקיות של אפליקציות מסרים בטלפון זה)",
   "Found on the phone:": "נמצאו בטלפון:",
-  "Hebrew": "עברית"
+  "Hebrew": "עברית",
+  "Install new versions automatically (checked with the project's signature; only while no backup or other job runs – the program then restarts by itself)": "התקנה אוטומטית של גרסאות חדשות (נבדקות עם חתימת הפרויקט; רק כשאין גיבוי או משימה אחרת – התוכנית מופעלת מחדש בעצמה)",
+  "Installing version %s automatically – the program restarts in a moment.": "גרסה %s מותקנת אוטומטית – התוכנית תופעל מחדש בעוד רגע.",
+  "Updated automatically from version %s to %s.": "עודכן אוטומטית מגרסה %s לגרסה %s.",
+  "Looking for a new version did not work: %s": "החיפוש אחר גרסה חדשה לא הצליח: %s",
+  "The automatic update did not work: %s – it is tried again later.": "העדכון האוטומטי לא הצליח: %s – יתבצע ניסיון נוסף מאוחר יותר.",
+  "Folders on the phone:": "תיקיות בטלפון:"
  }
 }

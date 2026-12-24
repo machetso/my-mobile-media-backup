@@ -59,12 +59,22 @@ def latest_release(fetch=None):
     return tag.lstrip("v"), url
 
 
+AUTO_EVERY = 6 * 3600         # with "Install new versions automatically": also while the program runs
+
+
+def auto_install(cfg):
+    """"Install new versions automatically" (user request 2026-12-24; on unless switched off)."""
+    return bool(cfg.get("update_check", True)) and bool(cfg.get("update_auto", True))
+
+
 def due(cfg, now=None):
-    """Should the program look now? (setting on, last check more than a day ago)"""
+    """Should the program look now? (setting on; last check more than a day ago – six hours when
+    new versions are installed automatically)"""
     if not cfg.get("update_check", True):
         return False
     now = time.time() if now is None else now
-    return now - float(cfg.get("update_checked_at", 0) or 0) >= EVERY
+    every = AUTO_EVERY if auto_install(cfg) else EVERY
+    return now - float(cfg.get("update_checked_at", 0) or 0) >= every
 
 
 def check(cfg, fetch=None, now=None):

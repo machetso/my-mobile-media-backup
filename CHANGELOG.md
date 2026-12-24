@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.9.6] - 2026-12-24
+
+- **Automatic updates.** New versions are installed by themselves – checked with the project's
+  signature, only while no backup or other job runs, then the program restarts. It also looks
+  every 6 hours while it runs. Can be switched off in the settings.
+- **Chosen phone folders are kept.** Folders chosen on the *New backup* page before the phone
+  was connected were replaced by the camera folder when it connected – so only the camera folder
+  was backed up. The *Start backup?* window now also lists the phone folders.
+- **Ticking a folder ticks its sub-folders** (for example *DCIM* and all folders in it); the
+  camera photos are always sorted into year and month folders.
+
 ## [0.9.9.5] - 2026-12-24
 
 - **The start page follows the phone.** Changes in the phone app (for example *Allow without

@@ -35,6 +35,7 @@ DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
 MAX_PROGRAM = 400 * 1024 * 1024
 MARKER_ENV = "PHONEBACKUP_UPDATE_MARKER"      # the new program writes this file once it runs
 FAILED_ENV = "PHONEBACKUP_UPDATE_FAILED"      # set when the old version had to be restored
+UPDATED_ENV = "PHONEBACKUP_UPDATED_FROM"      # the version before an automatic update (shown once)
 START_TIMEOUT = 120                            # seconds the new version gets to open its window
 
 

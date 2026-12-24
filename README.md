@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.5**
+**Version 0.9.9.6**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.
@@ -356,6 +356,7 @@ program rebuilds one complete folder from the fewest copies needed and checks ev
 * **Check for a new version at start** – once a day. *Update now* downloads the new version, checks
   that it is signed by the project, replaces the program and restarts it. Settings, drives, phones
   and pairings stay. If the new version does not start, the old one is put back automatically.
+* **Install new versions automatically** – on unless switched off. The program then also looks every 6 hours while it runs and installs a new version by itself as soon as no backup or other job runs, with the same signature check, and restarts. If a version does not start, the old one is put back and that version is not tried again automatically.
 * **Known phones** – the paired phones, the phone app version and automatic updates of the app.
 
 The settings are stored in `~/.config/phonebackup/config.json` (Windows:

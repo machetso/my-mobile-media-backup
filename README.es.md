@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.5**
+**Versión 0.9.9.6**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
@@ -385,6 +385,7 @@ cada archivo.
   versión, comprueba que está firmada por el proyecto, sustituye el programa y lo reinicia. Los
   ajustes, las unidades, los teléfonos y los emparejamientos se conservan. Si la nueva versión no
   arranca, la anterior se restablece automáticamente.
+* **Instalar nuevas versiones automáticamente**: activado salvo que se desactive. El programa busca también cada 6 horas mientras se ejecuta e instala una versión nueva por sí mismo en cuanto no hay ninguna copia ni otra tarea en curso, con la misma comprobación de firma, y se reinicia. Si una versión no arranca, se restaura la anterior y esa versión no se vuelve a intentar automáticamente.
 * **Teléfonos conocidos**: los teléfonos emparejados, la versión de la app del teléfono y las
   actualizaciones automáticas de la app.
 

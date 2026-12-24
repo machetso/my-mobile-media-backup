@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.5**
+**Version 0.9.9.6**
 
 Sichert die Fotos und Videos deines Android-Telefons auf ein oder mehrere externe Laufwerke – Datei
 für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem Backup. Für Windows und Linux.
@@ -381,6 +381,7 @@ prüft jede Datei.
   Version herunter, prüft, dass sie vom Projekt signiert ist, ersetzt das Programm und startet es neu.
   Einstellungen, Laufwerke, Telefone und Kopplungen bleiben erhalten. Startet die neue Version nicht,
   wird die alte automatisch wiederhergestellt.
+* **Neue Versionen automatisch installieren** – an, solange nicht ausgeschaltet. Das Programm schaut dann auch während es läuft alle 6 Stunden nach und installiert eine neue Version selbst, sobald kein Backup und keine andere Aufgabe läuft – mit derselben Signaturprüfung – und startet neu. Startet eine Version nicht, kommt die alte zurück, und diese Version wird nicht noch einmal automatisch versucht.
 * **Bekannte Telefone** – die gekoppelten Telefone, die Version der Telefon-App und automatische
   Updates der App.
 

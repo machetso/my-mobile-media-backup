@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.5**
+**Version 0.9.9.6**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.
@@ -357,6 +357,7 @@ programme reconstruit un dossier complet à partir du plus petit nombre de copie
 * **Rechercher une nouvelle version au démarrage** – une fois par jour. *Mettre à jour maintenant* télécharge la nouvelle version, vérifie
   qu’elle est signée par le projet, remplace le programme et le redémarre. Les paramètres, disques, téléphones
   et associations sont conservés. Si la nouvelle version ne démarre pas, l’ancienne est remise en place automatiquement.
+* **Installer automatiquement les nouvelles versions** – activé sauf si on le désactive. Le programme vérifie alors aussi toutes les 6 heures pendant qu’il tourne et installe une nouvelle version tout seul dès qu’aucune sauvegarde ni autre tâche n’est en cours, avec la même vérification de signature, puis redémarre. Si une version ne démarre pas, l’ancienne est remise et cette version n’est plus essayée automatiquement.
 * **Téléphones connus** – les téléphones associés, la version de l’app du téléphone et les mises à jour automatiques de l’app.
 
 Les paramètres sont enregistrés dans `~/.config/phonebackup/config.json` (Windows :

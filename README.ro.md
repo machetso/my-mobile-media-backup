@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.5**
+**Version 0.9.9.6**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.
@@ -358,6 +358,7 @@ reconstruiește un folder complet din cât mai puține copii și verifică fieca
 * **Caută o versiune nouă la pornire** – o dată pe zi. *Actualizează acum* descarcă noua versiune, verifică
   dacă este semnată de proiect, înlocuiește programul și îl repornește. Setările, unitățile, telefoanele
   și asocierile rămân. Dacă noua versiune nu pornește, cea veche este pusă la loc automat.
+* **Instalează automat versiunile noi** – pornit, dacă nu este oprit. Programul verifică atunci și la fiecare 6 ore cât rulează și instalează singur o versiune nouă de îndată ce nu rulează niciun backup sau altă sarcină, cu aceeași verificare a semnăturii, apoi repornește. Dacă o versiune nu pornește, cea veche este pusă la loc și acea versiune nu mai este încercată automat.
 * **Telefoane cunoscute** – telefoanele asociate, versiunea aplicației de pe telefon și actualizările automate ale aplicației.
 
 Setările sunt stocate în `~/.config/phonebackup/config.json` (Windows:

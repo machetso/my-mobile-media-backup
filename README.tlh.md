@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.5**
+**Version 0.9.9.6**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
@@ -333,6 +333,7 @@ puSqu' poQlu'bogh vo' 'aplo' naQ wa' chenmoHqa' ghun 'ej Hoch ghItlh nID.
 * **taghDI' ghun chu' yInej** – jaj Hoch wa'logh. *DaH yIchu'moH* ghun chu' Suq, ghunmoHwI' ponglu''a'
   nID, ghun choH 'ej taghqa'. ghuHmey, De' jengva'mey, HablI'mey, rapmoHghachmey je ratlh. ghun chu'
   taghbe'chugh, ngo' ghaH ta' cheghmoHlu'.
+* **mI' chu' yIjom Hoch nI'be'** – chu'lu' Qotlhbe'chugh. DIS 6 Hu'DI' nej De'wI' 'ej mI' chu' jom ghaH'egh, polghach pagh Qu' latlh qetbe'DI' – mIllogh pegh rur – 'ej taghqa'. mI' taghbe'chugh, mI' ngo' chegh 'ej mI'vetlh nIDqa'be'lu'.
 * **HablI'mey Sovlu'bogh** – HablI'mey rapmoHlu'bogh, HablI' ghun mI', ghun chu'qa'moHghach SoH je.
 
 `~/.config/phonebackup/config.json`Daq ghuHmey pollu' (Windows:

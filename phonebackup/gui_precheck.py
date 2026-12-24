@@ -48,6 +48,13 @@ class PrecheckDialog(QDialog):
             if warn:
                 h.setStyleSheet("color:#c77700")
             lay.addWidget(h)
+        # which phone folders this backup reads (user 2026-12-24: only the camera folder was backed
+        # up and nobody could see it before the start)
+        shown = list(folders)[:8]
+        fl = WrapLabel(tr("Folders on the phone:") + " " + ", ".join(shown)
+                       + (" …" if len(folders) > 8 else ""))
+        fl.setStyleSheet("color:#9999ff")
+        lay.addWidget(fl)
         self.status = WrapLabel(tr("Checking which photos and videos are new …"))
         lay.addWidget(self.status)
         self.bar = QProgressBar()

@@ -2921,6 +2921,12 @@
   "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "Seulement les images et les vidéos – pas de messages vocaux, documents, autocollants ni sauvegardes. Signal, Threema, Telegram et Messenger : seulement ce qui a été enregistré dans la galerie.",
   "(no messenger folders found on this phone)": "(aucun dossier de messagerie trouvé sur ce téléphone)",
   "Found on the phone:": "Trouvés sur le téléphone :",
-  "Hebrew": "hébreu"
+  "Hebrew": "hébreu",
+  "Install new versions automatically (checked with the project's signature; only while no backup or other job runs – the program then restarts by itself)": "Installer automatiquement les nouvelles versions (vérifiées avec la signature du projet ; seulement quand aucune sauvegarde ni autre tâche n’est en cours – le programme redémarre alors tout seul)",
+  "Installing version %s automatically – the program restarts in a moment.": "Installation automatique de la version %s – le programme redémarre dans un instant.",
+  "Updated automatically from version %s to %s.": "Mis à jour automatiquement de la version %s à la %s.",
+  "Looking for a new version did not work: %s": "La recherche d’une nouvelle version n’a pas fonctionné : %s",
+  "The automatic update did not work: %s – it is tried again later.": "La mise à jour automatique n’a pas fonctionné : %s – elle sera réessayée plus tard.",
+  "Folders on the phone:": "Dossiers du téléphone :"
  }
 }

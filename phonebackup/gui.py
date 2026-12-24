@@ -797,6 +797,8 @@ class FolderDialog(QDialog):
         self.list = QListWidget()
         for c in sorted(set(candidates) | set(current)):
             self._add_item(c, c in current)
+        # a ticked folder (e.g. DCIM) takes its sub-folders along: they are ticked too (user 2026-12-24)
+        self.list.itemChanged.connect(self._ticked)
         lay.addWidget(self.list)
         # messenger pictures and videos with one tick (user request 2026-12-24)
         self._messengers = []
@@ -836,9 +838,12 @@ class FolderDialog(QDialog):
             return
         self.status.hide()
         have = {self.list.item(i).text() for i in range(self.list.count())}
+        ticked = [f.strip("/") + "/" for f in self.folders()]
+        self.list.blockSignals(True)
         for c in candidates or []:
             if c not in have:
-                self._add_item(c, False)
+                self._add_item(c, any(c.startswith(t) for t in ticked))
+        self.list.blockSignals(False)
         self._messengers = list(getattr(candidates, "messengers", ()) or ())
         chosen = set(self.folders())
         self.messenger_check.blockSignals(True)
@@ -851,6 +856,18 @@ class FolderDialog(QDialog):
         self.list.sortItems()
         if self.on_loaded:
             self.on_loaded(self, candidates if candidates is not None else [])
+
+    def _ticked(self, item):
+        parent = item.text().strip("/") + "/"
+        state = item.checkState()
+        self.list.blockSignals(True)
+        try:
+            for i in range(self.list.count()):
+                it = self.list.item(i)
+                if it.text().startswith(parent):
+                    it.setCheckState(state)
+        finally:
+            self.list.blockSignals(False)
 
     def _messengers_toggled(self, on):
         have = {self.list.item(i).text(): self.list.item(i) for i in range(self.list.count())}
@@ -1298,6 +1315,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             QTimer.singleShot(1500, self._offer_adb_download)     # ADB missing → ask once
         if not os.environ.get("PHONEBACKUP_NO_UPDATE_CHECK"):
             QTimer.singleShot(4000, self._check_for_update)       # newer version on GitHub?
+            # automatic updates (user request 2026-12-24): look again while the program runs
+            self.update_timer = QTimer(self)
+            self.update_timer.timeout.connect(self._check_for_update)
+            self.update_timer.start(30 * 60 * 1000)
         self._hotspot_info = None        # Direct Wi-Fi progress (the poller fills it)
         self._hotspot_next = 0.0
         threading.Thread(target=self._adb_poller, daemon=True).start()
@@ -2073,6 +2094,14 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                                          "nothing about you or your backups is sent)"))
         self.update_check.setChecked(bool(self.cfg.get("update_check", True)))
         form.addRow("", self.update_check)
+        # automatic updates (user request 2026-12-24)
+        self.update_auto_check = WrapCheck(tr("Install new versions automatically (checked with the "
+                                              "project's signature; only while no backup or other job "
+                                              "runs – the program then restarts by itself)"))
+        self.update_auto_check.setChecked(bool(self.cfg.get("update_auto", True)))
+        self.update_auto_check.setEnabled(self.update_check.isChecked())
+        self.update_check.toggled.connect(self.update_auto_check.setEnabled)
+        form.addRow("", self.update_auto_check)
         self.buglog_check = WrapCheck(tr("Keep a bug and crash log on this computer (helps to find errors – "
                                          "nothing is sent)"))
         self.buglog_check.setChecked(bool(self.cfg.get("bug_log")))
@@ -3967,6 +3996,11 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         key = self._profile_key()
         if not key:
             return
+        if getattr(self, "_folders_unsaved", False) and key not in (self.cfg.get("backup_profiles") or {}):
+            self._folders_unsaved = False             # the choice made on this page becomes this backup's
+            self._save_profile()
+            return
+        self._folders_unsaved = False
         prof = backuplist.profile(self.cfg, key)      # without its own list: the standard folders
         if (prof["folders"] != self.cfg.get("source_folders")
                 or prof["keep_structure"] != bool(self.cfg.get("keep_structure", False))
@@ -3985,6 +4019,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _set_folders(self, folders):
         self.cfg["source_folders"] = list(folders)
+        # chosen before the phone name and owner are known: kept for the backup they then name
+        # (user 2026-12-24, Windows: the choice was replaced by "DCIM/Camera" when the phone connected)
+        self._folders_unsaved = not self._profile_key()
         self._save_profile()
         self._fill_folder_list()
 
@@ -5559,29 +5596,63 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.run_job(lambda: download_adb(cancel=self.cancel_event), self._adb_downloaded)
 
     def _check_for_update(self):
-        from . import updatecheck
-        if not updatecheck.due(self.cfg):
+        from . import selfupdate, updatecheck
+        if not updatecheck.due(self.cfg) or getattr(self, "_update_checking", False):
             return
+        self._update_checking = True
 
         def job():
             if wireless.hotspot_active():            # Direct Wi-Fi: no internet – next start
                 return None
             before = self.cfg.get("update_checked_at")
-            found = updatecheck.check(self.cfg)
+            try:
+                found = updatecheck.check(self.cfg)
+            except Exception as e:  # noqa: BLE001 - offline: the next check tries again
+                ui.info(tr("Looking for a new version did not work: %s", e))
+                return None
             if self.cfg.get("update_checked_at") != before:
                 config.save(self.cfg)
             return found
 
         def done(found):
+            self._update_checking = False
             if not found:
                 return
             version, url = found
             ui.info(tr("A new version is available: %s (this is %s) – %s", version, __version__, url))
+            exe = selfupdate.program()
+            if (updatecheck.auto_install(self.cfg) and exe is not None
+                    and version != self.cfg.get("update_failed")):
+                # installed by itself as soon as nothing runs (user request 2026-12-24)
+                self._auto_update_version = version
+                self._auto_update_when_idle()
+                return
             if self.busy:                            # never interrupt a running job with a dialog
                 return
             self._offer_update(version, url)
 
         self.run_job(job, done, busy=False)
+
+    def _update_idle(self):
+        """Nothing runs and nobody is asked anything: an automatic update may restart the program."""
+        return not (self.busy or self.connecting or getattr(self, "_bg_running", False)
+                    or getattr(self, "_auto_mode", False) or getattr(self, "_auto_pending", None)
+                    or getattr(self, "_auto_asking", False) or getattr(self, "_video_offer_open", False)
+                    or QApplication.activeModalWidget() is not None or wireless.hotspot_active())
+
+    def _auto_update_when_idle(self):
+        """Called by the timer while a new version waits: installs it when the program is idle."""
+        from . import selfupdate
+        version = getattr(self, "_auto_update_version", None)
+        if not version or getattr(self, "_auto_updating", False) or not self._update_idle():
+            return
+        exe = selfupdate.program()
+        if exe is None:
+            self._auto_update_version = None
+            return
+        self._auto_updating = True
+        ui.info(tr("Installing version %s automatically – the program restarts in a moment.", version))
+        self._update_now(exe, auto=True)
 
     def _offer_update(self, version, url):
         from . import selfupdate
@@ -5608,7 +5679,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             return
         self._update_now(exe)
 
-    def _update_now(self, exe):
+    def _update_now(self, exe, auto=False):
+        """auto: the automatic update – a failure is only written to the log (no window), tried
+        again at the next check."""
         from . import selfupdate
         ui.title(tr("Update"))
         ui.info(tr("Downloading the new version from GitHub and checking its signature …"))
@@ -5621,14 +5694,34 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             def on_bytes(n):
                 if "p" in prog:
                     prog["p"].update(add_bytes=n, current=tr("Update"))
-            res = selfupdate.prepare(exe, on_bytes=on_bytes, cancel=self.cancel_event, on_size=on_size)
-            if "p" in prog:
-                prog["p"].finish()
+            try:
+                res = selfupdate.prepare(exe, on_bytes=on_bytes, cancel=self.cancel_event, on_size=on_size)
+            except Exception as e:  # noqa: BLE001
+                if not auto:
+                    raise
+                ui.warn(tr("The automatic update did not work: %s – it is tried again later.", e))
+                return None
+            finally:
+                if "p" in prog:
+                    prog["p"].finish()
             return res
 
-        self.run_job(job, lambda res: self._install_update(exe, *res))
+        def done(res):
+            self._auto_updating = False
+            if res is None:
+                return
+            if auto and not self._update_idle_after_download():
+                return                               # something started meanwhile: next time
+            self._install_update(exe, *res, auto=auto)
 
-    def _install_update(self, exe, version, staged):
+        self.run_job(job, done)
+
+    def _update_idle_after_download(self):
+        """After the download: still nothing else running? (the download itself was the job)"""
+        return not (self.connecting or getattr(self, "_bg_running", False) or getattr(self, "_auto_mode", False)
+                    or QApplication.activeModalWidget() is not None or wireless.hotspot_active())
+
+    def _install_update(self, exe, version, staged, auto=False):
         """The new program is downloaded and verified: swap, start it, wait for its window."""
         import tempfile
         from . import selfupdate
@@ -5648,7 +5741,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         marker = Path(tempfile.gettempdir()) / f"phonebackup-update-{os.getpid()}.ok"
         marker.unlink(missing_ok=True)
         try:
-            proc = selfupdate.start(exe, {selfupdate.MARKER_ENV: str(marker)})
+            env = {selfupdate.MARKER_ENV: str(marker)}
+            if auto:
+                env[selfupdate.UPDATED_ENV] = __version__
+            proc = selfupdate.start(exe, env)
             ok = selfupdate.wait_started(proc, marker)
         except OSError:
             proc, ok = None, False
@@ -5681,6 +5777,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.cfg["fsync"] = self.fsync_check.isChecked()
         self.cfg["keep_awake"] = self.awake_check.isChecked()
         self.cfg["update_check"] = self.update_check.isChecked()
+        self.cfg["update_auto"] = self.update_auto_check.isChecked()
         self._set_bug_log(self.buglog_check.isChecked())
         config.save(self.cfg)
         if hasattr(self, "adb_status"):
@@ -5696,6 +5793,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
 
     def _periodic(self):
         self._presence_tick()
+        if getattr(self, "_auto_update_version", None):
+            self._auto_update_when_idle()
         if self.busy:
             self._update_auto_blocks()   # during a backup too (Windows test 2026-12-24: old "Next step")
             return
@@ -6590,7 +6689,13 @@ def main():
     w._stallwatch = stallwatch.start()
     QTimer.singleShot(1500, selfupdate.report_started)   # "the new version runs" after an update
     failed = os.environ.pop(selfupdate.FAILED_ENV, "")
-    if failed:
+    updated_from = os.environ.pop(selfupdate.UPDATED_ENV, "")
+    if updated_from and not failed:          # automatic update: said once, no window (2026-12-24)
+        ui.ok(tr("Updated automatically from version %s to %s.", updated_from, __version__))
+        w.progress_label.setText(tr("Updated automatically from version %s to %s.", updated_from, __version__))
+    if failed:                               # not tried automatically again for this version
+        w.cfg["update_failed"] = failed
+        config.save(w.cfg)
         QTimer.singleShot(800, lambda: QMessageBox.warning(w, tr("Update"), tr(
             "Version %s did not start on this computer, so this version (%s) was put back. Your "
             "settings are unchanged. You can download the new version by hand from the release page.",

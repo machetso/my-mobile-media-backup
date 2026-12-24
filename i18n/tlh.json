@@ -2856,6 +2856,12 @@
   "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "mIllogh DIvI' je neH – ghogh QIn, ghItlh, sticker, polghach je pagh. Signal, Threema, Telegram, Messenger je: mIllogh vey'Daq polta'bogh neH.",
   "(no messenger folders found on this phone)": "(HablI'vamDaq QIn ghun pol Daqmey tu'lu'be')",
   "Found on the phone:": "HablI'Daq tu'lu':",
-  "Hebrew": "'ebreyya' Hol"
+  "Hebrew": "'ebreyya' Hol",
+  "Install new versions automatically (checked with the project's signature; only while no backup or other job runs – the program then restarts by itself)": "mI' chu' yIjom Hoch nI'be' (mIllogh pegh lo'; polghach pagh Qu' latlh qetbe'DI' neH – taghqa' ghun ghaH'egh)",
+  "Installing version %s automatically – the program restarts in a moment.": "mI' %s jomlu' – tugh taghqa' ghun.",
+  "Updated automatically from version %s to %s.": "mI' %s mI' %s DachoHmoH ghaH'egh.",
+  "Looking for a new version did not work: %s": "mI' chu' nejlu'pu' 'ach Qapbe': %s",
+  "The automatic update did not work: %s – it is tried again later.": "choHmoHghach Hoch nI'be' Qapbe': %s – tugh nIDqa'lu'.",
+  "Folders on the phone:": "HablI' pol Daqmey:"
  }
 }

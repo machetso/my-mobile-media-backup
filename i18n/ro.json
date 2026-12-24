@@ -3047,6 +3047,12 @@
   "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "Doar imagini și videoclipuri – fără mesaje vocale, documente, stickere sau backup-uri. Signal, Threema, Telegram și Messenger: doar ce a fost salvat în galerie.",
   "(no messenger folders found on this phone)": "(nu s-au găsit foldere de mesagerie pe acest telefon)",
   "Found on the phone:": "Găsite pe telefon:",
-  "Hebrew": "ebraică"
+  "Hebrew": "ebraică",
+  "Install new versions automatically (checked with the project's signature; only while no backup or other job runs – the program then restarts by itself)": "Instalează automat versiunile noi (verificate cu semnătura proiectului; doar când nu rulează niciun backup sau altă sarcină – programul repornește apoi singur)",
+  "Installing version %s automatically – the program restarts in a moment.": "Versiunea %s se instalează automat – programul repornește imediat.",
+  "Updated automatically from version %s to %s.": "Actualizat automat de la versiunea %s la %s.",
+  "Looking for a new version did not work: %s": "Căutarea unei versiuni noi nu a reușit: %s",
+  "The automatic update did not work: %s – it is tried again later.": "Actualizarea automată nu a reușit: %s – se va încerca din nou mai târziu.",
+  "Folders on the phone:": "Foldere de pe telefon:"
  }
 }
