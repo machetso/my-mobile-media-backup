@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.4**
+**Version 0.9.9.5**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.
@@ -205,7 +205,7 @@ before anything else is sent.
 
 **Camera** adds Android's camera folder (`DCIM/Camera`). **Choose folders…** lists the phone's
 folders – for example screenshots (`Pictures/Screenshots`, on Samsung `DCIM/Screenshots`), WhatsApp
-pictures, `Movies`, `Download` – or lets you type one.
+pictures, `Movies`, `Download` – or lets you type one. Only folders with photos or videos are offered – no stickers, wallpapers, voice messages or documents.
 
 **Keep the original folder structure** (option): files from folders other than the camera folder
 keep their folders in the backup, for example *Karen / Pixel 10 Pro / Pictures / Screenshots*. The
@@ -216,7 +216,7 @@ camera folder is always sorted into year and month folders.
 *Add drive…* lists the connected external drives – also drives that are plugged in but not opened
 yet (Linux: they are opened with one click, no password). *Add folder…* lets you pick any folder. A
 preview shows exactly where the files will go. A phone shows only the drives used before with it,
-already ticked.
+already ticked. *Add drive…* creates the backup folder **MMM_Backup** on the drive; *Add folder…* offers to create **MMM_Backup** in the chosen folder or to use the chosen folder itself.
 
 Each drive has a **backup plan**:
 
@@ -229,7 +229,7 @@ Both can be mixed, for example *Simple* on one drive and *Grandfather-Father-Son
 
 ### What is on the drive
 
-* **PhoneBackups** – the folder on the drive
+* **MMM_Backup** – the folder on the drive
   * **Karen** – one folder per owner
     * **Pixel 10 Pro** – the backup of this phone
       * **Logs** – the reports (`.txt`, `.html`, `.csv`), e.g. *Backup Pixel 10 Pro Karen 2026-11-02*

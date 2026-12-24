@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import APP_NAME, __version__, config, gfs, migrate, setfolders, ui
+from . import APP_NAME, __version__, backuplist, config, gfs, migrate, setfolders, ui
 from .backup import perform_backup
 from .export import MODES, Catalog, has_catalog, perform_export, perform_restore
 from .i18n import tr
@@ -141,7 +141,7 @@ def backup_menu(cfg):
     cfg["owner"] = owner
     config.save(cfg)
     dests = choose_locations(cfg, "destinations", tr("Backup destinations (choose 1 or more drives)"),
-                             True, "PhoneBackups")
+                             True, backuplist.STANDARD_FOLDER)
     ui.info("")
     source = connect_source(cfg)
     if source is None:

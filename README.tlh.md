@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.4**
+**Version 0.9.9.5**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
@@ -191,7 +191,7 @@ vam nID (De' ngoqlu'bogh rarghach, certificate qawlu'bogh je).
 
 **Camera** Android camera 'aplo' (`DCIM/Camera`) chel. **'aplo'mey yIwIv…** HablI' 'aplo'mey
 tetlh 'agh – rur screenshots (`Pictures/Screenshots`, Samsung Daq `DCIM/Screenshots`), WhatsApp
-mIlloghmey, `Movies`, `Download` – pagh wa' DaghItlhlaH.
+mIlloghmey, `Movies`, `Download` – pagh wa' DaghItlhlaH. mIllogh DIvI' ghajbogh pol Daqmey neH nob – sticker, wallpaper, ghogh QIn, ghItlh je nobbe'.
 
 **'aplo' mIw wa'DIch yIpol** (DuH): camera 'aplo' latlh 'aplo'mey vo' ghItlhmey polghachDaq 'aplo'
 Daj pol, rur *Karen / Pixel 10 Pro / Pictures / Screenshots*. reH DIS jar je 'aplo'meyDaq camera
@@ -202,7 +202,7 @@ Daj pol, rur *Karen / Pixel 10 Pro / Pictures / Screenshots*. reH DIS jar je 'ap
 *De' jengva' yIchel…* pa' De' jengva'mey rarlu'bogh tetlh 'agh – De' jengva'mey rarlu'bogh 'ach
 poSmoHlu'be'bogh je (Linux: wa' Hot Dung poSmoHlu', mu' pegh poQbe'). *'aplo' yIchel…* 'aplo' Hoch
 DawIvlaH. nuqDaq ghItlhmey jaH 'e' lughqu' 'agh. HablI' wa'DIch lo'lu'pu'bogh De' jengva'mey neH
-'agh, wIvlu'pu' ngo'.
+'agh, wIvlu'pu' ngo'. *De' jengva' yIchel…* polghach pol Daq **MMM_Backup** chenmoH De' jengva'Daq; *pol Daq yIchel…* **MMM_Backup** chenmoH pol Daq wIvlu'boghDaq, pagh pol Daq wIvlu'bogh lo'.
 
 Hoch De' jengva' **polghach mIw** ghaj:
 
@@ -215,7 +215,7 @@ cha' lIngchoHlaH, rur wa' De' jengva'Daq *Simple* 'ej latlhDaq *vav'a'-vav-puqlo
 
 ### De' jengva'Daq nuq tu'lu'
 
-* **PhoneBackups** – De' jengva'Daq 'aplo'
+* **MMM_Backup** – De' jengva'Daq 'aplo'
   * **Karen** – Hoch ghajwI' wa' 'aplo'
     * **Pixel 10 Pro** – HablI' vam polghach
       * **Logs** – QInmey (`.txt`, `.html`, `.csv`), rur *Backup Pixel 10 Pro Karen 2026-11-02*

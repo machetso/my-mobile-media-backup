@@ -2905,6 +2905,17 @@
   "Only the camera folders (DCIM) are shown. For other folders – screenshots, WhatsApp, downloads … – first tick “Other folders than Camera …” below the list.": "Es werden nur die Kamera-Ordner (DCIM) angezeigt. Für andere Ordner – Screenshots, WhatsApp, Downloads … – zuerst unter der Liste „Andere Ordner als Kamera …“ ankreuzen.",
   "Reading the folders on the phone …": "Die Ordner auf dem Telefon werden gelesen …",
   "The phone's folders could not be read: %s": "Die Ordner des Telefons konnten nicht gelesen werden: %s",
-  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Windows-Ruhezustand-Timer angehalten; dieser Computer nutzt Modern Standby (Standby, sobald sich der Bildschirm ausschaltet), daher bleibt der Bildschirm an"
+  "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Windows-Ruhezustand-Timer angehalten; dieser Computer nutzt Modern Standby (Standby, sobald sich der Bildschirm ausschaltet), daher bleibt der Bildschirm an",
+  "Create the standard backup folder “%s” in “%s”, or use the chosen folder itself?": "Den Standard-Backup-Ordner „%s“ in „%s“ anlegen oder den gewählten Ordner selbst verwenden?",
+  "Create “%s” in it": "„%s“ darin anlegen",
+  "Use the chosen folder": "Gewählten Ordner verwenden",
+  "the phone app could not count them – open the app on the phone and allow access to all photos and videos": "die Telefon-App konnte sie nicht zählen – öffne die App auf dem Telefon und erlaube den Zugriff auf alle Fotos und Videos",
+  "Back up to the connected drive": "Auf das verbundene Laufwerk sichern",
+  "the list of the last backup was not found on this computer": "die Liste des letzten Backups wurde auf diesem Computer nicht gefunden",
+  "no phone folders are chosen for this backup": "für dieses Backup sind keine Telefon-Ordner gewählt",
+  "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "Nur auf das verbundene Laufwerk sichern? Das fehlende Laufwerk bekommt die neuen Fotos und Videos bei einem späteren Backup, wenn es wieder verbunden ist.",
+  "new photos and videos not counted: %s": "neue Fotos und Videos nicht gezählt: %s",
+  "The last backup went to %d backup drives. Not connected now:": "Das letzte Backup ging auf %d Backup-Laufwerke. Jetzt nicht verbunden:",
+  "Only %d of %d backup drives connected": "Nur %d von %d Backup-Laufwerken verbunden"
  }
 }

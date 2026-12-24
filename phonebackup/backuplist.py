@@ -17,6 +17,8 @@ from pathlib import Path
 from . import config, setfolders
 
 CAMERA_FOLDER = "DCIM/Camera"
+# the standard backup folder on a drive (user decision 2026-12-24; before: "PhoneBackups", still read)
+STANDARD_FOLDER = "MMM_Backup"
 
 
 def default_folders(cfg):

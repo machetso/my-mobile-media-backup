@@ -2839,6 +2839,17 @@
   "The last backup of %s was stopped before it was finished.": "%s polghach Qav mevlu' rInpa'.",
   "The phone's folders could not be read: %s": "HablI' ghItlhmey laDlaHlu'be': %s",
   "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Windows Qong poHmey mevlu'; Modern Standby lo' De'wI'vam (HaSta Hotlh chu'Ha'lu'DI' Qong), vaj HaSta Hotlh chu'taH",
-  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "ADB vegh De' ngeHbe'qa' HablI' – USB rutlh yIteq 'ej yIrarqa', vaj polghach yItaHqa'"
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "ADB vegh De' ngeHbe'qa' HablI' – USB rutlh yIteq 'ej yIrarqa', vaj polghach yItaHqa'",
+  "Create the standard backup folder “%s” in “%s”, or use the chosen folder itself?": "polghach pol Daq motlh „%s“ DachenmoHjaj „%s“ Daq, pagh pol Daq DawIvbogh yIlo'?",
+  "Create “%s” in it": "„%s“ yIchenmoH pa'",
+  "Use the chosen folder": "pol Daq DawIvbogh yIlo'",
+  "the phone app could not count them – open the app on the phone and allow access to all photos and videos": "mI'mey toghlaHbe' HablI' ghun – HablI'Daq ghun yIpoSmoH 'ej mIllogh Hoch DIvI' Hoch je yIchaw'",
+  "Back up to the connected drive": "De' jengva' rarlu'bogh yIpolghach",
+  "the list of the last backup was not found on this computer": "polghach Qav tetlh tu'lu'be' De'wI'vamDaq",
+  "no phone folders are chosen for this backup": "polghachvamvaD HablI' pol Daqmey wIvlu'be'",
+  "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "De' jengva' rarlu'bogh neH yIpolghach'a'? polghach tlha'Daq mIllogh chu' DIvI' chu' je Hev De' jengva' Dachbogh, rarlu'qa'DI'.",
+  "new photos and videos not counted: %s": "mI'mey toghlu'be' mIllogh chu' DIvI' chu' je: %s",
+  "The last backup went to %d backup drives. Not connected now:": "%d polghach De' jengva'mey lo' polghach Qav. DaH rarlu'be':",
+  "Only %d of %d backup drives connected": "%d polghach De' jengva'mey neH rarlu' %d De' jengva'mey"
  }
 }

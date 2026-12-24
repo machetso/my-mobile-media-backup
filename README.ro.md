@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.4**
+**Version 0.9.9.5**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.
@@ -207,7 +207,7 @@ certificatul memorat) înainte de a trimite orice altceva.
 
 **Cameră** adaugă folderul camerei Android (`DCIM/Camera`). **Alege foldere…** listează folderele
 telefonului – de exemplu capturile de ecran (`Pictures/Screenshots`, pe Samsung `DCIM/Screenshots`), imaginile
-WhatsApp, `Movies`, `Download` – sau îți permite să tastezi unul.
+WhatsApp, `Movies`, `Download` – sau îți permite să tastezi unul. Sunt oferite doar folderele cu fotografii sau videoclipuri – fără stickere, imagini de fundal, mesaje vocale sau documente.
 
 **Păstrează structura originală de foldere** (opțiune): fișierele din alte foldere decât folderul camerei
 își păstrează folderele în backup, de exemplu *Karen / Pixel 10 Pro / Pictures / Screenshots*. Folderul
@@ -218,7 +218,7 @@ camerei este întotdeauna sortat în foldere pe ani și luni.
 *Adaugă unitate…* listează unitățile externe conectate – și unitățile care sunt conectate, dar încă
 nedeschise (Linux: se deschid cu un clic, fără parolă). *Adaugă folder…* îți permite să alegi orice folder. O
 previzualizare arată exact unde vor ajunge fișierele. Un telefon arată doar unitățile folosite înainte cu el,
-deja bifate.
+deja bifate. *Adaugă unitate…* creează pe unitate folderul de backup **MMM_Backup**; *Adaugă folder…* oferă să creeze **MMM_Backup** în folderul ales sau să folosească chiar folderul ales.
 
 Fiecare unitate are un **plan de backup**:
 
@@ -231,7 +231,7 @@ Cele două pot fi combinate, de exemplu *Simplu* pe o unitate și *Bunic-Tată-F
 
 ### Ce se află pe unitate
 
-* **PhoneBackups** – folderul de pe unitate
+* **MMM_Backup** – folderul de pe unitate
   * **Karen** – câte un folder pentru fiecare proprietar
     * **Pixel 10 Pro** – backup-ul acestui telefon
       * **Logs** – rapoartele (`.txt`, `.html`, `.csv`), de ex. *Backup Pixel 10 Pro Karen 2026-11-02*

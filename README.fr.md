@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.4**
+**Version 0.9.9.5**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.
@@ -206,7 +206,7 @@ avant que quoi que ce soit d’autre ne soit envoyé.
 
 **Appareil photo** ajoute le dossier de l’appareil photo d’Android (`DCIM/Camera`). **Choisir des dossiers…** liste les
 dossiers du téléphone – par exemple les captures d’écran (`Pictures/Screenshots`, sur Samsung `DCIM/Screenshots`), les images
-WhatsApp, `Movies`, `Download` – ou te permet d’en saisir un.
+WhatsApp, `Movies`, `Download` – ou te permet d’en saisir un. Seuls les dossiers contenant des photos ou des vidéos sont proposés – pas d’autocollants, de fonds d’écran, de messages vocaux ni de documents.
 
 **Garder la structure de dossiers d’origine** (option) : les fichiers des dossiers autres que celui de l’appareil photo
 gardent leurs dossiers dans la sauvegarde, par exemple *Karen / Pixel 10 Pro / Pictures / Screenshots*. Le
@@ -217,7 +217,7 @@ dossier de l’appareil photo est toujours trié dans des dossiers par année et
 *Ajouter un disque…* liste les disques externes connectés – aussi les disques branchés mais pas encore
 ouverts (Linux : ils sont ouverts en un clic, sans mot de passe). *Ajouter un dossier…* te permet de choisir n’importe quel dossier. Un
 aperçu montre exactement où iront les fichiers. Pour un téléphone, seuls les disques déjà utilisés avec lui sont affichés,
-déjà cochés.
+déjà cochés. *Ajouter un disque…* crée le dossier de sauvegarde **MMM_Backup** sur le disque ; *Ajouter un dossier…* propose de créer **MMM_Backup** dans le dossier choisi ou d’utiliser le dossier choisi lui-même.
 
 Chaque disque a un **plan de sauvegarde** :
 
@@ -230,7 +230,7 @@ Les deux peuvent être combinés, par exemple *Simple* sur un disque et *Grand-p
 
 ### Ce qui se trouve sur le disque
 
-* **PhoneBackups** – le dossier sur le disque
+* **MMM_Backup** – le dossier sur le disque
   * **Karen** – un dossier par propriétaire
     * **Pixel 10 Pro** – la sauvegarde de ce téléphone
       * **Logs** – les rapports (`.txt`, `.html`, `.csv`), p. ex. *Backup Pixel 10 Pro Karen 2026-11-02*

@@ -12,7 +12,7 @@ import threading
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QActionGroup, QColor, QDesktopServices, QIcon, QPainter, QPainterPath, QPixmap
@@ -58,19 +58,65 @@ PHONE_FOLDER_ROOTS = ["DCIM", "Pictures", "Movies", "Download",
 CAMERA_FOLDER = "DCIM/Camera"       # Android's standard camera folder (almost every phone)
 
 
+# folders that hold no photos or videos of the user (user 2026-12-24: only picture and video
+# folders – no WhatsApp "WallPaper", "WhatsApp Backup Excluded Stickers", voice notes, documents …);
+# a part of the folder's own name, lower case
+NOT_MEDIA_FOLDER = ("sticker", "wallpaper", "backup", "database", "voice", "audio", "document",
+                    "profile photo", "ringtone", "notification", "alarm", "podcast", "music",
+                    "audiobook", "thumbnail", "cache")
+
+
+def media_folder_name(rel):
+    """False for a folder whose name says it holds no photos/videos (stickers, wallpapers …)."""
+    name = PurePosixPath(rel).name.lower()
+    return not any(w in name for w in NOT_MEDIA_FOLDER)
+
+
+def _media_dirs(src, root):
+    """USB debugging: the folders below `root` that hold photos or videos (one read-only listing
+    of the files, the same as the backup uses); None = not known (other connections – too slow
+    over file transfer; the phone app lists only photos and videos anyway)."""
+    if not isinstance(src, AdbSource):
+        return None
+    from .media import PHOTO_EXT, RAW_EXT, VIDEO_EXT
+    exts = PHOTO_EXT | RAW_EXT | VIDEO_EXT
+    files, _missing = src.list_files([root])
+    return {str(PurePosixPath(f.rel).parent) for f in files
+            if PurePosixPath(f.rel).suffix.lower() in exts}
+
+
+class PhoneFolders(list):
+    """The folders to offer; .existing = every folder read from the phone, also those left out
+    because they hold no photos or videos (a chosen folder is never "not on this phone")."""
+    existing = ()
+
+
 def phone_folders(src, roots=None):
     """Folders of the connected phone to choose from: the main folders themselves (Download,
-    Pictures, … – user 2026-11-22: they could not be chosen) and the folders inside them.
-    roots: only these main folders (default: all of PHONE_FOLDER_ROOTS)."""
-    out = []
+    Pictures, … – user 2026-11-22: they could not be chosen) and the folders inside them – only
+    folders with photos or videos (user 2026-12-24). roots: only these main folders (default: all
+    of PHONE_FOLDER_ROOTS)."""
+    out, existing = [], []
     for root in roots or PHONE_FOLDER_ROOTS:
         try:
             if src.folder_exists(root):
                 out.append(root)
+                existing.append(root)
         except Exception:  # noqa: BLE001 - the sub-folders are listed anyway
             pass
-        out += src.list_subfolders(root)
-    return out
+        subs = src.list_subfolders(root)
+        existing += subs
+        out += [f for f in subs if media_folder_name(f)]
+        try:
+            media = _media_dirs(src, root)
+        except Exception:  # noqa: BLE001 - only a filter: then by name only
+            media = None
+        if media is not None:     # only folders with at least one photo or video in them or below
+            out = [f for f in out if not (f == root or f.startswith(root + "/"))
+                   or any(d == f or d.startswith(f + "/") for d in media)]
+    res = PhoneFolders(out)
+    res.existing = existing
+    return res
 
 GREEN, ORANGE, RED, GRAY = "#1f8a4c", "#c76a00", "#c62828", "#808080"
 
@@ -227,6 +273,7 @@ class Bridge(QObject):
     phone_wants = Signal()            # "Back up now" was tapped on the connected phone (2026-11-20)
     hello = Signal(object)            # a paired phone checked in (hello.Hello, battery-saving 2026-11-23)
     list_changed = Signal(str, str)   # the phone's real file list differs from the saved one: (key, text)
+    phone_modes = Signal(object, object)   # the connected phone app's settings read again: (src, info) (2026-12-24)
     pair_code = Signal(str)           # cable pairing: the code to compare ("" = pairing over, 2026-12-14)
 
 
@@ -599,16 +646,31 @@ class LocationList(QWidget):
         self._add_on_drive(mountpoint)
 
     def _add_on_drive(self, drive):
-        name, ok = QInputDialog.getText(self, tr("Backup folder on the drive"),
-                                        tr("Name of the folder on %s:", drive), text=self.default_folder)
-        if ok and name.strip():
-            self._add(os.path.join(drive, name.strip()))
+        """"Add drive…": the standard folder on the drive at once, no name to type (user 2026-12-24)."""
+        self._add(os.path.join(drive, self.default_folder))
 
     def _add_folder(self):
+        """"Add folder…": choose a place, then the standard folder in it – or the chosen folder
+        itself (user 2026-12-24)."""
         drives = detect_drives()
         start = drives[0][0] if drives else str(Path.home())
         p = QFileDialog.getExistingDirectory(self, tr("Choose a folder"), start)
-        if p:
+        if not p:
+            return
+        if Path(p).name.casefold() == self.default_folder.casefold():
+            self._add(p)
+            return
+        box = QMessageBox(QMessageBox.Question, tr("Add folder"), tr(
+            "Create the standard backup folder “%s” in “%s”, or use the chosen folder itself?",
+            self.default_folder, p), parent=self)
+        std = box.addButton(tr("Create “%s” in it", self.default_folder), QMessageBox.AcceptRole)
+        own = box.addButton(tr("Use the chosen folder"), QMessageBox.ActionRole)
+        box.setEscapeButton(box.addButton(QMessageBox.Cancel))
+        box.setDefaultButton(std)
+        box.exec()
+        if box.clickedButton() is std:
+            self._add(os.path.join(p, self.default_folder))
+        elif box.clickedButton() is own:
             self._add(p)
 
     def _add(self, path):
@@ -754,7 +816,7 @@ class FolderDialog(QDialog):
                 self._add_item(c, False)
         self.list.sortItems()
         if self.on_loaded:
-            self.on_loaded(self, candidates or [])
+            self.on_loaded(self, candidates if candidates is not None else [])
 
     def remove(self, folders):
         drop = set(folders)
@@ -1074,6 +1136,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.bridge.companion_lost.connect(self._on_companion_lost)
         self.bridge.phone_wants.connect(self._on_phone_wants)
         self.bridge.list_changed.connect(self._on_list_changed)
+        self.bridge.phone_modes.connect(self._on_phone_modes)
         self.bridge.ble_seen.connect(self._on_ble_seen)
         self.bridge.conn_probe.connect(self._on_conn_probe)
         ui.set_handler(GuiHandler(self))
@@ -1088,6 +1151,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self._one_click = False          # "Update backup" with a nearby phone: no "Start backup?" window
         self._one_click_waiting = None   # name of the phone that was asked by that click
         self._new_counts = {}            # backup key → (photos, videos) not backed up yet (from the phone)
+        self._count_why = {}             # backup key → why the phone's new photos could not be counted
         self._list_notes = {}            # backup key → "Checked with the phone: …" (MTP, 2026-11-23)
         self._hellos = {}                # pairing id → the phone's last check-in (hello.Hello, 2026-11-23/24)
         self._wanted = {}                # backup key → time "Update backup" was clicked while it was away
@@ -1741,7 +1805,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         right.addWidget(_group(tr("Folders on the phone"), fbox))
 
         self.dest_list = LocationList(
-            self.cfg, "destinations", "selected_destinations", True, "PhoneBackups",
+            self.cfg, "destinations", "selected_destinations", True, backuplist.STANDARD_FOLDER,
             tr("Tick one or more drives - all ticked drives are written at the same time. "
                "Use “Add drive…” for a connected external drive or “Add folder…” to pick any folder."),
             plans_column=True)
@@ -2427,7 +2491,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         # screen, a click shows which drives they were
         w.nodrive = QLabel()
         w.nodrive.setTextFormat(Qt.RichText)
-        w.nodrive.linkActivated.connect(lambda _l, k=key: self._show_missing_drives(k))
+        # all drives missing → all of them; some missing → only those (user 2026-12-24)
+        w.nodrive.linkActivated.connect(lambda _l, k=key: self._show_missing_drives(
+            k, self._missing_drives(k, (self.cfg.get("phones") or {}).get(k)) or None))
         w.nodrive.hide()
         # Auto backup under the name: switch, "?" and one block per requirement (user request 2026-11-23)
         from .gui_auto import AutoBackupRow
@@ -2505,11 +2571,18 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             missing = not self._drives_there(key, e, attached)
             w.auto.update_state(self._auto_reqs(key, e, not missing),
                                 bool(backuplist.profile(self.cfg, key).get("auto")))
+            gone = [] if missing else self._missing_drives(key, e, attached)
+            all_dests = self._backup_drives(key, e)
             if missing:
                 w.nodrive.setText(f'<span style="color:{ORANGE};font-weight:600">'
                                   + html.escape(tr("Backup drives not available")) + "</span> – "
                                   + f'<a href="drives">{html.escape(tr("show which"))}</a>')
-            w.nodrive.setVisible(missing)
+            elif gone:          # the last backup went to more drives than are there now (user 2026-12-24)
+                w.nodrive.setText(f'<span style="color:{ORANGE};font-weight:600">'
+                                  + html.escape(tr("Only %d of %d backup drives connected",
+                                                   len(all_dests) - len(gone), len(all_dests)))
+                                  + "</span> – " + f'<a href="drives">{html.escape(tr("show which"))}</a>')
+            w.nodrive.setVisible(missing or bool(gone))
             if not connected:
                 hint += " " + tr("Fastest: open “My Mobile Media Backup” on the phone, switch on “Allow backup”"
                                  " and plug in the USB cable (or over the Wi-Fi).")
@@ -2518,6 +2591,35 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             w.button.setToolTip(tr("Same phone, folders and drives as last time – only new photos and "
                                    "videos are copied.") + "\n\n" + hint)
         self._fill_phone_rows()
+
+    def _update_auto_blocks(self):
+        """Only the Auto backup blocks and their "Next step" line of each phone row – cheap, also while
+        a backup runs (no drive search)."""
+        for key, w in getattr(self, "_phone_widgets", {}).items():
+            e = (self.cfg.get("phones") or {}).get(key)
+            if e is None or not hasattr(w, "auto"):
+                continue
+            there = any(os.path.isdir(d) for d in self._backup_drives(key, e))
+            w.auto.update_state(self._auto_reqs(key, e, there),
+                                bool(backuplist.profile(self.cfg, key).get("auto")))
+
+    def _on_phone_modes(self, src, info):
+        """The connected phone app's settings, read again by the poller (2026-12-24)."""
+        if src is not self.source:
+            return
+        for name in ("auto_backup", "unrestricted", "home_wifi"):
+            if name in info and hasattr(src, name):
+                setattr(src, name, info[name])
+        link = getattr(src, "link", None)
+        if link is not None:
+            link.auto_backup = bool(info["auto_backup"])
+        sk = phonelink.state_key(src.device_name or "", info.get("phone_id")
+                                 or (getattr(src, "entry", None) or getattr(link, "entry", None) or {}).get("phone_id"))
+        presence.note_auto(self.cfg, sk, bool(info["auto_backup"]))
+        presence.note_modes(self.cfg, sk, allow=bool(info["auto_backup"]),
+                            homes=int(info.get("home_wifi") or 0) if "home_wifi" in info else None,
+                            unrestricted=bool(info.get("unrestricted")) if "home_wifi" in info else None)
+        self._update_auto_blocks()
 
     def _update_latest(self, key, folders_once=None):
         """"Update backup" of one backup: its standard folders (or `folders_once`) and its drives,
@@ -2571,6 +2673,18 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             except Exception:  # noqa: BLE001
                 attached = set()
         return any(lastbackup._label(d) in attached for d in dests)
+
+    def _missing_drives(self, key, e, attached=None):
+        """The drives of the last backup of `key` that are not there now (neither mounted nor plugged
+        in) – [] when all are there."""
+        dests = self._backup_drives(key, e)
+        gone = [d for d in dests if not os.path.isdir(d)]
+        if gone and attached is None:
+            try:
+                attached = {d["label"] for d in detect_unmounted()}
+            except Exception:  # noqa: BLE001
+                attached = set()
+        return [d for d in gone if lastbackup._label(d) not in (attached or ())]
 
     def _show_missing_drives(self, key, dests=None):
         """The drives of the last backup are not available: which ones, and what to do (user request
@@ -2657,6 +2771,18 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         except Exception:  # noqa: BLE001
             attached = set()
         if any(os.path.isdir(d) or lastbackup._label(d) in attached for d in dests):
+            gone = [d for d in dests if not (os.path.isdir(d) or lastbackup._label(d) in attached)]
+            if gone and not (self._auto_mode or getattr(self, "_one_click", False)):
+                # the last backup went to more drives than are there now: say so (user 2026-12-24)
+                box = QMessageBox(QMessageBox.Question, tr("Update backup"), tr(
+                    "The last backup went to %d backup drives. Not connected now:", len(dests)) + "\n\n" + "\n".join(f"• {d}" for d in gone) + "\n\n" + tr(
+                    "Back up to the connected drive only? The missing drive gets the new photos and "
+                    "videos at a later backup when it is connected again."), parent=self)
+                go = box.addButton(tr("Back up to the connected drive"), QMessageBox.AcceptRole)
+                box.setEscapeButton(box.addButton(QMessageBox.Cancel))
+                box.exec()
+                if box.clickedButton() is not go:
+                    return None
             return dests
         # no search for backup folders here (user request 2026-11-23: only "Add drive…" and
         # "Integrate folders…" look for them) – say which drives are missing
@@ -2910,7 +3036,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         Without a phone it also looks every ~10 s for a paired phone with Wireless debugging
         in the same Wi-Fi and connects it.
         """
-        next_wifi = next_app = next_check = next_ble = next_cable = next_switch = next_status = 0.0
+        next_wifi = next_app = next_check = next_ble = next_cable = next_switch = next_status = next_modes = 0.0
         cable_cache = ""
         while not self._stop.is_set():
             now = time.monotonic()
@@ -2930,6 +3056,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     self._hotspot_info = self._hotspot_check()
                 except Exception:  # noqa: BLE001 - only a progress display
                     self._hotspot_info = None
+            if self.source is not None and not self.connecting and now >= next_modes:
+                next_modes = now + 10             # the phone app's settings (2026-12-24)
+                self._modes_from_phone(self.source)
             if self.source is not None and not self.busy and not self.connecting and now >= next_status:
                 next_status = now + 5             # the connected phone app: counts, "Back up now"
                 self._status_to_phone(self.source)
@@ -3783,7 +3912,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         state = {"keep": current, "dropped": []}
 
         def on_loaded(d, candidates):
-            keep, dropped = _split_by_phone(current, candidates, roots)   # never another phone's
+            # judged by every folder of the phone, also those not offered (no photos/videos, 2026-12-24)
+            keep, dropped = _split_by_phone(current, list(candidates) + list(getattr(candidates, "existing", ())),
+                                            roots)   # never another phone's
             state.update(keep=keep, dropped=dropped)
             if dropped:
                 d.remove(dropped)
@@ -5459,6 +5590,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
     def _periodic(self):
         self._presence_tick()
         if self.busy:
+            self._update_auto_blocks()   # during a backup too (Windows test 2026-12-24: old "Next step")
             return
         self._drives_changed_check()     # drives came or went (VeraCrypt slot, drive letter): scan again
         self.dest_list.update_status()
@@ -5852,15 +5984,37 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             ans = client.request("POST", "/status", {"s": int(since), "f": folders, "r": ready, "k": k}) or {}
             if k and ans.get("k", k) != k:       # the phone has another file list: give it ours (2026-11-23)
                 ans = {**ans, **(client.request("POST", "/known", {"k": k, "d": d}) or {})}
-        except Exception:  # noqa: BLE001 - older phone app / gone: nothing to show
+        except Exception as e:  # noqa: BLE001 - older phone app / gone: say why nothing is counted
+            if key:
+                self._count_why[key] = str(e) or type(e).__name__
             return
         counts = presence.counts_of(ans)
         if key and counts is not None:
             self._new_counts[key] = counts
+            self._count_why.pop(key, None)
+        elif key:              # the phone app could not count (2026-12-24: "Connected" without a number)
+            self._count_why[key] = tr("the phone app could not count them – open the app on the phone and "
+                                      "allow access to all photos and videos")
         want = ans.get("want") or 0
         if want and want != self._want_seen:       # once per tap on the phone
             self._want_seen = want
             self.bridge.phone_wants.emit()
+
+    def _modes_from_phone(self, src):
+        """Background (poller, also during a backup – the client has one connection per thread): the
+        phone app's settings again ("Allow without asking", trusted Wi-Fi, battery). They were read
+        only when it connected; a change on the phone never reached this computer (Windows test
+        2026-12-24). GET /info does not keep the phone awake."""
+        client = (src.client if isinstance(src, CompanionSource)
+                  else getattr(getattr(src, "link", None), "client", None))
+        if client is None:
+            return
+        try:
+            info = client.request("GET", "/info") or {}
+        except Exception:  # noqa: BLE001 - only a display
+            return
+        if isinstance(info, dict) and "auto_backup" in info:
+            self.bridge.phone_modes.emit(src, info)
 
     def _count_here(self, src):
         """Background (poller), a phone without the phone app: "not backed up yet" by the backup's
@@ -5883,6 +6037,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         key, _since, folders, _ready = self._phone_news(src.device_name or "", *self._src_ids(src))
         known = knownlist.load(key) if key else None
         if not known or not folders:
+            if key:           # say so instead of showing nothing (Windows test 2026-12-24)
+                self._count_why[key] = tr("the list of the last backup was not found on this computer") \
+                    if not known else tr("no phone folders are chosen for this backup")
             return
         blob = known["blob"]
         mtp = not isinstance(src, AdbSource)
@@ -5896,6 +6053,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             files, _missing = src.list_files(folders)
         except Exception as e:  # noqa: BLE001 - only a display; the backup reads the phone again
             ui.warn(tr("The phone's file list could not be read: %s", e))
+            if key:
+                self._count_why[key] = str(e) or type(e).__name__
             return
         if self.source is not src:
             return                           # disconnected meanwhile
@@ -5903,6 +6062,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         knownlist.save_phone(key, listed, folders)
         now = knownlist.count(listed, blob)
         self._new_counts[key] = now
+        self._count_why.pop(key, None)
         if before is not None and now != before:
             text = tr("Checked with the phone: %s (the saved list said: %s).",
                       self._counts_text(now), self._counts_text(before))
@@ -6002,6 +6162,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                     tr("Nearby – checked in at %s", time.strftime("%H:%M", time.localtime(h.time))) if h else "")
             if text and news:
                 text += " – " + news
+            elif here and not news and self._count_why.get(key):
+                text += " – " + tr("new photos and videos not counted: %s", self._count_why[key])
             note = self._list_notes.get(key, "") if here else ""
             if note:
                 text = (text + "\n" if text else "") + note

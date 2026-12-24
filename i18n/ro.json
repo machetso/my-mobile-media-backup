@@ -3030,6 +3030,17 @@
   "The last backup of %s was stopped before it was finished.": "Ultimul backup al %s a fost oprit înainte de a se termina.",
   "The phone's folders could not be read: %s": "Folderele telefonului nu au putut fi citite: %s",
   "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Temporizatorul de repaus Windows a fost oprit; acest computer folosește Modern Standby (repaus imediat ce ecranul se stinge), deci ecranul rămâne aprins",
-  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "telefonul nu mai trimite date prin ADB – scoate cablul USB și conectează-l din nou, apoi continuă backupul"
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "telefonul nu mai trimite date prin ADB – scoate cablul USB și conectează-l din nou, apoi continuă backupul",
+  "Create the standard backup folder “%s” in “%s”, or use the chosen folder itself?": "Creez folderul de backup standard „%s” în „%s” sau folosesc chiar folderul ales?",
+  "Create “%s” in it": "Creează „%s” în el",
+  "Use the chosen folder": "Folosește folderul ales",
+  "the phone app could not count them – open the app on the phone and allow access to all photos and videos": "aplicația de pe telefon nu le-a putut număra – deschide aplicația pe telefon și permite accesul la toate fotografiile și videoclipurile",
+  "Back up to the connected drive": "Fă backup pe unitatea conectată",
+  "the list of the last backup was not found on this computer": "lista ultimului backup nu a fost găsită pe acest computer",
+  "no phone folders are chosen for this backup": "nu sunt alese foldere de pe telefon pentru acest backup",
+  "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "Faci backup doar pe unitatea conectată? Unitatea care lipsește primește fotografiile și videoclipurile noi la un backup ulterior, când este conectată din nou.",
+  "new photos and videos not counted: %s": "fotografii și videoclipuri noi nenumărate: %s",
+  "The last backup went to %d backup drives. Not connected now:": "Ultimul backup a fost făcut pe %d unități de backup. Neconectate acum:",
+  "Only %d of %d backup drives connected": "Doar %d din %d unități de backup sunt conectate"
  }
 }

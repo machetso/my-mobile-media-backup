@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.4**
+**Version 0.9.9.5**
 
 Sichert die Fotos und Videos deines Android-Telefons auf ein oder mehrere externe Laufwerke – Datei
 für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem Backup. Für Windows und Linux.
@@ -217,7 +217,7 @@ dem gemerkten Zertifikat), bevor irgendetwas anderes gesendet wird.
 
 **Kamera** fügt den Kamera-Ordner von Android hinzu (`DCIM/Camera`). **Ordner wählen…** listet die
 Ordner des Telefons auf – zum Beispiel Screenshots (`Pictures/Screenshots`, bei Samsung `DCIM/Screenshots`),
-WhatsApp-Bilder, `Movies`, `Download` – oder lässt dich einen eintippen.
+WhatsApp-Bilder, `Movies`, `Download` – oder lässt dich einen eintippen. Angeboten werden nur Ordner mit Fotos oder Videos – keine Sticker, Hintergrundbilder, Sprachnachrichten oder Dokumente.
 
 **Ursprüngliche Ordnerstruktur beibehalten** (Option): Dateien aus anderen Ordnern als dem Kamera-Ordner
 behalten im Backup ihre Ordner, zum Beispiel *Karen / Pixel 10 Pro / Pictures / Screenshots*. Der
@@ -229,7 +229,7 @@ Kamera-Ordner wird immer in Jahres- und Monatsordner sortiert.
 angesteckt, aber noch nicht geöffnet sind (Linux: Sie werden mit einem Klick geöffnet, ohne Passwort).
 *Ordner hinzufügen…* lässt dich einen beliebigen Ordner wählen. Eine Vorschau zeigt genau, wohin die
 Dateien kommen. Bei einem Telefon werden nur die Laufwerke angezeigt, die schon vorher mit ihm genutzt
-wurden, bereits angehakt.
+wurden, bereits angehakt. *Laufwerk hinzufügen…* legt auf dem Laufwerk den Backup-Ordner **MMM_Backup** an; *Ordner hinzufügen…* bietet an, **MMM_Backup** im gewählten Ordner anzulegen oder den gewählten Ordner selbst zu verwenden.
 
 Jedes Laufwerk hat einen **Backup-Plan**:
 
@@ -244,7 +244,7 @@ dem anderen.
 
 ### Was auf dem Laufwerk liegt
 
-* **PhoneBackups** – der Ordner auf dem Laufwerk
+* **MMM_Backup** – der Ordner auf dem Laufwerk
   * **Karen** – ein Ordner pro Besitzer
     * **Pixel 10 Pro** – das Backup dieses Telefons
       * **Logs** – die Berichte (`.txt`, `.html`, `.csv`), z. B. *Backup Pixel 10 Pro Karen 2026-11-02*

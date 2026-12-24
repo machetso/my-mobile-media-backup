@@ -2904,6 +2904,17 @@
   "The last backup of %s was stopped before it was finished.": "La dernière sauvegarde de %s a été arrêtée avant la fin.",
   "The phone's folders could not be read: %s": "Les dossiers du téléphone n’ont pas pu être lus : %s",
   "Windows sleep timer paused; this computer uses Modern Standby (standby as soon as the screen switches off), so the screen stays on": "Minuterie de veille de Windows en pause ; cet ordinateur utilise Modern Standby (veille dès que l’écran s’éteint), l’écran reste donc allumé",
-  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "le téléphone n’envoie plus de données via ADB – débranche le câble USB et rebranche-le, puis reprends la sauvegarde"
+  "the phone sends no data over ADB any more – unplug the USB cable and plug it in again, then continue the backup": "le téléphone n’envoie plus de données via ADB – débranche le câble USB et rebranche-le, puis reprends la sauvegarde",
+  "Create the standard backup folder “%s” in “%s”, or use the chosen folder itself?": "Créer le dossier de sauvegarde standard « %s » dans « %s », ou utiliser le dossier choisi lui-même ?",
+  "Create “%s” in it": "Créer « %s » dedans",
+  "Use the chosen folder": "Utiliser le dossier choisi",
+  "the phone app could not count them – open the app on the phone and allow access to all photos and videos": "l’app du téléphone n’a pas pu les compter – ouvrez l’app sur le téléphone et autorisez l’accès à toutes les photos et vidéos",
+  "Back up to the connected drive": "Sauvegarder sur le disque connecté",
+  "the list of the last backup was not found on this computer": "la liste de la dernière sauvegarde est introuvable sur cet ordinateur",
+  "no phone folders are chosen for this backup": "aucun dossier du téléphone n’est choisi pour cette sauvegarde",
+  "Back up to the connected drive only? The missing drive gets the new photos and videos at a later backup when it is connected again.": "Sauvegarder uniquement sur le disque connecté ? Le disque manquant recevra les nouvelles photos et vidéos lors d’une sauvegarde ultérieure, quand il sera de nouveau connecté.",
+  "new photos and videos not counted: %s": "nouvelles photos et vidéos non comptées : %s",
+  "The last backup went to %d backup drives. Not connected now:": "La dernière sauvegarde a été faite sur %d disques de sauvegarde. Non connectés maintenant :",
+  "Only %d of %d backup drives connected": "Seulement %d disques de sauvegarde sur %d connectés"
  }
 }

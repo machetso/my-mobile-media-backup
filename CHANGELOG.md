@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.9.5] - 2026-12-24
+
+- **The start page follows the phone.** Changes in the phone app (for example *Allow without
+  asking*) show up on the computer within seconds – also during a backup. The Auto backup steps
+  and the *Next step* line are no longer stuck at an old state.
+- **A missing backup drive is pointed out.** When the last backup went to two drives and only one
+  is connected, the start page says so, and *Update backup* asks before it backs up to the connected
+  drive only.
+- **When new photos cannot be counted, the start page says why**, instead of only “Connected”.
+- **Standard backup folder “MMM_Backup”.** *Add drive…* creates it on the drive at once;
+  *Add folder…* offers to create it in the chosen folder or to use the chosen folder itself.
+- **Only photo and video folders are offered** when choosing phone folders – no WhatsApp
+  stickers, wallpapers, voice messages, documents or backups.
+
 ## [0.9.9.4] - 2026-12-20
 
 - **Windows: backups over the USB cable work again, and faster.** adb on Windows changed the line

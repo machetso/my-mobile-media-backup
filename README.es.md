@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.4**
+**Versión 0.9.9.5**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
@@ -222,7 +222,7 @@ certificado recordado) antes de enviar nada más.
 
 **Cámara** añade la carpeta de la cámara de Android (`DCIM/Camera`). **Elegir carpetas…** muestra las
 carpetas del teléfono (por ejemplo, capturas de pantalla (`Pictures/Screenshots`, en Samsung
-`DCIM/Screenshots`), imágenes de WhatsApp, `Movies`, `Download`) o te deja escribir una.
+`DCIM/Screenshots`), imágenes de WhatsApp, `Movies`, `Download`) o te deja escribir una. Solo se ofrecen carpetas con fotos o vídeos: nada de stickers, fondos de pantalla, mensajes de voz ni documentos.
 
 **Mantener la estructura de carpetas original** (opción): los archivos de carpetas distintas de la
 carpeta de la cámara conservan sus carpetas en la copia, por ejemplo *Karen / Pixel 10 Pro /
@@ -233,7 +233,7 @@ Pictures / Screenshots*. La carpeta de la cámara siempre se ordena en carpetas 
 *Añadir unidad…* muestra las unidades externas conectadas, también las que están enchufadas pero
 todavía no abiertas (Linux: se abren con un clic, sin contraseña). *Añadir carpeta…* te deja elegir
 cualquier carpeta. Una vista previa muestra exactamente dónde irán los archivos. Un teléfono muestra
-solo las unidades que ya se usaron con él, ya marcadas.
+solo las unidades que ya se usaron con él, ya marcadas. *Añadir unidad…* crea la carpeta de copia **MMM_Backup** en la unidad; *Añadir carpeta…* ofrece crear **MMM_Backup** dentro de la carpeta elegida o usar la carpeta elegida tal cual.
 
 Cada unidad tiene un **plan de copia**:
 
@@ -247,7 +247,7 @@ Se pueden combinar, por ejemplo *Simple* en una unidad y *Abuelo-Padre-Hijo* en 
 
 ### Qué hay en la unidad
 
-* **PhoneBackups**: la carpeta en la unidad
+* **MMM_Backup**: la carpeta en la unidad
   * **Karen**: una carpeta por propietario
     * **Pixel 10 Pro**: la copia de este teléfono
       * **Logs**: los informes (`.txt`, `.html`, `.csv`), p. ej. *Backup Pixel 10 Pro Karen 2026-11-02*

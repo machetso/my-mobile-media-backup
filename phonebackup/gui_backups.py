@@ -2758,7 +2758,7 @@ class BackupsTabMixin:
         box = QVBoxLayout()
         box.addLayout(form)
         self.import_dest_list = g.LocationList(
-            self.cfg, "destinations", "import_selected_destinations", True, "PhoneBackups",
+            self.cfg, "destinations", "import_selected_destinations", True, backuplist.STANDARD_FOLDER,
             tr("Tick the drive(s) to write the new backup to – all ticked drives at the same time."),
             plans_column=True)
         self.import_dest_list.changed.connect(self._update_import_preview)
