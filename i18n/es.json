@@ -1273,7 +1273,7 @@
   "Paired computers": "Equipos emparejados",
   "Version %s": "Versión %s",
   "System (%s)": "Sistema (%s)",
-  "Klingon": "Klingon",
+  "Klingon": "klingon",
   "The computer answered %d.": "El equipo respondió %d.",
   "Could not reach the computer (%s): %s": "No se pudo conectar con el equipo (%s): %s",
   "Computer %s is reading the file list …": "El equipo %s está leyendo la lista de archivos …",
@@ -2920,6 +2920,7 @@
   "Also back up the pictures and videos of messengers (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)": "Copiar también las imágenes y vídeos de mensajería (WhatsApp, Signal, Threema, Telegram, Facebook Messenger)",
   "Only pictures and videos – no voice messages, documents, stickers or backups. Signal, Threema, Telegram and Messenger: only what was saved to the gallery.": "Solo imágenes y vídeos: nada de mensajes de voz, documentos, stickers ni copias de seguridad. Signal, Threema, Telegram y Messenger: solo lo guardado en la galería.",
   "(no messenger folders found on this phone)": "(no se encontraron carpetas de mensajería en este teléfono)",
-  "Found on the phone:": "Encontradas en el teléfono:"
+  "Found on the phone:": "Encontradas en el teléfono:",
+  "Hebrew": "hebreo"
  }
 }

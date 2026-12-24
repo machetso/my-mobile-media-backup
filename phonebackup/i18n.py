@@ -63,6 +63,19 @@ def languages() -> list[Language]:
     return _languages
 
 
+# languages whose own name most people cannot read: the menu adds the name in the current
+# language – "עברית (Hebrew)", "tlhIngan Hol (Klingonisch)" (user request, again 2026-12-24)
+EXPLAINED = {"he": "Hebrew", "tlh": "Klingon"}
+
+
+def menu_name(lang: "Language") -> str:
+    """The name of `lang` in the language menus."""
+    en = EXPLAINED.get(lang.code)
+    if not en or current().code == lang.code:
+        return lang.name
+    return f"{lang.name} ({tr(en)})"
+
+
 def system_code() -> str:
     """The computer's language (2-letter code), '' if unknown."""
     for var in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):

@@ -612,7 +612,7 @@ class MainActivity : ComponentActivity() {
         val phone = Locale.getDefault().getDisplayLanguage(Locale.getDefault()) +
             if (I18n.phoneLanguage == null) " → English" else ""
         val choices = listOf(I18n.SYSTEM to tr("System (%s)", phone)) +
-            I18n.languages.map { it.code to (if (it.code == "tlh") "${it.name} (${tr("Klingon")})" else it.name) }
+            I18n.languages.map { it.code to I18n.menuName(it) }
         Box {
             Globe { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

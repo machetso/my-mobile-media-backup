@@ -1481,7 +1481,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         group = QActionGroup(menu)
         stored = i18n.stored_choice(self.cfg)
         choices = [(tr("System language (%s)", i18n.resolve(i18n.SYSTEM).name), i18n.SYSTEM)]
-        choices += [(lang.name, lang.code) for lang in i18n.languages()]
+        choices += [(i18n.menu_name(lang), lang.code) for lang in i18n.languages()]
         for label, code in choices:
             act = menu.addAction(label)
             act.setCheckable(True)
@@ -2023,7 +2023,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         stored = i18n.stored_choice(self.cfg)
         self.lang_combo.addItem(tr("System language (%s)", i18n.resolve(i18n.SYSTEM).name), i18n.SYSTEM)
         for lang in i18n.languages():
-            self.lang_combo.addItem(lang.name, lang.code)
+            self.lang_combo.addItem(i18n.menu_name(lang), lang.code)
         idx = self.lang_combo.findData(stored)
         self.lang_combo.setCurrentIndex(idx if idx >= 0 else 0)
         self.lang_combo.currentIndexChanged.connect(lambda _i: self._choose_language(self.lang_combo.currentData()))

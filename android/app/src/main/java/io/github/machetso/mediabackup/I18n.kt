@@ -46,6 +46,15 @@ object I18n {
             return languages.firstOrNull { it.code == code }
         }
 
+    /** Names most people cannot read get the name in the current language: "עברית (Hebrew)",
+     *  "tlhIngan Hol (Klingonisch)" – as on the computer (user request, again 2026-12-24). */
+    private val EXPLAINED = mapOf("he" to "Hebrew", "tlh" to "Klingon")
+
+    fun menuName(lang: Language): String {
+        val en = EXPLAINED[lang.code] ?: return lang.name
+        return if (current.code == lang.code) lang.name else "${lang.name} (${tr(en)})"
+    }
+
     val german: Boolean get() = current.code == "de"
     val locale: Locale get() = current.locale
     val decimal: Char get() = DecimalFormatSymbols.getInstance(locale).decimalSeparator
