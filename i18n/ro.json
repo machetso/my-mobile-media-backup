@@ -3053,6 +3053,22 @@
   "Updated automatically from version %s to %s.": "Actualizat automat de la versiunea %s la %s.",
   "Looking for a new version did not work: %s": "Căutarea unei versiuni noi nu a reușit: %s",
   "The automatic update did not work: %s – it is tried again later.": "Actualizarea automată nu a reușit: %s – se va încerca din nou mai târziu.",
-  "Folders on the phone:": "Foldere de pe telefon:"
+  "Folders on the phone:": "Foldere de pe telefon:",
+  "Average while copying": "Media în timpul copierii",
+  "Speed": "Viteză",
+  "%s in %s (%s/s while busy)": "%s în %s (%s/s în timpul copierii)",
+  "Back up over the USB cable and the phone app over Wi-Fi at the same time (faster; if one connection is lost, the other goes on)": "Copie de rezervă prin cablul USB și prin aplicația telefonului pe Wi-Fi în același timp (mai rapid; dacă o conexiune se pierde, cealaltă continuă)",
+  "Connection lost – the backup waits": "Conexiune pierdută – copia de rezervă așteaptă",
+  "Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.": "Conectează din nou cablul sau lasă telefonul în Wi-Fi – copia de rezervă continuă singură.",
+  "working out the time left …": "se calculează timpul rămas …",
+  "%s found over Wi-Fi as well – it copies at the same time as the cable …": "%s găsit și pe Wi-Fi – copiază în același timp cu cablul …",
+  "Also copying over %s at the same time.": "Copiază în același timp și prin %s.",
+  "Close": "Închide",
+  "%s: %s + %s at the same time (after %d of %d files)": "%s: %s + %s în același timp (după %d din %d fișiere)",
+  "%s is used too – the files now come over two connections at the same time.": "Se folosește și %s – fișierele vin acum prin două conexiuni în același timp.",
+  "Could not tell the phone app about the connection change: %s": "Aplicația telefonului nu a putut fi anunțată despre schimbarea conexiunii: %s",
+  "The connection %s was lost – the backup continues over %s.": "Conexiunea %s s-a pierdut – copia de rezervă continuă prin %s.",
+  "%s: %s lost – continued over %s": "%s: %s pierdută – continuat prin %s",
+  "Speed over time (MB/s)": "Viteza în timp (MB/s)"
  }
 }

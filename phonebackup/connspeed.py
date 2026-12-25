@@ -107,10 +107,33 @@ def faster_than(rows, current_key):
     return None
 
 
-def remember(cfg, key, nbytes, seconds):
+# a backup takes longer than its bytes over the connection: the file list, the check of every copy
+# on every drive, the reports. Until a whole backup over a connection was measured: this factor
+# (user 2026-12-24: "about 11 minutes", it took 17)
+OVERALL_FACTOR = 1.55
+
+
+def backup_mbs(cfg, key, usb_mbit=None, wifi_mbit=None):
+    """MB/s of a WHOLE backup over this connection – for the time estimates."""
+    got = (cfg.get("backup_speed") or {}).get(key)
+    if got:
+        return float(got)
+    return round(estimate(key, usb_mbit, wifi_mbit, cfg.get("speed_seen")) / OVERALL_FACTOR, 1)
+
+
+def remember_backup(cfg, key, nbytes, seconds):
+    """The speed of a whole backup (start to report) – the next time estimate uses it."""
+    return remember(cfg, key, nbytes, seconds, "backup_speed")
+
+
+def remember(cfg, key, nbytes, seconds, store="speed_seen"):
     """Keep the real speed of a longer backup (the next estimate uses it)."""
     if key and seconds >= 20 and nbytes >= 100 * 1024 * 1024:
-        cfg.setdefault("speed_seen", {})[key] = round(nbytes / seconds / 1e6, 1)
+        seen = cfg.setdefault(store, {})
+        now = nbytes / seconds / 1e6
+        old = seen.get(key)
+        # several backups count, the newest most (one slow or fast run does not swing it)
+        seen[key] = round(now if not old else 0.6 * now + 0.4 * float(old), 1)
         return True
     return False
 

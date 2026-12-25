@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.6**
+**Version 0.9.9.7**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
@@ -89,6 +89,9 @@ polbe'lu' wej*, 'ej wa' Hot yap. **ghaH ta' polghach** chu'lu'chugh, Hot poQbe'l
 ghun reH **rarghach nomqu' tu'bogh** lo'. Wi-Fi polghach poHvIS USB tlheghDaq HablI' tu'lu'chugh,
 tlhegh Dung polghach taH. **rarghachmey DuHbogh** HablI' ghoSmeH Hoch mIw Do Daj je 'agh;
 **rarghach nomqu' yInej** tlhegh, Wi-Fi, Bluetooth je nID.
+
+HablI' tlhegh Daq **'ej** HablI' ghun Wi-Fi Dung tu'lu'chugh, cha' lI' rap poH – nom law'.
+rarghach wa' chImchugh, latlh ruch; cha' chImchugh, HablI' loS polghach.
 
 | rarghach | Do |
 |---|---|

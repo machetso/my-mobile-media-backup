@@ -743,8 +743,11 @@ class Prefetcher:
                     self.cond.wait()
                 if self.stopped or self.next >= len(self.groups):
                     return
-                group = self.groups[self.next]
+                # files another connection took meanwhile are not fetched (parallel mode, 2026-12-24)
+                group = [f for f in self.groups[self.next] if f.rel in self.wanted]
                 self.next += 1
+                if not group:
+                    continue
                 size = sum(f.size for f in group)
                 self.in_memory += size
             try:
@@ -756,7 +759,8 @@ class Prefetcher:
                     return
                 for f in group:
                     data = got.get(f.rel)
-                    if not isinstance(data, (bytes, bytearray)) or len(data) != f.size:
+                    if not isinstance(data, (bytes, bytearray)) or len(data) != f.size \
+                            or f.rel not in self.wanted:
                         data = None
                         self.in_memory -= f.size
                     self.done[f.rel] = data
@@ -779,6 +783,16 @@ class Prefetcher:
                 self.in_memory -= sf.size
                 self.cond.notify_all()
             return data
+
+    def forget(self, rels):
+        """These files are copied over another connection: not fetched here (or freed)."""
+        with self.cond:
+            for rel in rels:
+                self.wanted.discard(rel)
+                data = self.done.pop(rel, None)
+                if data is not None:
+                    self.in_memory -= len(data)
+            self.cond.notify_all()
 
     def stop(self):
         with self.cond:

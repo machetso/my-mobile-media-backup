@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.6**
+**Versión 0.9.9.7**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
@@ -101,6 +101,10 @@ El programa usa siempre la **conexión más rápida que encuentra**. Si el telé
 USB durante una copia por Wi-Fi, la copia continúa por el cable. **Conexiones posibles** muestra
 todas las formas de llegar al teléfono con su velocidad; **Buscar la conexión más rápida** comprueba
 el cable, el Wi-Fi y el Bluetooth.
+
+Si el teléfono está en el cable **y** la app del teléfono se alcanza por Wi-Fi, ambos copian a la
+vez – más rápido. Si se pierde una conexión, sigue la otra; si se pierden las dos, la copia espera
+al teléfono.
 
 | Conexión | Velocidad |
 |---|---|

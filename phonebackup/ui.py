@@ -319,6 +319,11 @@ class Progress:
             if not self.total_bytes and self.files:          # a step that only counts files
                 rate = self.files / max(now - self.start, 0.001)
                 remaining = (self.total_files - self.files) / rate
+            # no time left until it can be realistic: the first seconds of a step (file list,
+            # checks) gave hours that counted down very fast (user 2026-12-24) – None = "estimating"
+            el = now - self.start
+            if el < 5 or (pct < 3 and el < 20):
+                remaining = None
             active = list(self._active.values()) or ([current] if current else [])
             files = self.files
             status = self._status
@@ -327,7 +332,8 @@ class Progress:
                 status = f"{status} {min(100.0 * sdone / stot, 100.0):.0f} %"
         line = "  " + tr("%5.1f%%  %d/%d files  %s/%s  %s/s  ETA %s  %s", pct, files,
                          self.total_files, human_size(self.bytes), human_size(self.total_bytes),
-                         human_size(speed), human_duration(remaining), status or ", ".join(active))
+                         human_size(speed), human_duration(remaining) if remaining is not None else "…",
+                         status or ", ".join(active))
         lines = getattr(self, "lines", None)
         if _handler:
             _handler.progress({"files": files, "total_files": self.total_files, "lines": lines() if lines else None,

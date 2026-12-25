@@ -2928,6 +2928,22 @@
   "Updated automatically from version %s to %s.": "Automatisch von Version %s auf %s aktualisiert.",
   "Looking for a new version did not work: %s": "Die Suche nach einer neuen Version hat nicht geklappt: %s",
   "The automatic update did not work: %s – it is tried again later.": "Das automatische Update hat nicht geklappt: %s – es wird später noch einmal versucht.",
-  "Folders on the phone:": "Ordner auf dem Telefon:"
+  "Folders on the phone:": "Ordner auf dem Telefon:",
+  "Average while copying": "Durchschnitt beim Kopieren",
+  "Speed": "Geschwindigkeit",
+  "%s in %s (%s/s while busy)": "%s in %s (%s/s während der Übertragung)",
+  "Back up over the USB cable and the phone app over Wi-Fi at the same time (faster; if one connection is lost, the other goes on)": "Gleichzeitig über das USB-Kabel und über die Telefon-App im Wi-Fi sichern (schneller; fällt eine Verbindung weg, geht es über die andere weiter)",
+  "Connection lost – the backup waits": "Verbindung unterbrochen – das Backup wartet",
+  "Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.": "Stecke das Kabel wieder ein oder lass das Telefon im Wi-Fi – das Backup geht von selbst weiter.",
+  "working out the time left …": "die Restzeit wird ermittelt …",
+  "%s found over Wi-Fi as well – it copies at the same time as the cable …": "%s auch über Wi-Fi gefunden – es kopiert gleichzeitig mit dem Kabel …",
+  "Also copying over %s at the same time.": "Kopiert gleichzeitig auch über %s.",
+  "Close": "Schließen",
+  "%s: %s + %s at the same time (after %d of %d files)": "%s: %s + %s gleichzeitig (nach %d von %d Dateien)",
+  "%s is used too – the files now come over two connections at the same time.": "%s wird zusätzlich genutzt – die Dateien kommen jetzt gleichzeitig über zwei Verbindungen.",
+  "Could not tell the phone app about the connection change: %s": "Die Telefon-App konnte nicht über den Verbindungswechsel informiert werden: %s",
+  "The connection %s was lost – the backup continues over %s.": "Die Verbindung %s ist weggefallen – das Backup läuft über %s weiter.",
+  "%s: %s lost – continued over %s": "%s: %s unterbrochen – weiter über %s",
+  "Speed over time (MB/s)": "Geschwindigkeit im Verlauf (MB/s)"
  }
 }

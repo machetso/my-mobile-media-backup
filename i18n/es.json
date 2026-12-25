@@ -2927,6 +2927,22 @@
   "Updated automatically from version %s to %s.": "Actualizado automáticamente de la versión %s a la %s.",
   "Looking for a new version did not work: %s": "No se pudo buscar una versión nueva: %s",
   "The automatic update did not work: %s – it is tried again later.": "La actualización automática no funcionó: %s. Se intentará de nuevo más tarde.",
-  "Folders on the phone:": "Carpetas del teléfono:"
+  "Folders on the phone:": "Carpetas del teléfono:",
+  "Average while copying": "Media durante la copia",
+  "Speed": "Velocidad",
+  "%s in %s (%s/s while busy)": "%s en %s (%s/s mientras copiaba)",
+  "Back up over the USB cable and the phone app over Wi-Fi at the same time (faster; if one connection is lost, the other goes on)": "Hacer la copia por el cable USB y por la app del teléfono en Wi-Fi a la vez (más rápido; si se pierde una conexión, sigue la otra)",
+  "Connection lost – the backup waits": "Conexión perdida – la copia espera",
+  "Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.": "Vuelve a conectar el cable o deja el teléfono en la Wi-Fi – la copia continúa sola.",
+  "working out the time left …": "calculando el tiempo restante …",
+  "%s found over Wi-Fi as well – it copies at the same time as the cable …": "%s también encontrado por Wi-Fi – copia a la vez que el cable …",
+  "Also copying over %s at the same time.": "También copia por %s al mismo tiempo.",
+  "Close": "Cerrar",
+  "%s: %s + %s at the same time (after %d of %d files)": "%s: %s + %s a la vez (después de %d de %d archivos)",
+  "%s is used too – the files now come over two connections at the same time.": "También se usa %s – los archivos llegan ahora por dos conexiones a la vez.",
+  "Could not tell the phone app about the connection change: %s": "No se pudo avisar a la app del teléfono del cambio de conexión: %s",
+  "The connection %s was lost – the backup continues over %s.": "Se perdió la conexión %s – la copia continúa por %s.",
+  "%s: %s lost – continued over %s": "%s: %s perdida – continuó por %s",
+  "Speed over time (MB/s)": "Velocidad a lo largo del tiempo (MB/s)"
  }
 }

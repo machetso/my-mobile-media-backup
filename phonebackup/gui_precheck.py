@@ -25,7 +25,7 @@ def _speed(src, cfg):
             wifi = connspeed.wifi_link_mbit()
     except Exception:  # noqa: BLE001
         pass
-    return connspeed.estimate(key, usb_mbit=usb, wifi_mbit=wifi, seen=cfg.get("speed_seen")), key
+    return connspeed.backup_mbs(cfg, key, usb_mbit=usb, wifi_mbit=wifi), key
 
 
 class PrecheckDialog(QDialog):
@@ -69,6 +69,7 @@ class PrecheckDialog(QDialog):
         self.skip_btn = QPushButton(tr("Skip check – start now"))
         self.skip_btn.setToolTip(tr("Start the backup right away; it works out the new files itself."))
         cancel = QPushButton(tr("Cancel"))
+        self.cancel_btn = cancel
         box.addButton(self.start_btn, QDialogButtonBox.AcceptRole)
         box.addButton(self.skip_btn, QDialogButtonBox.ActionRole)
         box.addButton(cancel, QDialogButtonBox.RejectRole)
@@ -106,9 +107,14 @@ class PrecheckDialog(QDialog):
         self.bar.setRange(0, max(total, 1))
         self.bar.setValue(done)
         text = tr("Comparing %d photos/videos with the backup …", total)
-        el = time.monotonic() - self._t0
-        if done and total > done and el > 2:
-            text += " " + tr("about %s left", ui.human_duration(el / done * (total - done)))
+        # the time left from the comparing alone – reading the file list before it is not part of it
+        # (user 2026-12-24: hours at first that counted down very fast)
+        if getattr(self, "_cmp0", None) is None:
+            self._cmp0 = (time.monotonic(), done)
+        el = time.monotonic() - self._cmp0[0]
+        did = done - self._cmp0[1]
+        if did > 0 and total > done and el >= 3 and done >= total * 0.05:
+            text += " " + tr("about %s left", ui.human_duration(el / did * (total - done)))
         self.status.setText(text)
         self._fit()
 
@@ -151,6 +157,13 @@ class PrecheckDialog(QDialog):
         self.result.setText(describe(res, mbs, key))
         self.result.show()
         self.skip_btn.hide()
+        if not (res.new or res.from_drive or res.maybe_there):
+            # nothing to do: no Start button (user 2026-12-24), only "Close"
+            self.cancel_btn.setText(tr("Close"))
+            self.cancel_btn.setDefault(True)
+            self.cancel_btn.setFocus()
+            self._fit()
+            return
         self.start_btn.show()
         self.start_btn.setDefault(True)
         self.start_btn.setFocus()

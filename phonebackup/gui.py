@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QActionGroup, QColor, QDesktopServices, QIcon, QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import (QProxyStyle, QAbstractItemView, QFrame, QApplication, QBoxLayout, QButtonGroup, QCheckBox, QComboBox,
+from PySide6.QtWidgets import (QProxyStyle, QScrollBar, QAbstractItemView, QFrame, QApplication, QBoxLayout, QButtonGroup, QCheckBox, QComboBox,
                                QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox,
                                QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
@@ -139,6 +139,48 @@ GREEN, ORANGE, RED, GRAY = "#1f8a4c", "#c76a00", "#c62828", "#808080"
 # the headline only says the way (user 2026-11-23: "Wi-Fi" – the protocol is the line below)
 CONN_SHORT = {"adb_app": N_("USB cable"), "adb_manual": N_("USB cable"), "wifi_adb": N_("Wi-Fi"),
               "app_wifi": N_("Wi-Fi"), "mtp": N_("USB cable")}
+
+
+class _CompactTree(QTreeWidget):
+    """A list that asks for little height: it still grows into free space, but a full-screen page
+    no longer needs a scroll bar just for its preferred height (user 2026-12-24, Windows)."""
+    def sizeHint(self):
+        s = super().sizeHint()
+        s.setHeight(min(s.height(), 96))
+        return s
+
+
+class _CompactList(QListWidget):
+    def sizeHint(self):
+        s = super().sizeHint()
+        s.setHeight(min(s.height(), 80))
+        return s
+
+
+class _BusyFilter(QObject):
+    """While a job runs: no clicks or key presses reach the pages, but scrolling does (wheel,
+    scroll bars). Windows opened by the job are not inside the pages and work as usual."""
+    def __init__(self, pages):
+        super().__init__(pages)
+        from PySide6.QtCore import QEvent
+        self.pages = pages
+        self.blocked = {QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick,
+                        QEvent.KeyPress, QEvent.KeyRelease, QEvent.ContextMenu, QEvent.Drop}
+
+    def eventFilter(self, obj, ev):
+        try:
+            if ev.type() not in self.blocked or not isinstance(obj, QWidget):
+                return False
+            if obj is not self.pages and not self.pages.isAncestorOf(obj):
+                return False
+        except RuntimeError:                    # the window is being closed
+            return False
+        w = obj
+        while w is not None and w is not self.pages:
+            if isinstance(w, QScrollBar):
+                return False                    # dragging / clicking a scroll bar
+            w = w.parentWidget()
+        return True                             # keys too: arrows would change a list's selection
 
 
 class WrapCheck(QWidget):
@@ -284,6 +326,7 @@ class Bridge(QObject):
     ble_seen = Signal(object)
     conn_probe = Signal(object)       # background check: which connections are possible (connspeed)
     conn_step = Signal(str)           # what the program is doing while it connects (user 2026-11-17)
+    backup_conn = Signal(object)      # running backup: its connection now (None = lost, waiting)
     phone_wants = Signal()            # "Back up now" was tapped on the connected phone (2026-11-20)
     hello = Signal(object)            # a paired phone checked in (hello.Hello, battery-saving 2026-11-23)
     list_changed = Signal(str, str)   # the phone's real file list differs from the saved one: (key, text)
@@ -381,7 +424,7 @@ class LocationList(QWidget):
         self.added = []             # added while the filter is on: stay visible
         self.check = None           # callable(path, others) -> why it is refused ("" = fine), 2026-11-23
 
-        self.tree = QTreeWidget()
+        self.tree = _CompactTree()
         # backup drives: short name + plan first, the full folder last (long paths scroll sideways)
         if plans_column:
             self.col_status, self.col_free, self.col_plan, self.col_path = 2, 3, 1, 4
@@ -390,7 +433,7 @@ class LocationList(QWidget):
             self.col_status, self.col_free, self.col_plan, self.col_path = 1, 2, None, None
             self.tree.setHeaderLabels([tr("Folder"), tr("Status"), tr("Free space")])
         self.tree.setRootIsDecorated(False)
-        self.tree.setMinimumHeight(110)
+        self.tree.setMinimumHeight(84)
         # long folder names: the column is as wide as the name and the list scrolls sideways;
         # status and free space only as wide as needed (user request 2026-11-04)
         h = self.tree.header()
@@ -1193,6 +1236,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.bridge.done.connect(self._on_done)
         self.bridge.adb_state.connect(self._on_adb_state)
         self.bridge.conn_step.connect(self._conn_step)
+        self.bridge.backup_conn.connect(self._on_backup_conn)
         self.bridge.companion_found.connect(self._on_companion_found)
         self.bridge.companion_lost.connect(self._on_companion_lost)
         self.bridge.phone_wants.connect(self._on_phone_wants)
@@ -1750,6 +1794,13 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         self.debug_off_check.setChecked(bool(self.cfg.get("debugging_off_after", True)))
         self.debug_off_check.toggled.connect(self._debug_off_changed)
         phone_box.addWidget(self.debug_off_check)
+        # cable and phone app over Wi-Fi at the same time (user request 2026-12-24)
+        self.parallel_check = WrapCheck(tr("Back up over the USB cable and the phone app over Wi-Fi at "
+                                           "the same time (faster; if one connection is lost, the other "
+                                           "goes on)"))
+        self.parallel_check.setChecked(bool(self.cfg.get("parallel_connections", True)))
+        self.parallel_check.toggled.connect(self._parallel_changed)
+        phone_box.addWidget(self.parallel_check)
         self.connect_btn = QPushButton(tr("Connect phone"))
         self.connect_btn.setToolTip(tr("Tries ADB first; if that does not work, the MTP fallback."))
         self.connect_btn.clicked.connect(self._connect_manual)
@@ -1810,8 +1861,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         adv_box.setContentsMargins(0, 0, 0, 0)
         phone_box.removeWidget(self.conn_overview)
         phone_box.removeWidget(self.debug_off_check)
+        phone_box.removeWidget(self.parallel_check)
         adv_box.addWidget(self.conn_overview)
         adv_box.addWidget(self.debug_off_check)
+        adv_box.addWidget(self.parallel_check)
         for row in ((self.fastest_btn, self.guide_btn),
                     (self.app_btn, self.wifi_pair_btn, self.hotspot_btn),
                     (self.connect_btn,)):
@@ -1829,7 +1882,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         lay.addWidget(_group(tr("Phone connection"), phone_box))
 
         fl = QHBoxLayout()
-        self.folder_list = QListWidget()
+        self.folder_list = _CompactList()
         self.folder_list.setMaximumHeight(110)
         # several at once: Ctrl/Shift-click, "Select all" (user request 2026-11-04)
         self.folder_list.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -2272,7 +2325,19 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         """quiet: a short job the status line at the top explains already (connecting the phone):
         no progress bar and no "Working …" at the bottom (user 2026-11-19)."""
         self.busy = busy
-        self.pages.setEnabled(not busy)
+        # while a job runs the pages can still be scrolled – only clicks and typing are held back
+        # (user 2026-12-24: during an import nothing could be scrolled; setEnabled(False) also
+        # switched off the scroll bars and the mouse wheel)
+        if busy and getattr(self, "_busy_filter", None) is None:
+            self._busy_filter = _BusyFilter(self.pages)
+            QApplication.instance().installEventFilter(self._busy_filter)
+        elif not busy and getattr(self, "_busy_filter", None) is not None:
+            QApplication.instance().removeEventFilter(self._busy_filter)
+            self._busy_filter = None
+        if busy:
+            self.pages.setCursor(Qt.BusyCursor)    # a click does nothing now: the pointer says why
+        else:
+            self.pages.unsetCursor()
         self.cancel_btn.setEnabled(busy)
         self.progress.setVisible(busy and not quiet)
         if not busy and self.progress_label.text() == tr("Working …"):
@@ -2317,7 +2382,9 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             return QFileDialog.getExistingDirectory(self, args[0], str(Path.home())) or ""
         if kind == "install":                 # installing on the phone: always asked, clearly
             title, text, details, never_key = args
-            self.showNormal()
+            # only out of the task bar – a maximized window stays maximized (user 2026-12-24, Windows:
+            # updating the phone app from the settings made it a small window)
+            self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
             self.raise_()
             self.activateWindow()
             d = html.escape(details).replace("\n", "<br>")
@@ -2385,7 +2452,8 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 + ", <b>" + tr("%s to go", f"{to_go:,}") + "</b><br>"
                 + ((tr("%s of %s", ui.human_size(d["bytes"]), ui.human_size(tb)) + "  ·  "
                     + f"<b>{ui.human_size(d['speed'])}/s</b>  ·  ") if tb else "")   # files only: no 0 B
-                + tr("about %s left", ui.human_duration(d["eta"])))
+                + (tr("about %s left", ui.human_duration(d["eta"])) if d.get("eta") is not None
+                   else tr("working out the time left …")))
         active = d.get("active") or ([d["current"]] if d.get("current") else [])
         if d.get("status"):                  # the check after a file, waiting for the phone (2026-12-13)
             line += f"<br><span style='color:{ORANGE}'>{html.escape(d['status'])}</span>"
@@ -2478,6 +2546,25 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         for banner in (self.phone_status, self.home_status):
             banner.show_level("possible", head, detail)
 
+    def _on_backup_conn(self, src):
+        """A running backup changed its connection (src) or lost it (None): the status always says
+        how the phone is connected right now (user 2026-12-24: "connecting" stayed after the cable
+        was plugged in again)."""
+        self._lost_shown = src is None and self.busy
+        if not self.busy:
+            return
+        if src is None:
+            self._step_t0 = None
+            if hasattr(self, "_step_timer"):
+                self._step_timer.stop()
+            head = tr("Connection lost – the backup waits")
+            text = tr("Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.")
+            for banner in (self.phone_status, self.home_status):
+                banner.show_level("possible", head, text)
+            return
+        self.source = src
+        self._set_phone_status(self._conn_subtitle(src), GREEN)
+
     def _end_conn_steps(self):
         """Back to the normal status (the last one set)."""
         if getattr(self, "_step_t0", None) is None:
@@ -2504,6 +2591,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             # connected: ONLY what connection it is and whether the transfer is verified – whatever
             # was passed (user request 2026-11-23, asked three times)
             text = self._conn_subtitle(self.source)
+            extra = getattr(self, "_extra_lanes", None) if self.busy else None
+            if extra:                          # parallel mode: the other connection(s) too
+                text += "\n" + tr("Also copying over %s at the same time.",
+                                   ", ".join(tr(getattr(x, "kind", "")) for x in extra))
         if level == "none" and not paired_phones(self.cfg) and not lastbackup.phones(self.cfg):
             text = tr("First time? Plug the phone in with the USB cable, unlock it and choose “File transfer” "
                       "– the program connects by itself.")   # first run ever: the one thing to do
@@ -2870,6 +2961,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         return None
 
     # ------------------------------------------------------------------ connection settings
+    def _parallel_changed(self, on):
+        self.cfg["parallel_connections"] = bool(on)
+        config.save(self.cfg)
+
     def _debug_off_changed(self, on):
         self.cfg["debugging_off_after"] = bool(on)
         config.save(self.cfg)
@@ -3117,6 +3212,7 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         in the same Wi-Fi and connects it.
         """
         next_wifi = next_app = next_check = next_ble = next_cable = next_switch = next_status = next_modes = 0.0
+        next_lane = time.monotonic() + 15        # the first files over the cable alone
         cable_cache = ""
         while not self._stop.is_set():
             now = time.monotonic()
@@ -3125,9 +3221,15 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                 next_switch = now + 3                     # backup running: another connection?
                 try:
                     if sw.lost.is_set():                  # lost: find the phone another way (2026-11-23)
+                        if not getattr(self, "_lost_shown", False):
+                            self._lost_shown = True
+                            self.bridge.backup_conn.emit(None)
                         self._offer_reconnect(sw)
                     elif not self._backup_on_cable():     # Wi-Fi: USB cable plugged in → faster
                         self._offer_cable(sw)
+                    elif now >= next_lane:                # cable: the phone app over Wi-Fi as well
+                        next_lane = now + 20
+                        self._offer_wifi_lane(sw)
                 except Exception:  # noqa: BLE001 - only an offer; the backup goes on as it is
                     pass
             if now >= self._hotspot_next and wireless.hotspot_supported():
@@ -3249,6 +3351,28 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             new = AdbSource(adb, addr)
             if companion.same_phone_name(new.device_name, self._switch_phone) and sw.offer(new, self._switch_cb):
                 ui.info(tr("%s found over Wireless debugging – the backup continues …", new.device_name))
+
+    def _offer_wifi_lane(self, sw):
+        """Poller thread: a backup over the cable – the phone app over Wi-Fi copies at the same time
+        (user request 2026-12-24). Only the same phone, only one Wi-Fi lane, and only when the
+        setting is on."""
+        from . import companion
+        from .companion import connect_companion
+        if (getattr(sw, "on_change", None) is None or getattr(self, "_extra_lanes", None)
+                or not self.cfg.get("companion_phones")):
+            return
+        try:
+            src, _why = connect_companion(self.cfg)
+        except Exception:  # noqa: BLE001 - no Wi-Fi way now: the cable goes on alone
+            return
+        if src is None:
+            return
+        if (lastbackup._same_phone(src.device_name, self._switch_phone)
+                or companion.same_phone_name(src.device_name, self._switch_phone)) and sw.offer(src, self._switch_cb):
+            self._extra_lanes = [src]           # offered: not again until it is lost
+            ui.info(tr("%s found over Wi-Fi as well – it copies at the same time as the cable …", src.device_name))
+            return
+        src.close()
 
     def _offer_cable(self, sw):
         """Poller thread: the phone of the running backup appeared on the USB cable with USB
@@ -4230,8 +4354,30 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
             if guards[0]:
                 guards[0].start()
             self._switched_to = new
-            self.bridge.conn_step.emit(tr("Connection switched to %s", tr(new.kind)))
+            ui.info(tr("Connection switched to %s", tr(new.kind)))
+            self.bridge.backup_conn.emit(new)   # the status shows the new connection (user 2026-12-24)
         self._switch_cb = on_switch
+
+        guard_src = [src]
+        self._extra_lanes = []
+
+        def on_change(live):                # backup thread: the connections copying now (lanes.py)
+            if not live:
+                return
+            best = next((s for s in live if isinstance(s, AdbSource) and not s.wireless), live[0])
+            self._extra_lanes = [s for s in live if s is not best]
+            if self._extra_lanes:
+                self._lanes_used = True         # not one connection's speed: not remembered
+            if best is not guard_src[0]:    # the phone app's guard follows the best connection
+                guard_src[0] = best
+                on_switch(None, best)
+            else:
+                self.bridge.backup_conn.emit(best)
+            if not (isinstance(best, AdbSource) and not best.wireless):
+                self._switch_offered = None     # the cable plugged in again counts
+        parallel = bool(self.cfg.get("parallel_connections", True))
+        if parallel:
+            switch.on_change = on_change
 
         def job():
             if not src.is_connected():
@@ -4258,9 +4404,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
                                       interactive=not auto, cancel=self.cancel_event,
                                       keep_structure=bool(self.cfg.get("keep_structure", False)),
                                       dcim_keep=bool(self.cfg.get("dcim_keep", False)),
-                                      switch=switch, listing=listing)
+                                      switch=switch, listing=listing, parallel=parallel)
             finally:
                 self._switch = None
+                self._extra_lanes = []
                 if guards[0]:
                     off = bool(self.cfg.get("debugging_off_after", True))
                     last = self._switched_to or src
@@ -4473,14 +4620,22 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         status, paths, results, verdict = res
         phone, owner, folders, dests = self._running_backup
         auto, self._auto_mode = self._auto_mode, False
-        if getattr(self, "_switched_to", None) is not None:   # continued over another connection
+        switched = getattr(self, "_switched_to", None) is not None
+        if switched:                                  # continued over another connection
             self.source, self._switched_to = self._switched_to, None
             self._set_phone_status(self._conn_subtitle(self.source), GREEN)
         new = [r for r in results if r.newly_written]
         t = ui.last_transfer
-        if t and self.source is not None:            # real speed of this connection, for the hints
+        lanes_used, self._lanes_used = getattr(self, "_lanes_used", False), False
+        if t and self.source is not None and not lanes_used:   # real speed of this connection, for the hints
             connspeed.remember(self.cfg, connspeed.current_key(adbsetup.source_key(self.source)),
                                t.get("bytes", 0), t.get("seconds", 0))
+        if self.source is not None and not switched and not lanes_used and status.startswith("COMPLETED"):
+            # the speed of the WHOLE backup – file list, copying, the check on every drive, the
+            # reports (user 2026-12-24: "about 11 minutes", it took 17): the next estimate uses it
+            secs = time.time() - (getattr(self, "_backup_t0", None) or time.time())
+            connspeed.remember_backup(self.cfg, connspeed.current_key(adbsetup.source_key(self.source)),
+                                      sum(r.sf.size for r in new), secs)
         lastbackup.record(self.cfg, phone, owner, folders, dests, len(new),
                           sum(r.sf.size for r in new), status,
                           model=getattr(self.source, "device_name", "") or "",

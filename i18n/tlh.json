@@ -2862,6 +2862,22 @@
   "Updated automatically from version %s to %s.": "mI' %s mI' %s DachoHmoH ghaH'egh.",
   "Looking for a new version did not work: %s": "mI' chu' nejlu'pu' 'ach Qapbe': %s",
   "The automatic update did not work: %s – it is tried again later.": "choHmoHghach Hoch nI'be' Qapbe': %s – tugh nIDqa'lu'.",
-  "Folders on the phone:": "HablI' pol Daqmey:"
+  "Folders on the phone:": "HablI' pol Daqmey:",
+  "Average while copying": "Do motlh – lI'lI'",
+  "Speed": "Do",
+  "%s in %s (%s/s while busy)": "%s %s qaSpu'DI' (%s/s lI'taHvIS)",
+  "Back up over the USB cable and the phone app over Wi-Fi at the same time (faster; if one connection is lost, the other goes on)": "cha' rarghach rap poH lo': USB tlhegh 'ej HablI' ghun Wi-Fi Dung (nom law'; rarghach wa' chImchugh, latlh ruch)",
+  "Connection lost – the backup waits": "rarghach chIm – polghach loS",
+  "Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.": "tlhegh yIrarqa' pagh HablI' Wi-Fi Daq yIpol – polghach ruchqa' 'oH'egh.",
+  "working out the time left …": "ratlhbogh poH tu'lu'taH …",
+  "%s found over Wi-Fi as well – it copies at the same time as the cable …": "%s Wi-Fi Dung tu'lu' je – tlhegh rap poH lI' …",
+  "Also copying over %s at the same time.": "%s Dung lI' je rap poH.",
+  "Close": "yISoQmoH",
+  "%s: %s + %s at the same time (after %d of %d files)": "%s: %s + %s rap poH (%d vo' %d ghItlh rInDI')",
+  "%s is used too – the files now come over two connections at the same time.": "%s lo'lu' je – DaH cha' rarghach Dung ghItlhmey ghoS rap poH.",
+  "Could not tell the phone app about the connection change: %s": "rarghach choHmeH HablI' ghun ja'laHbe': %s",
+  "The connection %s was lost – the backup continues over %s.": "rarghach %s chIm – %s Dung polghach ruchtaH.",
+  "%s: %s lost – continued over %s": "%s: %s chIm – %s Dung ruchtaH",
+  "Speed over time (MB/s)": "Do poH Hoch (MB/s)"
  }
 }

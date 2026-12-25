@@ -172,6 +172,13 @@ def _location_finish(dests, source, status):
 
 
 def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placement=None):
+    res, stream_sha, wres, last_err = _transfer(source, sf, cat, targets, hasher, cfg, prog, cancel)
+    return _place(res, stream_sha, wres, last_err, source, sf, cat, targets, cancel, placement)
+
+
+def _transfer(source, sf, cat, targets, hasher, cfg, prog, cancel=None):
+    """Part 1 of a file: from the phone into a temporary copy on every drive, checked against the
+    phone's SHA-256. Touches no index – it may run in a connection's own thread (parallel mode)."""
     res = FileResult(sf=sf, category=cat)
     stream_sha, wres, last_err = None, None, ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -228,13 +235,19 @@ def _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel=None, placemen
             break
         for t in temps:
             _remove(t)
-        prog.bytes -= counted[0]
-        prog.vbytes -= counted_v[0]
+        with prog._lock:
+            prog.bytes -= counted[0]
+            prog.vbytes -= counted_v[0]
         if attempt < MAX_ATTEMPTS and source.is_connected():
             time.sleep(1)
             continue
         break
+    return res, stream_sha, wres, last_err
 
+
+def _place(res, stream_sha, wres, last_err, source, sf, cat, targets, cancel=None, placement=None):
+    """Part 2 of a file: the checked copies take their place in the backup (index, names). Always
+    in the backup's own thread (the index database belongs to it)."""
     if stream_sha is None:
         for d in targets:
             res.per_dest[d.label] = (both.tr("ERROR: %s", last_err), "")
@@ -417,7 +430,7 @@ def _connection_text(source):
 
 def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interactive=True, cancel=None,
                    parent_name=None, mode="backup", source_label="", keep_structure=False, switch=None,
-                   listing=None, dcim_keep=False):
+                   listing=None, dcim_keep=False, parallel=False):
     """Run one backup (or, with mode="import", an import of a folder into an existing backup).
 
     Returns (status, report paths, file results, verdict text). status and verdict are English
@@ -567,6 +580,8 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     results = []
     hasher = None
     switches = []                 # connection changes during the run (SourceSwitch)
+    from .lanes import SpeedLog
+    speedlog = SpeedLog()         # the speed curve in the report (user 2026-12-24)
     first_connection = _connection_text(source)
     # the check of every copy (read back from each drive) counts in percent and time left (2026-12-13)
     prog = ui.Progress(len(todo), total_bytes, verify_total=sum(sf.size * len(need) for sf, _, need in todo))
@@ -574,85 +589,94 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
         status = "ABORTED (no usable destination)"
         todo = []
     try:
-        if todo and source.supports_phone_hash:
-            hasher = PhoneHasher(source, [sf.rel for sf, _, _ in todo])
-            hasher.start()
-        if todo and hasattr(source, "prefetch"):     # Wi-Fi phone app: fetch ahead
-            source.prefetch([sf for sf, _, _ in todo])
-        def use(got, i):
-            """Continue over another connection from file i on (same run, same report)."""
-            nonlocal source, hasher
-            new, on_switch = got
-            if hasher:
-                hasher.stop()
-                hasher = None
-            old = source
-            try:
-                if on_switch:
-                    on_switch(old, new)
-            finally:
-                try:
-                    old.close()
-                except Exception:  # noqa: BLE001 - the old connection may be gone already
-                    pass
-            source = new
-            rest = todo[i - 1:]
-            if source.supports_phone_hash:
-                hasher = PhoneHasher(source, [s.rel for s, _, _ in rest])
+        if parallel and switch is not None and mode != "import" and todo:
+            # several connections at the same time (user request 2026-12-24): see lanes.py
+            from . import lanes
+            status, source = lanes.run(source, todo, dests, cfg, prog, cancel, placement, switch, speedlog,
+                                       results, switches, mode)
+        else:
+            if todo and source.supports_phone_hash:
+                hasher = PhoneHasher(source, [sf.rel for sf, _, _ in todo])
                 hasher.start()
-            if hasattr(source, "prefetch"):
-                source.prefetch([s for s, _, _ in rest])
-            switches.append(both.tr("%s: %s → %s (after %d of %d files)", f"{datetime.now():%H:%M:%S}",
-                                    old.kind, new.kind, i - 1, len(todo)))
-            ui.ok(tr("Connection switched to %s – the backup continues (%d of %d files were already done).",
-                     tr(new.kind), i - 1, len(todo)))
+            if todo and hasattr(source, "prefetch"):     # Wi-Fi phone app: fetch ahead
+                source.prefetch([sf for sf, _, _ in todo])
+            def use(got, i):
+                """Continue over another connection from file i on (same run, same report)."""
+                nonlocal source, hasher
+                new, on_switch = got
+                if hasher:
+                    hasher.stop()
+                    hasher = None
+                old = source
+                try:
+                    if on_switch:
+                        on_switch(old, new)
+                finally:
+                    try:
+                        old.close()
+                    except Exception:  # noqa: BLE001 - the old connection may be gone already
+                        pass
+                source = new
+                rest = todo[i - 1:]
+                if source.supports_phone_hash:
+                    hasher = PhoneHasher(source, [s.rel for s, _, _ in rest])
+                    hasher.start()
+                if hasattr(source, "prefetch"):
+                    source.prefetch([s for s, _, _ in rest])
+                switches.append(both.tr("%s: %s → %s (after %d of %d files)", f"{datetime.now():%H:%M:%S}",
+                                        old.kind, new.kind, i - 1, len(todo)))
+                ui.ok(tr("Connection switched to %s – the backup continues (%d of %d files were already done).",
+                         tr(new.kind), i - 1, len(todo)))
 
-        for i, (sf, cat, need) in enumerate(todo, 1):
-            if cancel is not None and cancel.is_set():
-                raise Cancelled()
-            got = switch.take() if switch is not None else None
-            if got:                                   # faster connection: continue over it
-                use(got, i)
-            targets = [d for d in need if d.alive]
-            if not targets:
-                r = FileResult(sf=sf, category=cat)
-                for d in need:
-                    r.per_dest[d.label] = (both.tr("ERROR: destination unavailable (%s)", d.problem), "")
-                results.append(r)
-                continue
-            try:
-                r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
-            except Exception as e:  # noqa: BLE001
-                if not getattr(e, "abort_backup", False):
-                    raise
-                # the connection hangs (ADB/MTP watchdog): stop like a pulled cable – with report,
-                # saved list and the offer to continue, not as a crash (user test 2026-12-20)
-                ui.warn(str(e))
-                status = ("ABORTED (source folder no longer reachable)" if mode == "import"
-                          else "ABORTED (phone disconnected)")
-                break
-            # the connection was lost during this file: wait for another one (e.g. cable pulled →
-            # Wi-Fi) and copy the file again over it – the backup is not incomplete (2026-11-23)
-            while (not r.ok and r.transfer_check.startswith("ERROR") and switch is not None
-                   and mode != "import" and not source.is_connected()):
-                ui.warn(tr("The connection to the phone was lost – looking for another way (e.g. Wi-Fi) …"))
-                got = switch.wait_for_new(cancel)
-                if not got:
+            for i, (sf, cat, need) in enumerate(todo, 1):
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled()
+                got = switch.take() if switch is not None else None
+                if got:                                   # faster connection: continue over it
+                    use(got, i)
+                targets = [d for d in need if d.alive]
+                if not targets:
+                    r = FileResult(sf=sf, category=cat)
+                    for d in need:
+                        r.per_dest[d.label] = (both.tr("ERROR: destination unavailable (%s)", d.problem), "")
+                    results.append(r)
+                    continue
+                t_file = time.monotonic()
+                try:
+                    r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
+                except Exception as e:  # noqa: BLE001
+                    if not getattr(e, "abort_backup", False):
+                        raise
+                    # the connection hangs (ADB/MTP watchdog): stop like a pulled cable – with report,
+                    # saved list and the offer to continue, not as a crash (user test 2026-12-20)
+                    ui.warn(str(e))
+                    status = ("ABORTED (source folder no longer reachable)" if mode == "import"
+                              else "ABORTED (phone disconnected)")
                     break
-                use(got, i)
-                r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
-            for d in need:
-                if d not in targets:
-                    r.per_dest[d.label] = (both.tr("ERROR: destination unavailable (%s)", d.problem), "")
-            results.append(r)
-            prog.update(files_done=i, current=sf.name)
-            if not any(d.alive for d in dests):
-                status = "ABORTED (no destination drive left)"
-                break
-            if not r.ok and r.transfer_check.startswith("ERROR") and not source.is_connected():
-                status = ("ABORTED (source folder no longer reachable)" if mode == "import"
-                          else "ABORTED (phone disconnected)")
-                break
+                # the connection was lost during this file: wait for another one (e.g. cable pulled →
+                # Wi-Fi) and copy the file again over it – the backup is not incomplete (2026-11-23)
+                while (not r.ok and r.transfer_check.startswith("ERROR") and switch is not None
+                       and mode != "import" and not source.is_connected()):
+                    ui.warn(tr("The connection to the phone was lost – looking for another way (e.g. Wi-Fi) …"))
+                    got = switch.wait_for_new(cancel)
+                    if not got:
+                        break
+                    use(got, i)
+                    r = _copy_one(source, sf, cat, targets, hasher, cfg, prog, cancel, placement)
+                for d in need:
+                    if d not in targets:
+                        r.per_dest[d.label] = (both.tr("ERROR: destination unavailable (%s)", d.problem), "")
+                if r.sha:
+                    speedlog.add(t_file, time.monotonic(), sf.size, source.kind)
+                results.append(r)
+                prog.update(files_done=i, current=sf.name)
+                if not any(d.alive for d in dests):
+                    status = "ABORTED (no destination drive left)"
+                    break
+                if not r.ok and r.transfer_check.startswith("ERROR") and not source.is_connected():
+                    status = ("ABORTED (source folder no longer reachable)" if mode == "import"
+                              else "ABORTED (phone disconnected)")
+                    break
     except (KeyboardInterrupt, Cancelled):
         status = "CANCELLED by user"
     finally:
@@ -695,7 +719,7 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
     paths, verdict = _write_backup_reports(source, phone_name, owner, folders, missing, dests, results,
                                            unsupported, len(supported), already, status, started,
                                            finished, duration, mode, source_label, parent_name,
-                                           first_connection, switches, adopted, filled)
+                                           first_connection, switches, adopted, filled, speedlog)
     for d in dests:
         d.index.close()
         plans.close(d)
@@ -746,7 +770,7 @@ def _record_history(cfg, source, phone_name, mode, parent_name, started, status,
 def _write_backup_reports(source, phone_name, owner, folders, missing, dests, results,
                           unsupported, n_supported, already, status, started, finished, duration,
                           mode="backup", source_label="", parent_name="", first_connection=None, switches=(),
-                          adopted=None, filled=None):
+                          adopted=None, filled=None, speedlog=None):
     """Reports in the chosen language; the report FILE name, the status and the verdict's English
     value stay English (the verdict is a report.Shown)."""
     importing = mode == "import"
@@ -908,6 +932,20 @@ def _write_backup_reports(source, phone_name, owner, folders, missing, dests, re
                          [(f"{shown(d.label)}: {rel}", tr("from %s: %s", src, why))
                           for d, src, rel, why in fill_errors[:500]]))
 
+    speed = None
+    if speedlog is not None and speedlog.items:
+        # how fast the backup was, and over which connection (user request 2026-12-24)
+        per = speedlog.per_kind()
+        span = max(e for _s, e, _b, _k in speedlog.items) - min(s for s, _e, _b, _k in speedlog.items)
+        moved = sum(b for _f, b, _sec in per.values())
+        items = [(tr("Average while copying"), f"{ui.human_size(moved / max(span, 0.001))}/s")]
+        for kind, (nf, nb, sec) in per.items():
+            items.append((tr(kind), tr("%s in %s (%s/s while busy)",
+                                       files_size(nf, nb), ui.human_duration(span if len(per) == 1 else sec),
+                                       ui.human_size(nb / max(sec, 0.001)))))
+        sections.append((tr("Speed"), items))
+        speed = {"bins": speedlog.bins(), "kinds": speedlog.kinds()}
+
     columns = [tr("Nr"), tr("File"), tr("Type"), tr("Size"), tr("Bytes"), tr("Date taken"), tr("Date from"),
                tr("Path in source") if importing else tr("Phone path"),
                tr("Transfer check"), tr("SHA-256")]
@@ -944,7 +982,8 @@ def _write_backup_reports(source, phone_name, owner, folders, missing, dests, re
         try:
             if basename is None or (rdir / (basename + ".txt")).exists():
                 basename = unique_basename(rdir, report_base, started)
-            paths += write_reports(rdir, basename, title, all_ok, verdict, sections, columns, rows)
+            paths += write_reports(rdir, basename, title, all_ok, verdict, sections, columns, rows,
+                                   speed=speed)
         except OSError as e:
             ui.error(tr("Could not write report to %s: %s", rdir, e))
     if all_ok:

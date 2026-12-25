@@ -3052,6 +3052,22 @@
   "Updated automatically from version %s to %s.": "עודכן אוטומטית מגרסה %s לגרסה %s.",
   "Looking for a new version did not work: %s": "החיפוש אחר גרסה חדשה לא הצליח: %s",
   "The automatic update did not work: %s – it is tried again later.": "העדכון האוטומטי לא הצליח: %s – יתבצע ניסיון נוסף מאוחר יותר.",
-  "Folders on the phone:": "תיקיות בטלפון:"
+  "Folders on the phone:": "תיקיות בטלפון:",
+  "Average while copying": "ממוצע בזמן ההעתקה",
+  "Speed": "מהירות",
+  "%s in %s (%s/s while busy)": "%s תוך %s (%s/s בזמן ההעתקה)",
+  "Back up over the USB cable and the phone app over Wi-Fi at the same time (faster; if one connection is lost, the other goes on)": "גיבוי דרך כבל ה-USB ודרך אפליקציית הטלפון ב-Wi-Fi בו-זמנית (מהיר יותר; אם חיבור אחד נקטע, השני ממשיך)",
+  "Connection lost – the backup waits": "החיבור נקטע – הגיבוי ממתין",
+  "Plug the cable in again or keep the phone in the Wi-Fi – the backup continues by itself.": "חבר שוב את הכבל או השאר את הטלפון ב-Wi-Fi – הגיבוי ימשיך מעצמו.",
+  "working out the time left …": "מחשב את הזמן שנותר …",
+  "%s found over Wi-Fi as well – it copies at the same time as the cable …": "%s נמצא גם דרך Wi-Fi – הוא מעתיק בו-זמנית עם הכבל …",
+  "Also copying over %s at the same time.": "מעתיק בו-זמנית גם דרך %s.",
+  "Close": "סגירה",
+  "%s: %s + %s at the same time (after %d of %d files)": "%s: %s + %s בו-זמנית (לאחר %d מתוך %d קבצים)",
+  "%s is used too – the files now come over two connections at the same time.": "גם %s בשימוש – הקבצים מגיעים כעת דרך שני חיבורים בו-זמנית.",
+  "Could not tell the phone app about the connection change: %s": "לא ניתן היה להודיע לאפליקציית הטלפון על שינוי החיבור: %s",
+  "The connection %s was lost – the backup continues over %s.": "החיבור %s נקטע – הגיבוי ממשיך דרך %s.",
+  "%s: %s lost – continued over %s": "%s: %s נקטע – המשיך דרך %s",
+  "Speed over time (MB/s)": "מהירות לאורך זמן (MB/s)"
  }
 }

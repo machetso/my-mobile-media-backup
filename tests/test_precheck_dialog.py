@@ -38,13 +38,24 @@ class PrecheckDialogTest(unittest.TestCase):
 
     def test_finished_check_hides_progress(self):
         dlg = self._dialog()
-        res = types.SimpleNamespace(complete=True, seconds=0.0)
+        res = types.SimpleNamespace(complete=True, seconds=0.0, new=3, from_drive=0, maybe_there=0)
         with mock.patch.object(gui_precheck, "describe", lambda *a: "3 new photos/videos"):
             dlg._on_done(res, 30.0, "adb_usb")
         self.assertFalse(dlg.status.isVisible())
         self.assertFalse(dlg.bar.isVisible())
         self.assertTrue(dlg.result.isVisible())
         self.assertTrue(dlg.start_btn.isVisible())
+        dlg.close()
+
+    def test_nothing_new_offers_no_start(self):
+        """Everything already backed up: no Start button, only Close (user 2026-12-24)."""
+        dlg = self._dialog()
+        res = types.SimpleNamespace(complete=True, seconds=0.0, new=0, from_drive=0, maybe_there=0)
+        with mock.patch.object(gui_precheck, "describe", lambda *a: "everything backed up"):
+            dlg._on_done(res, 30.0, "adb_usb")
+        self.assertFalse(dlg.start_btn.isVisible())
+        self.assertTrue(dlg.cancel_btn.isVisible())
+        self.assertEqual(dlg.cancel_btn.text(), "Close")
         dlg.close()
 
     def test_failed_check_keeps_message_hides_bar(self):

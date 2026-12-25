@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.9.7] - 2026-12-25
+
+- **Cable and Wi-Fi at the same time.** When the phone is on the cable and the phone app is
+  reachable over Wi-Fi, both connections copy at once – faster. If one is lost, the other goes on
+  without an error. Can be switched off in the advanced connection settings.
+- **More realistic time estimates.** No more hours counting down while the file list is read; the
+  time left is learned from whole backups.
+- **The phone's connection is always shown** during a backup – also after the cable was pulled and
+  plugged in again.
+- **Speed chart in the report** – how fast the backup was and over which connection.
+- **Scrolling works while a backup or import runs**; the *New backup* page fits on the screen;
+  the window stays full screen when the phone app is updated; *Import media* no longer offers
+  *Start* when everything is already backed up.
+
 ## [0.9.9.6] - 2026-12-24
 
 - **Automatic updates.** New versions are installed by themselves – checked with the project's

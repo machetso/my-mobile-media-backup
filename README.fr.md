@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.6**
+**Version 0.9.9.7**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.
@@ -96,6 +96,10 @@ Le programme utilise toujours **la connexion la plus rapide qu’il trouve**. Si
 pendant une sauvegarde par Wi-Fi, la sauvegarde continue par le câble. **Connexions possibles** montre toutes les façons
 de joindre le téléphone avec leur vitesse ; **Trouver la connexion la plus rapide** vérifie le câble, le Wi-Fi et
 le Bluetooth.
+
+Si le téléphone est sur le câble **et** que l’app du téléphone est joignable en Wi-Fi, les deux
+copient en même temps – plus vite. Si une connexion est perdue, l’autre continue ; si les deux sont
+perdues, la sauvegarde attend le téléphone.
 
 | Connexion | Vitesse |
 |---|---|

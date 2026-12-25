@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.6**
+**Version 0.9.9.7**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.
@@ -98,6 +98,10 @@ Programul folosește întotdeauna **cea mai rapidă conexiune pe care o găseșt
 cablul USB în timpul unui backup prin Wi-Fi, backup-ul continuă prin cablu. **Conexiuni posibile** arată
 toate căile de a ajunge la telefon, cu viteza lor; **Găsește cea mai rapidă conexiune** verifică cablul,
 Wi-Fi-ul și Bluetooth-ul.
+
+Când telefonul este pe cablu **și** aplicația telefonului se poate accesa pe Wi-Fi, ambele copiază
+în același timp – mai rapid. Dacă o conexiune se pierde, cealaltă continuă; dacă se pierd amândouă,
+copia de rezervă așteaptă telefonul.
 
 | Conexiune | Viteză |
 |---|---|

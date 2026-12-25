@@ -171,7 +171,7 @@ def unique_basename(directory, base, when):
         i += 1
 
 
-def write_reports(directory, basename, title, verdict_ok, verdict, sections, columns, rows):
+def write_reports(directory, basename, title, verdict_ok, verdict, sections, columns, rows, speed=None):
     """sections: [(heading, [(key, value), ...]), ...]; rows: list of lists matching columns.
     Headings, keys, columns and title come translated; the verdict, values and cells go through
     shown() (English statuses -> the chosen language). `basename` is used as given (English)."""
@@ -179,10 +179,10 @@ def write_reports(directory, basename, title, verdict_ok, verdict, sections, col
     directory.mkdir(parents=True, exist_ok=True)
     paths = []
     p = directory / (basename + ".txt")
-    p.write_text(_txt(title, verdict, sections, columns, rows), encoding="utf-8")
+    p.write_text(_txt(title, verdict, sections, columns, rows, speed), encoding="utf-8")
     paths.append(p)
     p = directory / (basename + ".html")
-    p.write_text(_html(title, verdict_ok, verdict, sections, columns, rows), encoding="utf-8")
+    p.write_text(_html(title, verdict_ok, verdict, sections, columns, rows, speed), encoding="utf-8")
     paths.append(p)
     p = directory / (basename + ".csv")
     # utf-8-sig + ';' opens correctly in Excel/LibreOffice with German or English settings
@@ -198,7 +198,80 @@ def _file_list_heading(n):
     return trp("File list (%d entry)", "File list (%d entries)", n, n)
 
 
-def _txt(title, verdict, sections, columns, rows):
+SPEED_COLORS = ("#2f6fd6", "#e08a1e", "#2a9d6f", "#9b59b6")
+
+
+def _kind_color(kind, kinds):
+    return SPEED_COLORS[kinds.index(kind) % len(SPEED_COLORS)]
+
+
+def _speed_heading():
+    return tr("Speed over time (MB/s)")
+
+
+def _speed_txt(speed):
+    """The curve as a text table: one line per time slice, a bar per connection."""
+    bins, kinds = speed["bins"], speed["kinds"]
+    top = max((sum(v.values()) for _a, _b, v in bins), default=0) or 1
+    marks = {k: "#=+*"[i % 4] for i, k in enumerate(kinds)}
+    head = _speed_heading()
+    out = [head, "-" * len(head)]
+    out.append("  " + "   ".join(f"{m} {tr(k)}" for k, m in marks.items()))
+    for a, b, v in bins:
+        total = sum(v.values())
+        bar = "".join(marks[k] * int(round(40 * v.get(k, 0) / top)) for k in kinds)
+        out.append(f"  {_mmss(a)}–{_mmss(b)}  {total:7.1f}  {bar}")
+    out.append("")
+    return out
+
+
+def _mmss(sec):
+    sec = int(sec)
+    return f"{sec // 3600}:{sec // 60 % 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60:02d}:{sec % 60:02d}"
+
+
+def _speed_svg(speed):
+    bins, kinds = speed["bins"], speed["kinds"]
+    if not bins:
+        return ""
+    W, H, L, B, T = 900, 220, 52, 26, 10
+    top = max((sum(v.values()) for _a, _b, v in bins), default=0) or 1
+    step = 10 ** max(0, len(str(int(top))) - 1)
+    top = (int(top / step) + 1) * step
+    end = bins[-1][1] or 1
+    pw, ph = W - L - 10, H - B - T
+    parts = [f"<svg viewBox='0 0 {W} {H}' width='100%' role='img' aria-label='{html.escape(_speed_heading())}' "
+             "style='max-width:900px;font:11px system-ui,sans-serif'>"]
+    for j in range(5):
+        y = T + ph - ph * j / 4
+        parts.append(f"<line x1='{L}' x2='{W - 10}' y1='{y:.1f}' y2='{y:.1f}' stroke='currentColor' "
+                     f"stroke-opacity='.15'/><text x='{L - 6}' y='{y + 4:.1f}' text-anchor='end' "
+                     f"fill='currentColor' fill-opacity='.7'>{top * j / 4:g}</text>")
+    for a, b, v in bins:
+        x0, x1 = L + pw * a / end, L + pw * b / end
+        y = T + ph
+        for k in kinds:
+            h = ph * v.get(k, 0) / top
+            if h <= 0:
+                continue
+            y -= h
+            color = _kind_color(k, kinds)
+            parts.append(f"<rect x='{x0:.1f}' y='{y:.1f}' width='{max(x1 - x0 - 1, 1):.1f}' height='{h:.1f}' "
+                         f"fill='{color}'><title>{html.escape(tr(k))}: {v.get(k, 0):.1f} MB/s "
+                         f"({_mmss(a)}–{_mmss(b)})</title></rect>")
+    for j in range(5):
+        t = end * j / 4
+        x = L + pw * j / 4
+        parts.append(f"<text x='{x:.1f}' y='{H - 8}' text-anchor='middle' fill='currentColor' "
+                     f"fill-opacity='.7'>{_mmss(t)}</text>")
+    parts.append("</svg>")
+    legend = " ".join(f"<span style='display:inline-flex;align-items:center;gap:6px;margin-right:16px'>"
+                      f"<span style='width:12px;height:12px;border-radius:2px;background:"
+                      f"{_kind_color(k, kinds)}'></span>{html.escape(tr(k))}</span>" for k in kinds)
+    return f"<h2>{html.escape(_speed_heading())}</h2><div>{legend}</div>" + "".join(parts)
+
+
+def _txt(title, verdict, sections, columns, rows, speed=None):
     out = [title, "=" * len(title), "", f">>> {shown(verdict)}", ""]
     for heading, items in sections:
         out += [heading, "-" * len(heading)]
@@ -209,6 +282,8 @@ def _txt(title, verdict, sections, columns, rows):
             for extra in lines[1:]:
                 out.append(f"  {' ' * width}   {extra}")
         out.append("")
+    if speed and speed.get("bins"):
+        out += _speed_txt(speed)
     heading = _file_list_heading(len(rows))
     out += [heading, "-" * len(heading)]
     if not rows:
@@ -251,7 +326,7 @@ def _cell(v):
     return f"<td{cls}>{s}</td>"
 
 
-def _html(title, verdict_ok, verdict, sections, columns, rows):
+def _html(title, verdict_ok, verdict, sections, columns, rows, speed=None):
     lang = i18n.current()
     h = [f"<!doctype html><html lang='{html.escape(lang.locale or lang.code)}'"
          f"{' dir=rtl' if lang.rtl else ''}><head><meta charset='utf-8'>",
@@ -264,6 +339,8 @@ def _html(title, verdict_ok, verdict, sections, columns, rows):
         for k, v in items:
             h.append(f"<tr><td>{html.escape(k)}</td>{_cell(v)}</tr>")
         h.append("</table>")
+    if speed and speed.get("bins"):
+        h.append(_speed_svg(speed))
     h.append(f"<h2>{html.escape(_file_list_heading(len(rows)))}</h2>"
              "<div class='wrap'><table class='files'><tr>")
     h += [f"<th>{html.escape(c)}</th>" for c in columns]

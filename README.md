@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.6**
+**Version 0.9.9.7**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.
@@ -96,6 +96,10 @@ The program always uses the **fastest connection it finds**. If the phone turns 
 during a Wi-Fi backup, the backup continues over the cable. **Possible connections** shows every way
 to reach the phone with its speed; **Find the fastest connection** checks the cable, the Wi-Fi and
 Bluetooth.
+
+When the phone is on the cable **and** reachable through the phone app over Wi-Fi, both copy at
+the same time – faster. If one connection is lost, the other goes on; if both are lost, the backup
+waits for the phone.
 
 | Connection | Speed |
 |---|---|
