@@ -2982,6 +2982,18 @@
   "not found": "introuvable",
   "already in the folder of %s (%s)": "déjà dans le dossier de %s (%s)",
   "size changed while moving": "la taille a changé pendant le déplacement",
-  "not moved: %s": "non déplacé : %s"
+  "not moved: %s": "non déplacé : %s",
+  "Looking for files already in the backup (name and size – quick check) …": "Recherche des fichiers déjà présents dans la sauvegarde (nom et taille – vérification rapide) …",
+  "Looking for files already in the backup (content compared) …": "Recherche des fichiers déjà présents dans la sauvegarde (contenu comparé) …",
+  "Looking for files already in the backup … %d of %d": "Recherche des fichiers déjà présents dans la sauvegarde … %d sur %d",
+  "%d files are already in the backup (same content) – they are not copied again.": {
+   "one": "%d fichier est déjà dans la sauvegarde (même contenu) – il n’est pas recopié.",
+   "other": "%d fichiers sont déjà dans la sauvegarde (même contenu) – ils ne sont pas recopiés."
+  },
+  "%d files are already in the backup (same name and size, quick check) – they are not copied again.": {
+   "one": "%d fichier est déjà dans la sauvegarde (même nom et même taille, vérification rapide) – il n’est pas recopié.",
+   "other": "%d fichiers sont déjà dans la sauvegarde (même nom et même taille, vérification rapide) – ils ne sont pas recopiés."
+  },
+  "Quick check: a file with the same name and size as one in the backup counts as already backed up (much faster, a small risk – such a file is not compared by its content)": "Vérification rapide : un fichier de même nom et de même taille qu’un fichier de la sauvegarde est considéré comme déjà sauvegardé (beaucoup plus rapide, un petit risque – son contenu n’est pas comparé)"
  }
 }

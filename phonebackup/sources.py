@@ -749,6 +749,10 @@ class FolderSource:
     def open_stream(self, sf):
         return file_chunks(self.root / sf.rel)
 
+    def local_path(self, sf):
+        """The file on this computer (an import: checked against the backup before copying)."""
+        return self.root / sf.rel
+
     def is_connected(self):
         return self.root.is_dir()
 

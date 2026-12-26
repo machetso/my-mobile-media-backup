@@ -2914,6 +2914,16 @@
   "not found": "tu'lu'be'",
   "already in the folder of %s (%s)": "%s 'aploDaq DaH (%s)",
   "size changed while moving": "vIHmoHtaHvIS tIn choH",
-  "not moved: %s": "vIHmoHlu'be': %s"
+  "not moved: %s": "vIHmoHlu'be': %s",
+  "Looking for files already in the backup (name and size – quick check) …": "polghachDaq De'mey tu'lu'bogh nejlu' (pong 'ej juv – nejmeH Do') …",
+  "Looking for files already in the backup (content compared) …": "polghachDaq De'mey tu'lu'bogh nejlu' (ngaSbogh ngeDlu') …",
+  "Looking for files already in the backup … %d of %d": "polghachDaq De'mey tu'lu'bogh nejlu' … %d %d vo'",
+  "%d files are already in the backup (same content) – they are not copied again.": {
+   "other": "%d De'mey polghachDaq tu'lu' (rap ngaSbogh) – latlh velqa' chenmoHbe'lu'."
+  },
+  "%d files are already in the backup (same name and size, quick check) – they are not copied again.": {
+   "other": "%d De'mey polghachDaq tu'lu' (rap pong 'ej juv, nejmeH Do') – latlh velqa' chenmoHbe'lu'."
+  },
+  "Quick check: a file with the same name and size as one in the backup counts as already backed up (much faster, a small risk – such a file is not compared by its content)": "nejmeH Do': polghachDaq De' rap pong 'ej juv ghajbogh De' polpu'lu' 'e' Dablu' (nom law', Qob mach – ngaSbogh ngeDbe'lu')"
  }
 }

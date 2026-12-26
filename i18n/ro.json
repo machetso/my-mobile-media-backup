@@ -3111,6 +3111,20 @@
   "not found": "negăsit",
   "already in the folder of %s (%s)": "deja în dosarul lui %s (%s)",
   "size changed while moving": "dimensiunea s-a schimbat în timpul mutării",
-  "not moved: %s": "nemutat: %s"
+  "not moved: %s": "nemutat: %s",
+  "Looking for files already in the backup (name and size – quick check) …": "Se caută fișierele care sunt deja în copia de siguranță (nume și mărime – verificare rapidă) …",
+  "Looking for files already in the backup (content compared) …": "Se caută fișierele care sunt deja în copia de siguranță (conținut comparat) …",
+  "Looking for files already in the backup … %d of %d": "Se caută fișierele care sunt deja în copia de siguranță … %d din %d",
+  "%d files are already in the backup (same content) – they are not copied again.": {
+   "one": "%d fișier este deja în copia de siguranță (același conținut) – nu este copiat din nou.",
+   "few": "%d fișiere sunt deja în copia de siguranță (același conținut) – nu sunt copiate din nou.",
+   "other": "%d de fișiere sunt deja în copia de siguranță (același conținut) – nu sunt copiate din nou."
+  },
+  "%d files are already in the backup (same name and size, quick check) – they are not copied again.": {
+   "one": "%d fișier este deja în copia de siguranță (același nume și aceeași mărime, verificare rapidă) – nu este copiat din nou.",
+   "few": "%d fișiere sunt deja în copia de siguranță (același nume și aceeași mărime, verificare rapidă) – nu sunt copiate din nou.",
+   "other": "%d de fișiere sunt deja în copia de siguranță (același nume și aceeași mărime, verificare rapidă) – nu sunt copiate din nou."
+  },
+  "Quick check: a file with the same name and size as one in the backup counts as already backed up (much faster, a small risk – such a file is not compared by its content)": "Verificare rapidă: un fișier cu același nume și aceeași mărime ca unul din copia de siguranță este considerat deja salvat (mult mai rapid, un risc mic – conținutul lui nu este comparat)"
  }
 }

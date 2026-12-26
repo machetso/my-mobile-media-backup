@@ -3,6 +3,7 @@
 import hashlib
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -73,7 +74,8 @@ class ImportOldBackup(unittest.TestCase):
         self.assertEqual(tree_hash(self.old), before, "source folder must not be changed")
 
         by = {r.sf.rel: r for r in results}
-        self.assertEqual(len(results), 7)                                    # no @eaDir / recycle bin
+        # 6: no @eaDir / recycle bin; IMG_A_copy.jpg is recognised in the backup before copying (2026-12-26)
+        self.assertEqual(len(results), 6)
         self.assertNotIn("@eaDir/DSC_0001.JPG/SYNOPHOTO_THUMB_XL.jpg", by)
         self.assertTrue(all(r.transfer_check.startswith("OK (SHA-256 at source") for r in results))
 
@@ -82,8 +84,12 @@ class ImportOldBackup(unittest.TestCase):
 
         self.assertEqual(dest("2019 Urlaub/DSC_0001.JPG"), ("OK - copied and verified", "2019/19.07/DSC_0001.JPG"))
         self.assertTrue(dest("2019 Urlaub/copy/DSC_0001.JPG")[0].startswith("DUPLICATE"))
-        self.assertEqual(dest("Misc/IMG_A_copy.jpg")[1], "2025/25.03/IMG_A.jpg")
-        self.assertTrue(dest("Misc/IMG_A_copy.jpg")[0].startswith("DUPLICATE"))
+        self.assertNotIn("Misc/IMG_A_copy.jpg", by)
+        for parent in parents:                         # its line in the list points to the copy there
+            db = sqlite3.connect(str(parent / ".phonebackup" / "index.sqlite"))
+            row = db.execute("SELECT rel_path FROM files WHERE source_path LIKE ?", ("%/Misc/IMG_A_copy.jpg",)).fetchone()
+            db.close()
+            self.assertEqual(row, ("2025/25.03/IMG_A.jpg",))
         self.assertEqual(dest("Misc/DSC_0001.JPG")[1], "2019/19.07/DSC_0001_1.JPG")
         self.assertEqual(dest("Misc/scan.tif")[1], "2010/10.05/scan.tif")
         self.assertEqual(dest("Videos/00001.MTS")[1], "2015/15.08/00001.MTS")

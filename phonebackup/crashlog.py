@@ -39,6 +39,7 @@ _cfg = None
 _fault_file = None
 _installed = False
 _lock = threading.Lock()
+_writing = threading.local()      # this thread is writing a report right now
 
 
 def log_dir():
@@ -255,6 +256,18 @@ def _prune():
 
 def write_report(what, exc=None, thread_name=None):
     """A full bug report; returns its path (None if it could not be written)."""
+    if getattr(_writing, "on", False):
+        # an error while this thread writes a report (e.g. from garbage collection): no report in the
+        # report – the lock is not taken twice (it waited for itself, 2026-12-26)
+        return None
+    _writing.on = True
+    try:
+        return _write_report(what, exc, thread_name)
+    finally:
+        _writing.on = False
+
+
+def _write_report(what, exc, thread_name):
     with _lock:
         now = datetime.now()
         parts = [f"My Mobile Media Backup – bug report {now:%Y-%m-%d %H:%M:%S}",

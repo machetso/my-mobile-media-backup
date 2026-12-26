@@ -452,6 +452,12 @@ class ImportSources(QWidget):
         self.other_check = _gui().WrapCheck(tr(
             "Also import other files (documents, audio, …) – they keep their original folder"))
         self.other_check.setChecked(not into_existing)
+        # files already in the backup (user request 2026-12-26): the full check reads every source file
+        # whose size is in the backup; the quick one trusts name + size – the user's choice, off by default
+        self.quick_check = _gui().WrapCheck(tr(
+            "Quick check: a file with the same name and size as one in the backup counts as already backed "
+            "up (much faster, a small risk – such a file is not compared by its content)"))
+        self.quick_check.setChecked(False)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -463,6 +469,7 @@ class ImportSources(QWidget):
         for rb in (self.how_sort, self.how_keep, self.how_mixed):
             lay.addWidget(rb)
         lay.addWidget(self.other_check)
+        lay.addWidget(self.quick_check)
         self.fill()
 
     # ---- data
@@ -482,6 +489,9 @@ class ImportSources(QWidget):
 
     def other_files(self):
         return self.other_check.isChecked()
+
+    def quick(self):
+        return self.quick_check.isChecked()
 
     # ---- view
     def fill(self):
@@ -2890,9 +2900,11 @@ class BackupsTabMixin:
             return
         self.last_folder = parents[0]
         other = self.backup_import.other_files()
+        quick = self.backup_import.quick()
         ui.title(tr("Import into %s", lastbackup.title({"owner": b["owner"], "phone": b["phone"]})))
         self.run_job(lambda: g.perform_selection_import(sel, parents, self.cfg, other_files=other,
-                                                        interactive=True, cancel=self.cancel_event),
+                                                        interactive=True, cancel=self.cancel_event,
+                                                        quick=quick),
                      self._import_done, awake=N_("Import"), log_dir=str(self.last_folder))
 
     def _import_done(self, res):
@@ -3023,10 +3035,11 @@ class BackupsTabMixin:
             return
         self.last_folder = str(Path(dests[0]) / name)
         other = self.old_import.other_files()
+        quick = self.old_import.quick()
         ui.title(tr("Import old phone %s – %s", phone, owner))
         self.run_job(lambda: g.perform_old_phone_import(sel, phone, owner, dests, self.cfg,
                                                         other_files=other, interactive=True,
-                                                        cancel=self.cancel_event),
+                                                        cancel=self.cancel_event, quick=quick),
                      self._import_done, awake=N_("Import"), log_dir=str(self.last_folder))
 
 

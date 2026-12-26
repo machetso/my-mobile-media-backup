@@ -12,6 +12,8 @@ list or its contents change:
   is shortened with "…"), then the name columns – the less important one first.
 """
 
+import weakref
+
 from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtWidgets import QHeaderView
 
@@ -59,12 +61,25 @@ class _Fitter(QObject):
         for c in range(h.count()):
             h.setSectionResizeMode(c, QHeaderView.Interactive)
         view.viewport().installEventFilter(self)
+        # a plain function, not a slot of this object: while a list is being destroyed its model still
+        # sends signals, and a slot of the half-gone fitter raised "Slot '_Fitter::' not found" – from
+        # garbage collection, inside a bug report, which then waited for itself (2026-12-26)
+        ref = weakref.ref(self)
+
+        def poke(*_):
+            f = ref()
+            if f is not None:
+                try:
+                    f.queue()
+                except RuntimeError:
+                    pass
+        self._poke = poke
         m = view.model()
         for sig in (m.rowsInserted, m.rowsRemoved, m.modelReset, m.layoutChanged, m.dataChanged):
-            sig.connect(self.queue)
+            sig.connect(poke)
         if hasattr(view, "expanded"):
-            view.expanded.connect(self.queue)
-            view.collapsed.connect(self.queue)
+            view.expanded.connect(poke)
+            view.collapsed.connect(poke)
         self.queue()
 
     def eventFilter(self, obj, ev):

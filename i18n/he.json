@@ -3110,6 +3110,20 @@
   "not found": "לא נמצא",
   "already in the folder of %s (%s)": "כבר בתיקייה של %s (%s)",
   "size changed while moving": "הגודל השתנה בזמן ההעברה",
-  "not moved: %s": "לא הועבר: %s"
+  "not moved: %s": "לא הועבר: %s",
+  "Looking for files already in the backup (name and size – quick check) …": "מחפש קבצים שכבר נמצאים בגיבוי (שם וגודל – בדיקה מהירה) …",
+  "Looking for files already in the backup (content compared) …": "מחפש קבצים שכבר נמצאים בגיבוי (התוכן מושווה) …",
+  "Looking for files already in the backup … %d of %d": "מחפש קבצים שכבר נמצאים בגיבוי … %d מתוך %d",
+  "%d files are already in the backup (same content) – they are not copied again.": {
+   "one": "קובץ %d כבר נמצא בגיבוי (אותו תוכן) – הוא לא מועתק שוב.",
+   "two": "%d קבצים כבר נמצאים בגיבוי (אותו תוכן) – הם לא מועתקים שוב.",
+   "other": "%d קבצים כבר נמצאים בגיבוי (אותו תוכן) – הם לא מועתקים שוב."
+  },
+  "%d files are already in the backup (same name and size, quick check) – they are not copied again.": {
+   "one": "קובץ %d כבר נמצא בגיבוי (אותו שם ואותו גודל, בדיקה מהירה) – הוא לא מועתק שוב.",
+   "two": "%d קבצים כבר נמצאים בגיבוי (אותו שם ואותו גודל, בדיקה מהירה) – הם לא מועתקים שוב.",
+   "other": "%d קבצים כבר נמצאים בגיבוי (אותו שם ואותו גודל, בדיקה מהירה) – הם לא מועתקים שוב."
+  },
+  "Quick check: a file with the same name and size as one in the backup counts as already backed up (much faster, a small risk – such a file is not compared by its content)": "בדיקה מהירה: קובץ עם אותו שם ואותו גודל כמו קובץ בגיבוי נחשב כבר מגובה (הרבה יותר מהיר, סיכון קטן – התוכן שלו לא מושווה)"
  }
 }

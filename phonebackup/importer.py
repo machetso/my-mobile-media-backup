@@ -223,6 +223,8 @@ class SelectionSource:
         self.other_files = other_files
         self.check_model = True                  # leave out other phones' photos (2026-12-26)
         self.left_out = []
+        self.quick_match = "full"                # files already in the backup: content compared;
+        #                                          "quick" = name + size (the user's choice, 2026-12-26)
         self.skip_text = (N_("system/temporary file") if other_files      # English, shown with tr()
                           else N_("not a photo/video file, or a system/temporary file"))
         self._info = {}
@@ -287,6 +289,9 @@ class SelectionSource:
     def open_stream(self, sf):
         return file_chunks(Path(sf.rel))
 
+    def local_path(self, sf):
+        return Path(sf.rel)
+
     def is_connected(self):
         return all(r.is_dir() for r in self.roots)
 
@@ -326,7 +331,7 @@ def _result(res, src):
 
 
 def perform_old_phone_import(selections, phone_name, owner, dest_bases, cfg, other_files=True,
-                             interactive=True, cancel=None):
+                             interactive=True, cancel=None, quick=False):
     """Import the chosen folders of an old phone as a backup of its own ('Phone - Owner')."""
     phone_name, owner = phone_name.strip(), owner.strip()
     if not phone_name or not owner:
@@ -334,6 +339,7 @@ def perform_old_phone_import(selections, phone_name, owner, dest_bases, cfg, oth
     parent_name = setfolders.rel(phone_name, owner)          # 'Sam/Galaxy S7'
     check_selection(selections, [Path(b) / parent_name for b in dest_bases])
     src = SelectionSource(selections, device_name=phone_name, other_files=other_files)
+    src.quick_match = "quick" if quick else "full"
     _protect_kept(cfg, setfolders.key(phone_name, owner), src)
     return _result(perform_backup(src, phone_name, owner, [""], [Path(b) for b in dest_bases], cfg,
                                   interactive=interactive, cancel=cancel, parent_name=parent_name,
@@ -341,13 +347,14 @@ def perform_old_phone_import(selections, phone_name, owner, dest_bases, cfg, oth
 
 
 def perform_selection_import(selections, backup_parents, cfg, other_files=False,
-                             interactive=True, cancel=None):
+                             interactive=True, cancel=None, quick=False):
     """Import the chosen folders into an existing backup (all ticked copies of it)."""
     check_selection(selections, backup_parents)
     names = {setfolders.rel_of(p) for p in backup_parents}
     if len(names) != 1:
         raise ValueError(tr("All chosen copies must belong to the same backup."))
     src = SelectionSource(selections, other_files=other_files)
+    src.quick_match = "quick" if quick else "full"
     _protect_kept(cfg, setfolders.key_of(backup_parents[0]), src)
     label = src.roots[0].name if len(src.roots) == 1 else f"{len(src.roots)} folders"   # report file name: English
     parents = [Path(p) for p in backup_parents]

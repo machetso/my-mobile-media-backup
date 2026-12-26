@@ -453,6 +453,35 @@ def _leave_out_other_phones(source, todo, dests, parent_name, cfg, cancel):
     return [t for t in todo if t[0].rel not in out]
 
 
+def _known_by_content(source, todo, dests, cancel, already):
+    """todo without the files the backup already has (quickmatch); `already` counted up."""
+    from . import quickmatch
+    mode = getattr(source, "quick_match", quickmatch.FULL)
+    ui.info("  " + (tr("Looking for files already in the backup (name and size – quick check) …")
+                    if mode == quickmatch.QUICK else
+                    tr("Looking for files already in the backup (content compared) …")))
+    every = max(1, len(todo) // 50)
+
+    def progress(i, n):
+        if i % every == 0 or i == n:
+            ui.status(tr("Looking for files already in the backup … %d of %d", i, n))
+    try:
+        rest, found = quickmatch.match(source, todo, dests, mode, cancel, progress)
+    finally:
+        ui.status("")
+    n = found["by_hash"] + found["by_name"]
+    if found["by_hash"]:
+        ui.info("  " + trp("%d file is already in the backup (same content) – it is not copied again.",
+                           "%d files are already in the backup (same content) – they are not copied again.",
+                           found["by_hash"], found["by_hash"]))
+    if found["by_name"]:
+        ui.info("  " + trp("%d file is already in the backup (same name and size, quick check) – it is not "
+                           "copied again.",
+                           "%d files are already in the backup (same name and size, quick check) – they are "
+                           "not copied again.", found["by_name"], found["by_name"]))
+    return rest, already + n
+
+
 def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interactive=True, cancel=None,
                    parent_name=None, mode="backup", source_label="", keep_structure=False, switch=None,
                    listing=None, dcim_keep=False, parallel=False):
@@ -566,6 +595,10 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
         todo = []
     # an import into a phone's backup: photos/videos made by another phone model are left out –
     # never asked, never stopped for; listed at the end (user request 2026-12-26)
+    # an import: files already in the backup under another key are recognised by size and content
+    # BEFORE anything is copied (user request 2026-12-26 – see quickmatch.py)
+    if mode == "import" and todo:
+        todo, already = _known_by_content(source, todo, dests, cancel, already)
     source.left_out = []
     if mode == "import" and todo and getattr(source, "check_model", False):
         todo = _leave_out_other_phones(source, todo, dests, parent_name, cfg, cancel)

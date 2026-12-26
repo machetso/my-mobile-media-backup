@@ -17,6 +17,32 @@ class CrashLog(unittest.TestCase):
     def tearDown(self):
         crashlog.uninstall()
 
+    def test_error_while_writing_a_report_does_not_hang(self):
+        """An error raised while a report is written (garbage collection of a half-gone Qt object
+        during the thread list) waited for the report's own lock – the test suite hung (2026-12-26)."""
+        crashlog.install(self.cfg, qt=False)
+        real = crashlog.computer_facts
+
+        def facts():
+            try:
+                raise AttributeError("Slot '_Fitter::' not found.")
+            except AttributeError as e:
+                crashlog._excepthook(AttributeError, e, e.__traceback__)   # noqa: SLF001
+            return real()
+        out = []
+        crashlog.computer_facts = facts
+        try:
+            stderr, sys.stderr = sys.stderr, None
+            t = threading.Thread(target=lambda: out.append(crashlog.write_report("test", ValueError("x"))),
+                                 daemon=True)
+            t.start()
+            t.join(20)
+        finally:
+            sys.stderr = stderr
+            crashlog.computer_facts = real
+        self.assertFalse(t.is_alive())
+        self.assertTrue(out and out[0] is not None and out[0].is_file())
+
     def test_personal_details_are_taken_out(self):
         home = str(Path.home())
         text = crashlog.scrub(f"{home}/Backups/Karen/Pixel and David's phone, Karenina stays", self.cfg)
