@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.7**
+**Version 0.9.9.8**
 
 Sichert die Fotos und Videos deines Android-Telefons auf ein oder mehrere externe Laufwerke – Datei
 für Datei geprüft, nach Jahr und Monat sortiert, mit einem Bericht nach jedem Backup. Für Windows und Linux.
@@ -331,6 +331,13 @@ Vorschaubilder, Papierkorb und versteckte Ordner werden ausgelassen. Wähle für
 
 Jede Datei wird wie bei einem Telefon-Backup geprüft, identische Dateien werden nur einmal gespeichert,
 und die alten Ordner werden nur gelesen.
+
+**Fotos anderer Telefone.** Beim Import in das Backup eines Telefons werden Fotos und Videos, die
+mit einem anderen Telefonmodell aufgenommen wurden, von selbst ausgelassen – der Import hält dafür
+nicht an, am Ende werden sie aufgelistet. **Fotos anderer Telefone…** (Reiter *Ziellaufwerke*)
+findet solche Fotos in einem bestehenden Backup und verschiebt sie in einen eigenen Ordner, benannt
+nach dem Telefonmodell, neben dem Backup und gleich sortiert. Fotos ohne Modell (Bildschirmfotos,
+Messenger-Bilder) bleiben.
 
 **Backups sichern (zweite Kopie)** – eine eigene Seite in der Seitenleiste. Kopiert ein Backup auf ein
 zweites Laufwerk, ein **Netzlaufwerk** (ein freigegebener Ordner im Dateimanager; Windows: ein

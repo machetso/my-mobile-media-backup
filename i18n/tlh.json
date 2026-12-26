@@ -2878,6 +2878,42 @@
   "Could not tell the phone app about the connection change: %s": "rarghach choHmeH HablI' ghun ja'laHbe': %s",
   "The connection %s was lost – the backup continues over %s.": "rarghach %s chIm – %s Dung polghach ruchtaH.",
   "%s: %s lost – continued over %s": "%s: %s chIm – %s Dung ruchtaH",
-  "Speed over time (MB/s)": "Do poH Hoch (MB/s)"
+  "Speed over time (MB/s)": "Do poH Hoch (MB/s)",
+  "Checking which phone took the photos and videos …": "mIllogh, HaSta je chenmoHbogh HablI' nIDlI' …",
+  "Checking which phone took the photos and videos … %d of %d": "mIllogh, HaSta je chenmoHbogh HablI' nIDlI' … %d vo' %d",
+  "The phone model of this backup is not in the photos – nothing is left out.": "polghach vam HablI' mIw mIlloghmeyDaq tu'lu'be' – pagh lonlu'.",
+  "%d photos/videos were made by another phone (%s) – they are left out of this import.": {
+   "other": "%d mIllogh/HaSta latlh HablI' (%s) chenmoH – import vamDaq lonlu'."
+  },
+  "Left out – made by another phone": "lonlu' – latlh HablI' chenmoH",
+  "%d photos/videos were made by another phone and were left out – they are still in the source folder:": {
+   "other": "%d mIllogh/HaSta latlh HablI' chenmoH 'ej lonlu' – Hal 'aplo'Daq ratlh:"
+  },
+  "Photos of other phones – %s": "latlh HablI'mey mIlloghmey – %s",
+  "Photos of other phones…": "latlh HablI'mey mIlloghmey…",
+  "Reads which phone model took each photo and video of this backup. Photos of another phone can be moved into a folder of their own, named after that phone model – sorted the same way. Nothing is deleted.": "polghach vam Hoch mIllogh HaSta je chenmoHbogh HablI' mIw laD. latlh HablI' mIlloghmey 'aplo' nIvDaq vIHmoHlaH – HablI' mIw pong ghaj, rap mIw nI'. pagh Qaw'lu'.",
+  "These photos and videos were taken with another phone than %s. Tick the phone models whose files are moved into a folder of their own, named after the model, next to this backup – sorted the same way. The files are only moved on the same drive; nothing is copied or deleted, and they are not backed up into this backup again.": "%s HablI' ghaH chenmoHbe'bogh mIlloghmey HaSta je. HablI' mIwmey yIwIv – ghItlhmeychaj 'aplo' nIvDaq vIHmoHlu', mIw pong ghaj, polghach vam retlhDaq, rap mIw nI'. De' jengva' rapDaq neH vIHmoHlu'; pagh velqa'lu' pagh Qaw'lu', 'ej polghach vamDaq polqa'be'lu'.",
+  "%s photos and videos read; %s of them have no phone model (for example screenshots and messenger pictures) – they stay where they are.": "%s mIlloghmey HaSta je laDlu'; %s HablI' mIw ghajbe' (Hoch jIH mIllogh, QIn mIllogh je) – Daqchajvo' vIHbe'.",
+  "Move": "yIvIHmoH",
+  "This works only for backups with the plan “Simple” – a Grandfather-Father-Son backup keeps its files as they are.": "\"Simple\" nab ghajbogh polghachmey neH – vav'a'-vav-puqloD polghach ghItlhmeyDaj choHbe'.",
+  "Every photo and video of this backup is opened to read which phone model took it (only the first part of each file – this is quicker than an integrity check). Nothing is changed yet: afterwards you choose what is moved.": "polghach vam Hoch mIllogh HaSta je poSmoHlu' – chenmoHbogh HablI' mIw laDmeH (ghItlh tagh neH – naQ nIDghach nom law'). wej pagh choHlu': ghIq vIHmoHlu'bogh DawIv.",
+  "Photos of other phones": "latlh HablI'mey mIlloghmey",
+  "Cancelled – nothing was changed.": "mevlu' – pagh choHlu'.",
+  "The phone model of this backup could not be told – none of its photos carries the model of %s. Nothing was changed.": "polghach vam HablI' mIw Sovlu'laHbe' – %s mIw ghajbe' mIlloghmeyDaj. pagh choHlu'.",
+  "All %s photos and videos with a phone model were taken with %s (%s without a model – for example screenshots and messenger pictures – stay where they are).": "HablI' mIw ghajbogh %s mIlloghmey HaSta je Hoch %s chenmoH (%s mIw ghajbe' – Hoch jIH mIllogh, QIn mIllogh je – Daqchajvo' vIHbe').",
+  "Phone model": "HablI' mIw",
+  "New folder": "'aplo' chu'",
+  "%s on %s: %s moved to %s": "%s %sDaq: %s vIHmoHlu' %sDaq",
+  "A list of every move is in the Logs folder: %s": "Hoch vIHghach tetlh Logs 'aplo'Daq tu'lu': %s",
+  "Moving the files of %s on %s …": "%s ghItlhmey %sDaq vIHmoHlI' …",
+  "%s files were not moved:": {
+   "other": "%s ghItlh vIHmoHlu'be':"
+  },
+  "this backup is already the folder of %s": "%s 'aplo' 'oH polghach vam'e' DaH",
+  "%s is another backup (its mark differs)": "latlh polghach 'oH %s'e' (ghItlh 'ay' pIm)",
+  "not found": "tu'lu'be'",
+  "already in the folder of %s (%s)": "%s 'aploDaq DaH (%s)",
+  "size changed while moving": "vIHmoHtaHvIS tIn choH",
+  "not moved: %s": "vIHmoHlu'be': %s"
  }
 }

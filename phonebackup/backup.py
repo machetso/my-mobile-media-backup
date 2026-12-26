@@ -428,6 +428,31 @@ def _connection_text(source):
     return f"{source.kind} - {source.description}"
 
 
+def _leave_out_other_phones(source, todo, dests, parent_name, cfg, cancel):
+    """todo without the files made by another phone model; source.left_out = [(path, model)]."""
+    from . import phonemodel, setfolders
+    phone, _owner = setfolders.split_rel(parent_name)
+    homes = [str(d.home) for d in dests if (d.home / INTERNAL_DIR / "index.sqlite").is_file()]
+    names = phonemodel.names_of(homes, cfg, phone)
+    ui.info("  " + tr("Checking which phone took the photos and videos …"))
+    paths = [sf.rel for sf, _c, _n in todo]
+    status_every = max(1, len(paths) // 20)
+
+    def progress(i, n):
+        if i % status_every == 0 or i == n:
+            ui.status(tr("Checking which phone took the photos and videos … %d of %d", i, n))
+    out, judge = phonemodel.leave_out(paths, names, homes, cancel, progress)
+    if not judge.known:
+        ui.info("  " + tr("The phone model of this backup is not in the photos – nothing is left out."))
+        return todo
+    source.left_out = sorted(out.items())
+    if out:
+        ui.warn("  " + trp("%d photo/video was made by another phone (%s) – it is left out of this import.",
+                           "%d photos/videos were made by another phone (%s) – they are left out of this "
+                           "import.", len(out), len(out), ", ".join(sorted(set(out.values())))))
+    return [t for t in todo if t[0].rel not in out]
+
+
 def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interactive=True, cancel=None,
                    parent_name=None, mode="backup", source_label="", keep_structure=False, switch=None,
                    listing=None, dcim_keep=False, parallel=False):
@@ -539,6 +564,11 @@ def perform_backup(source, phone_name, owner, folders, dest_bases, cfg, interact
             already += 1
     if status != "COMPLETED":
         todo = []
+    # an import into a phone's backup: photos/videos made by another phone model are left out –
+    # never asked, never stopped for; listed at the end (user request 2026-12-26)
+    source.left_out = []
+    if mode == "import" and todo and getattr(source, "check_model", False):
+        todo = _leave_out_other_phones(source, todo, dests, parent_name, cfg, cancel)
     total_bytes = sum(sf.size for sf, _, _ in todo)
 
     if mode == "import":
@@ -877,6 +907,9 @@ def _write_backup_reports(source, phone_name, owner, folders, missing, dests, re
         (tr("Files with errors"), str(len(failed))),
         (tr("Other files skipped (%s)", _skip_text(source)), str(len(unsupported))),
     ]
+    left_out = getattr(source, "left_out", None) or []
+    if left_out:
+        data.append((tr("Left out – made by another phone"), str(len(left_out))))
     dest_items = []
     for d in dests:
         state = both.tr("OK") if d.alive else both.tr("PROBLEM: %s", d.problem)
@@ -931,6 +964,10 @@ def _write_backup_reports(source, phone_name, owner, folders, missing, dests, re
         sections.append((tr("Not copied from the other backup drive"),
                          [(f"{shown(d.label)}: {rel}", tr("from %s: %s", src, why))
                           for d, src, rel, why in fill_errors[:500]]))
+
+    if left_out:                  # import: photos/videos of another phone model (2026-12-26)
+        sections.append((tr("Left out – made by another phone"),
+                         [(str(path), model) for path, model in left_out[:2000]]))
 
     speed = None
     if speedlog is not None and speedlog.items:

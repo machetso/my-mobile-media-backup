@@ -2943,6 +2943,45 @@
   "Could not tell the phone app about the connection change: %s": "No se pudo avisar a la app del teléfono del cambio de conexión: %s",
   "The connection %s was lost – the backup continues over %s.": "Se perdió la conexión %s – la copia continúa por %s.",
   "%s: %s lost – continued over %s": "%s: %s perdida – continuó por %s",
-  "Speed over time (MB/s)": "Velocidad a lo largo del tiempo (MB/s)"
+  "Speed over time (MB/s)": "Velocidad a lo largo del tiempo (MB/s)",
+  "Checking which phone took the photos and videos …": "Comprobando qué teléfono hizo las fotos y los vídeos …",
+  "Checking which phone took the photos and videos … %d of %d": "Comprobando qué teléfono hizo las fotos y los vídeos … %d de %d",
+  "The phone model of this backup is not in the photos – nothing is left out.": "El modelo de teléfono de esta copia no aparece en las fotos – no se omite nada.",
+  "%d photos/videos were made by another phone (%s) – they are left out of this import.": {
+   "one": "%d foto/vídeo se hizo con otro teléfono (%s) – se omite en esta importación.",
+   "other": "%d fotos/vídeos se hicieron con otro teléfono (%s) – se omiten en esta importación."
+  },
+  "Left out – made by another phone": "Omitido – hecho con otro teléfono",
+  "%d photos/videos were made by another phone and were left out – they are still in the source folder:": {
+   "one": "%d foto/vídeo se hizo con otro teléfono y se omitió – sigue en la carpeta de origen:",
+   "other": "%d fotos/vídeos se hicieron con otro teléfono y se omitieron – siguen en la carpeta de origen:"
+  },
+  "Photos of other phones – %s": "Fotos de otros teléfonos – %s",
+  "Photos of other phones…": "Fotos de otros teléfonos…",
+  "Reads which phone model took each photo and video of this backup. Photos of another phone can be moved into a folder of their own, named after that phone model – sorted the same way. Nothing is deleted.": "Lee qué modelo de teléfono hizo cada foto y vídeo de esta copia. Las fotos de otro teléfono se pueden mover a una carpeta propia con el nombre de ese modelo – ordenadas igual. No se borra nada.",
+  "These photos and videos were taken with another phone than %s. Tick the phone models whose files are moved into a folder of their own, named after the model, next to this backup – sorted the same way. The files are only moved on the same drive; nothing is copied or deleted, and they are not backed up into this backup again.": "Estas fotos y vídeos se hicieron con otro teléfono que no es %s. Marca los modelos cuyos archivos se mueven a una carpeta propia con el nombre del modelo, junto a esta copia – ordenados igual. Los archivos solo se mueven en la misma unidad; no se copia ni se borra nada, y no se vuelven a guardar en esta copia.",
+  "%s photos and videos read; %s of them have no phone model (for example screenshots and messenger pictures) – they stay where they are.": "%s fotos y vídeos leídos; %s de ellos no tienen modelo de teléfono (por ejemplo capturas de pantalla e imágenes de mensajería) – se quedan donde están.",
+  "Move": "Mover",
+  "This works only for backups with the plan “Simple” – a Grandfather-Father-Son backup keeps its files as they are.": "Solo funciona con copias del plan «Simple» – una copia Abuelo-Padre-Hijo deja sus archivos como están.",
+  "Every photo and video of this backup is opened to read which phone model took it (only the first part of each file – this is quicker than an integrity check). Nothing is changed yet: afterwards you choose what is moved.": "Se abre cada foto y vídeo de esta copia para leer qué modelo de teléfono lo hizo (solo el principio de cada archivo – es más rápido que una comprobación de integridad). Todavía no se cambia nada: después eliges qué se mueve.",
+  "Photos of other phones": "Fotos de otros teléfonos",
+  "Cancelled – nothing was changed.": "Cancelado – no se cambió nada.",
+  "The phone model of this backup could not be told – none of its photos carries the model of %s. Nothing was changed.": "No se pudo saber el modelo de teléfono de esta copia – ninguna de sus fotos lleva el modelo de %s. No se cambió nada.",
+  "All %s photos and videos with a phone model were taken with %s (%s without a model – for example screenshots and messenger pictures – stay where they are).": "Las %s fotos y vídeos con modelo de teléfono se hicieron con %s (%s sin modelo – por ejemplo capturas de pantalla e imágenes de mensajería – se quedan donde están).",
+  "Phone model": "Modelo de teléfono",
+  "New folder": "Carpeta nueva",
+  "%s on %s: %s moved to %s": "%s en %s: %s movidos a %s",
+  "A list of every move is in the Logs folder: %s": "Hay una lista de todos los movimientos en la carpeta Logs: %s",
+  "Moving the files of %s on %s …": "Moviendo los archivos de %s en %s …",
+  "%s files were not moved:": {
+   "one": "%s archivo no se movió:",
+   "other": "%s archivos no se movieron:"
+  },
+  "this backup is already the folder of %s": "esta copia ya es la carpeta de %s",
+  "%s is another backup (its mark differs)": "%s es otra copia (su marca es distinta)",
+  "not found": "no encontrado",
+  "already in the folder of %s (%s)": "ya está en la carpeta de %s (%s)",
+  "size changed while moving": "el tamaño cambió al moverlo",
+  "not moved: %s": "no movido: %s"
  }
 }

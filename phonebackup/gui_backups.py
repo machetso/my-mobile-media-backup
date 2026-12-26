@@ -22,7 +22,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog,
                                QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
+                               QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMenu, QMessageBox, QPushButton, QRadioButton, QScrollArea,
                                QSizePolicy, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout,
@@ -32,6 +32,7 @@ from . import (APP_NAME, backuplist, companion, completeness, config, generation
                plans, setfolders, ui)
 from .backup_anim import ScannerButton
 from .gui_flow import WrapLabel, flow_row
+from .gui_columns import fit_columns  # noqa: F401 - also used through gui
 from .i18n import N_, tr, trp
 from . import theme
 from .importer import CAMERA, OTHER, check_selection, guess_kind, scan_folder
@@ -422,8 +423,7 @@ class ImportSources(QWidget):
         self.tree.setHeaderLabels([tr("Folder"), tr("Selected")])
         self.tree.setRootIsDecorated(False)
         self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        self.tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        fit_columns(self.tree, (0,))          # names first (user request 2026-12-26)
         self.tree.itemDoubleClicked.connect(lambda *_: self.choose())
         btns = QHBoxLayout()
         for text, fn, tip in (
@@ -647,11 +647,7 @@ class KnownPhonesBox(QWidget):
         self.tree.setHeaderLabels([tr("Phone"), tr("Paired on"), tr("Paired via"), tr("App version")])
         self.tree.setRootIsDecorated(False)
         self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        h = self.tree.header()
-        h.setSectionResizeMode(0, QHeaderView.Stretch)
-        h.setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        h.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        h.setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        fit_columns(self.tree, (0,))
         sel_all = QPushButton(tr("Select all"))
         sel_all.clicked.connect(self.tree.selectAll)
         delete = QPushButton(tr("Delete…"))
@@ -852,10 +848,7 @@ class BackupsTabMixin:
         self.backups_tree.setHeaderLabels([tr("Backup"), tr("Last backup"), tr("Size"), tr("Backup drives")])
         self.backups_tree.setRootIsDecorated(False)
         self.backups_tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        h = self.backups_tree.header()
-        h.setSectionResizeMode(0, QHeaderView.Stretch)
-        for c in (1, 2, 3):
-            h.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        fit_columns(self.backups_tree, (0, 3))
         self.backups_tree.itemSelectionChanged.connect(self._backup_selected)
         top = QVBoxLayout()
         top.addWidget(self.backups_tree)
@@ -979,11 +972,8 @@ class BackupsTabMixin:
         self.backup_drives.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.backup_drives.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.backup_drives.setTextElideMode(Qt.ElideMiddle)
-        h = self.backup_drives.header()
-        h.setStretchLastSection(False)
-        h.setMinimumSectionSize(60)
-        for c, mode in enumerate((QHeaderView.Stretch, QHeaderView.Stretch, QHeaderView.ResizeToContents)):
-            h.setSectionResizeMode(c, mode)
+        self.backup_drives.header().setMinimumSectionSize(60)
+        fit_columns(self.backup_drives, (0, 1))
         lay.addWidget(self.backup_drives)
         add = QPushButton(tr("Add drive…"))
         self.backup_drive_menu = QMenu(add)
@@ -1020,7 +1010,13 @@ class BackupsTabMixin:
         integrity.setToolTip(tr("Reads every photo and video of the backup completely and compares it with "
                                 "the checksum on record – finds files that changed or got damaged."))
         integrity.clicked.connect(self._integrity_check)
-        lay.addWidget(flow_row(add, integ, sel_all, rm, self.prepare_btn, self.check_folder_btn, integrity))
+        others = QPushButton(tr("Photos of other phones…"))
+        others.setToolTip(tr("Reads which phone model took each photo and video of this backup. Photos of "
+                             "another phone can be moved into a folder of their own, named after that phone "
+                             "model – sorted the same way. Nothing is deleted."))
+        others.clicked.connect(self._other_phones)
+        lay.addWidget(flow_row(add, integ, sel_all, rm, self.prepare_btn, self.check_folder_btn, integrity,
+                               others))
         box = g._group(tr("Backup drives – the backup itself"), main)
         box.setToolTip(tr("Every backup from the phone is written to these drives – to all of them at the "
                           "same time; each drive holds the complete backup. A drive that is not connected "
@@ -1094,7 +1090,7 @@ class BackupsTabMixin:
         self.gv_tree.setHeaderLabels([tr("File"), tr("Video"), tr("Belongs to"), tr("Size"), tr("Status")])
         self.gv_tree.setRootIsDecorated(False)
         self.gv_tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        self.gv_tree.header().setSectionResizeMode(QHeaderView.ResizeToContents)
+        fit_columns(self.gv_tree, (0, 2))
         lay.addWidget(self.gv_tree, 1)
         add_files = QPushButton(tr("Add files…"))
         add_files.clicked.connect(self._gv_add_files)
@@ -1360,10 +1356,7 @@ class BackupsTabMixin:
                                              tr("Result"), tr("Backup drives")])
         self.backup_history.setRootIsDecorated(False)
         self.backup_history.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        h = self.backup_history.header()
-        for c in range(6):
-            h.setSectionResizeMode(c, QHeaderView.ResizeToContents)
-        h.setSectionResizeMode(2, QHeaderView.Stretch)
+        fit_columns(self.backup_history, (2, 1, 5))
         lay.addWidget(self.backup_history)
         # delete: everything up to and including a date – marked at once in the list, no single
         # entries in between (user request 2026-11-23)
@@ -2495,6 +2488,154 @@ class BackupsTabMixin:
             return
         self._run_integrity(b, [str(Path(d) / rel) for d in picked], save.isChecked(), bg.isChecked())
 
+    # ------------------------------------------------------------- photos of other phones (2026-12-26)
+    def _other_phones(self):
+        """Find the photos/videos of another phone model in this backup and offer to move them into
+        a folder named after that model (next to this backup, same owner, same sorting)."""
+        from . import phonemodel
+        b = self._current_backup()
+        if b is None:
+            return
+        rel = setfolders.rel(b["phone"], b["owner"])
+        title = tr("Photos of other phones – %s", lastbackup.title({"owner": b["owner"], "phone": b["phone"]}))
+        set_dirs = [str(Path(d) / rel) for d in b["drives"] if (Path(d) / rel).is_dir()]
+        if not set_dirs:
+            QMessageBox.information(self, title, tr("No drive of this backup is connected."))
+            return
+        from . import plans
+        if any(plans.folder_plan(s) == plans.GFS for s in set_dirs):
+            QMessageBox.information(self, title, tr("This works only for backups with the plan “Simple” – "
+                                                    "a Grandfather-Father-Son backup keeps its files as they are."))
+            return
+        if QMessageBox.question(self, title, tr(
+                "Every photo and video of this backup is opened to read which phone model took it (only the "
+                "first part of each file – this is quicker than an integrity check). Nothing is changed yet: "
+                "afterwards you choose what is moved.")) != QMessageBox.Yes:
+            return
+        names = phonemodel.names_of(set_dirs, self.cfg, b["phone"])
+        cancel = self.cancel_event
+        cancel.clear()
+        ui.title(title)
+
+        def job():
+            return _per_drive(set_dirs, lambda s, cb: phonemodel.scan(s, names, cancel, progress=cb),
+                              tr("reading"))
+
+        self.run_job(job, lambda res: self._other_phones_found(b, title, res), awake=N_("Photos of other phones"),
+                     log_dir=set_dirs[0])
+
+    def _other_phones_found(self, b, title, scans):
+        from . import phonemodel
+        scans = [s for s in scans.values() if s is not None]
+        if any(s.cancelled for s in scans):
+            QMessageBox.information(self, title, tr("Cancelled – nothing was changed."))
+            return
+        if not any(s.judge.known for s in scans):
+            QMessageBox.information(self, title, tr(
+                "The phone model of this backup could not be told – none of its photos carries the model of "
+                "%s. Nothing was changed.", b["phone"]))
+            return
+        per_model = {}                                  # model -> {set_dir: [(rel, size)]}
+        for s in scans:
+            for model, files in s.foreign.items():
+                per_model.setdefault(model, {})[s.set_dir] = files
+        checked = max(s.checked for s in scans)
+        unknown = max(s.unknown for s in scans)
+        phone = next((s.judge.phone for s in scans if s.judge.phone), b["phone"])
+        if not per_model:
+            QMessageBox.information(self, title, tr(
+                "All %s photos and videos with a phone model were taken with %s (%s without a model – for "
+                "example screenshots and messenger pictures – stay where they are).",
+                f"{checked - unknown:,}", phone, f"{unknown:,}"))
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(title)
+        lay = QVBoxLayout(dlg)
+        lab = QLabel(tr("These photos and videos were taken with another phone than %s. Tick the phone models "
+                        "whose files are moved into a folder of their own, named after the model, next to this "
+                        "backup – sorted the same way. The files are only moved on the same drive; nothing is "
+                        "copied or deleted, and they are not backed up into this backup again.", phone))
+        lab.setWordWrap(True)
+        lay.addWidget(lab)
+        tree = QTreeWidget()
+        tree.setHeaderLabels([tr("Phone model"), tr("Files"), tr("New folder")])
+        tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        for model in sorted(per_model):
+            files = max(per_model[model].values(), key=len)
+            size = sum(sz for _r, sz in files)
+            target = setfolders.shown(setfolders.rel(phonemodel.target_dir(scans[0].set_dir, model).name,
+                                                     b["owner"]))
+            top = QTreeWidgetItem([model, f"{len(files):,} ({ui.human_size(size)})", target])
+            top.setFlags(top.flags() | Qt.ItemIsUserCheckable)
+            top.setCheckState(0, Qt.Checked)
+            top.setData(0, Qt.UserRole, model)
+            for rel_, _sz in sorted(files)[:2000]:
+                top.addChild(QTreeWidgetItem([rel_, "", ""]))
+            tree.addTopLevelItem(top)
+        _gui().fit_columns(tree, name_cols=(0, 2))
+        lay.addWidget(tree, 1)
+        note = QLabel(tr("%s photos and videos read; %s of them have no phone model (for example screenshots "
+                         "and messenger pictures) – they stay where they are.", f"{checked:,}", f"{unknown:,}"))
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color:{GRAY}")
+        lay.addWidget(note)
+        bb = QDialogButtonBox(QDialogButtonBox.Cancel)
+        go = bb.addButton(tr("Move"), QDialogButtonBox.AcceptRole)
+        go.setDefault(True)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        dlg.resize(760, 460)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        chosen = [tree.topLevelItem(i).data(0, Qt.UserRole) for i in range(tree.topLevelItemCount())
+                  if tree.topLevelItem(i).checkState(0) == Qt.Checked]
+        if not chosen:
+            return
+        self._move_other_phones(b, title, {m: per_model[m] for m in chosen})
+
+    def _move_other_phones(self, b, title, per_model):
+        from . import phonemodel
+        cancel = self.cancel_event
+        cancel.clear()
+        cfg = self.cfg
+
+        def job():
+            out = []
+            for model, by_set in per_model.items():
+                for set_dir, files in by_set.items():
+                    ui.status(tr("Moving the files of %s on %s …", model, _short(Path(set_dir).parent.parent)))
+                    out.append((model, phonemodel.move(set_dir, model, [r for r, _s in files], cfg, cancel)))
+            return out
+
+        def done(results):
+            from . import backuplist
+            lines, left, logs = [], [], []
+            for model, r in results:
+                where = _short(Path(r.set_dir).parent.parent)
+                lines.append(tr("%s on %s: %s moved to %s", model, where, f"{len(r.moved):,}", r.target))
+                left += [(model, rel_, why) for rel_, why in r.left]
+                if r.log:
+                    logs.append(r.log)
+                if r.moved:            # the new folder is a backup of its own on this drive
+                    key = setfolders.key_of(r.target)
+                    have = backuplist.profile(cfg, key).get("destinations") or []
+                    base = str(Path(r.target).parent.parent)
+                    if base not in have:
+                        backuplist.save_profile(cfg, key, destinations=list(have) + [base])
+            text = "\n".join(lines)
+            if left:
+                text += "\n\n" + trp("%s file was not moved:", "%s files were not moved:", len(left),
+                                      f"{len(left):,}") + "\n" + "\n".join(
+                    f"• {Path(r_).name}: {why}" for _m, r_, why in left[:8])
+            if logs:
+                text += "\n\n" + tr("A list of every move is in the Logs folder: %s", logs[0])
+            (QMessageBox.warning if left else QMessageBox.information)(self, title, text)
+            self._refresh_backups()
+
+        ui.title(title)
+        self.run_job(job, done, awake=N_("Photos of other phones"))
+
     def _run_integrity(self, b, set_dirs, save, background):
         from . import integrity
         title = tr("Integrity check – %s", lastbackup.title({"owner": b["owner"], "phone": b["phone"]}))
@@ -2756,7 +2897,7 @@ class BackupsTabMixin:
 
     def _import_done(self, res):
         status, paths, _results, verdict = res
-        self._finished(status, paths, verdict, N_("Import"))
+        self._finished(status, paths, verdict, N_("Import"), left_out=getattr(res, "left_out", ()))
         self._refresh_backups()
         self._fill_export_sources()
 

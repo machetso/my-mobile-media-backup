@@ -60,7 +60,8 @@ def _known(set_dir):
     for rel, keys in rels.items():
         if os.path.isfile(os.path.join(set_dir, rel)):
             out.update(keys)
-    return out
+    from .phonemodel import moved_keys          # moved into another phone's folder (2026-12-26)
+    return out | moved_keys(set_dir)
 
 
 def run(source, folders, dest_bases, parent_name, cfg, progress=None, stop=None, listing=None):

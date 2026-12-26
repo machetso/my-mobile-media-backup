@@ -39,10 +39,20 @@ class BackupIndex:
         cur = self.db.execute("SELECT rel_path FROM files WHERE source_path=? AND size=?",
                               (source_path, size))
         row = cur.fetchone()
-        if not row:
-            return False
         # trust the database only if the file is really still there
-        return (self.parent / row[0]).is_file()
+        if row and (self.parent / row[0]).is_file():
+            return True
+        return self._moved_away(source_path, size)
+
+    def _moved_away(self, source_path, size):
+        """Moved into the folder of another phone (phonemodel.move, user request 2026-12-26) and
+        still there: backed up – it is not copied into this backup again."""
+        try:
+            row = self.db.execute("SELECT to_set, rel_path FROM moved WHERE source_path=? AND size=?",
+                                  (source_path, size)).fetchone()
+        except sqlite3.Error:            # no such table: nothing was ever moved away
+            return False
+        return bool(row) and (self.parent.parent.parent / row[0] / row[1]).is_file()
 
     def find_by_sha(self, sha):
         """A place whose NEWEST entry has this content and whose file is there. An older entry of a

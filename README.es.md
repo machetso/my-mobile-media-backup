@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Versión 0.9.9.7**
+**Versión 0.9.9.8**
 
 Copia las fotos y los vídeos de tu teléfono Android en una o varias unidades externas, comprobados
 archivo por archivo, ordenados por año y mes, con un informe después de cada copia. Para Windows y
@@ -333,6 +333,12 @@ omiten. Para cada carpeta elige:
 
 Cada archivo se comprueba como en una copia del teléfono, los archivos idénticos se guardan solo una
 vez y las carpetas antiguas solo se leen.
+
+**Fotos de otros teléfonos.** Al importar a la copia de un teléfono, las fotos y vídeos hechos con
+otro modelo de teléfono se omiten solos – la importación no se detiene por ellos y al final se
+muestran en una lista. **Fotos de otros teléfonos…** (pestaña *Unidades de destino*) encuentra esas
+fotos en una copia existente y las mueve a una carpeta propia con el nombre de ese modelo, junto a la
+copia y ordenadas igual. Las fotos sin modelo (capturas, imágenes de mensajería) se quedan.
 
 **Copias seguras (segunda copia)**: su propia página en la barra lateral. Copia una copia en una
 segunda unidad, una **unidad de red** (una carpeta compartida en el administrador de archivos; en

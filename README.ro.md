@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.7**
+**Version 0.9.9.8**
 
 Face backup fotografiilor și videoclipurilor de pe telefonul tău Android pe una sau mai multe unități
 externe – verificate fișier cu fișier, sortate pe ani și luni, cu un raport după fiecare backup.
@@ -312,6 +312,12 @@ datele aplicațiilor, cache-urile, miniaturile, coșul de gunoi și folderele as
 
 Fiecare fișier este verificat ca la un backup de telefon, fișierele identice sunt stocate o singură dată, iar
 folderele vechi sunt doar citite.
+
+**Fotografii de pe alte telefoane.** La importul în backup-ul unui telefon, fotografiile și
+videoclipurile făcute cu alt model de telefon sunt omise singure – importul nu se oprește pentru ele,
+iar la final sunt listate. **Fotografii de pe alte telefoane…** (fila *Unități destinație*) găsește
+astfel de fotografii într-un backup existent și le mută într-un folder separat, numit după acel model,
+lângă backup și sortate la fel. Fotografiile fără model (capturi de ecran, imagini de mesagerie) rămân.
 
 **Backup-uri sigure (a doua copie)** – pagină proprie în bara laterală. Copiază un backup pe o a doua
 unitate, pe o **unitate de rețea** (un folder partajat din managerul de fișiere; Windows: o unitate mapată) sau pe

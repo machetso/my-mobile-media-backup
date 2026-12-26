@@ -2943,6 +2943,45 @@
   "Could not tell the phone app about the connection change: %s": "Impossible d’informer l’app du téléphone du changement de connexion : %s",
   "The connection %s was lost – the backup continues over %s.": "La connexion %s a été perdue – la sauvegarde continue par %s.",
   "%s: %s lost – continued over %s": "%s : %s perdue – suite par %s",
-  "Speed over time (MB/s)": "Vitesse au fil du temps (MB/s)"
+  "Speed over time (MB/s)": "Vitesse au fil du temps (MB/s)",
+  "Checking which phone took the photos and videos …": "Vérification du téléphone qui a pris les photos et vidéos …",
+  "Checking which phone took the photos and videos … %d of %d": "Vérification du téléphone qui a pris les photos et vidéos … %d sur %d",
+  "The phone model of this backup is not in the photos – nothing is left out.": "Le modèle de téléphone de cette sauvegarde n’apparaît pas dans les photos – rien n’est laissé de côté.",
+  "%d photos/videos were made by another phone (%s) – they are left out of this import.": {
+   "one": "%d photo/vidéo a été prise avec un autre téléphone (%s) – elle est laissée de côté dans cette importation.",
+   "other": "%d photos/vidéos ont été prises avec un autre téléphone (%s) – elles sont laissées de côté dans cette importation."
+  },
+  "Left out – made by another phone": "Laissé de côté – pris avec un autre téléphone",
+  "%d photos/videos were made by another phone and were left out – they are still in the source folder:": {
+   "one": "%d photo/vidéo a été prise avec un autre téléphone et laissée de côté – elle est toujours dans le dossier source :",
+   "other": "%d photos/vidéos ont été prises avec un autre téléphone et laissées de côté – elles sont toujours dans le dossier source :"
+  },
+  "Photos of other phones – %s": "Photos d’autres téléphones – %s",
+  "Photos of other phones…": "Photos d’autres téléphones…",
+  "Reads which phone model took each photo and video of this backup. Photos of another phone can be moved into a folder of their own, named after that phone model – sorted the same way. Nothing is deleted.": "Lit quel modèle de téléphone a pris chaque photo et vidéo de cette sauvegarde. Les photos d’un autre téléphone peuvent être déplacées dans un dossier à part, nommé d’après ce modèle – triées de la même façon. Rien n’est supprimé.",
+  "These photos and videos were taken with another phone than %s. Tick the phone models whose files are moved into a folder of their own, named after the model, next to this backup – sorted the same way. The files are only moved on the same drive; nothing is copied or deleted, and they are not backed up into this backup again.": "Ces photos et vidéos ont été prises avec un autre téléphone que %s. Cochez les modèles dont les fichiers sont déplacés dans un dossier à part, nommé d’après le modèle, à côté de cette sauvegarde – triés de la même façon. Les fichiers sont seulement déplacés sur le même disque ; rien n’est copié ni supprimé, et ils ne sont plus sauvegardés dans cette sauvegarde.",
+  "%s photos and videos read; %s of them have no phone model (for example screenshots and messenger pictures) – they stay where they are.": "%s photos et vidéos lues ; %s d’entre elles n’ont pas de modèle de téléphone (par exemple captures d’écran et images de messagerie) – elles restent où elles sont.",
+  "Move": "Déplacer",
+  "This works only for backups with the plan “Simple” – a Grandfather-Father-Son backup keeps its files as they are.": "Cela ne fonctionne que pour les sauvegardes avec le plan « Simple » – une sauvegarde Grand-père-Père-Fils garde ses fichiers tels quels.",
+  "Every photo and video of this backup is opened to read which phone model took it (only the first part of each file – this is quicker than an integrity check). Nothing is changed yet: afterwards you choose what is moved.": "Chaque photo et vidéo de cette sauvegarde est ouverte pour lire le modèle de téléphone qui l’a prise (seulement le début de chaque fichier – plus rapide qu’un contrôle d’intégrité). Rien n’est encore modifié : ensuite vous choisissez ce qui est déplacé.",
+  "Photos of other phones": "Photos d’autres téléphones",
+  "Cancelled – nothing was changed.": "Annulé – rien n’a été modifié.",
+  "The phone model of this backup could not be told – none of its photos carries the model of %s. Nothing was changed.": "Impossible de reconnaître le modèle de téléphone de cette sauvegarde – aucune de ses photos ne porte le modèle de %s. Rien n’a été modifié.",
+  "All %s photos and videos with a phone model were taken with %s (%s without a model – for example screenshots and messenger pictures – stay where they are).": "Les %s photos et vidéos avec un modèle de téléphone ont été prises avec %s (%s sans modèle – par exemple captures d’écran et images de messagerie – restent où elles sont).",
+  "Phone model": "Modèle de téléphone",
+  "New folder": "Nouveau dossier",
+  "%s on %s: %s moved to %s": "%s sur %s : %s déplacés vers %s",
+  "A list of every move is in the Logs folder: %s": "La liste de tous les déplacements est dans le dossier Logs : %s",
+  "Moving the files of %s on %s …": "Déplacement des fichiers de %s sur %s …",
+  "%s files were not moved:": {
+   "one": "%s fichier n’a pas été déplacé :",
+   "other": "%s fichiers n’ont pas été déplacés :"
+  },
+  "this backup is already the folder of %s": "cette sauvegarde est déjà le dossier de %s",
+  "%s is another backup (its mark differs)": "%s est une autre sauvegarde (sa marque est différente)",
+  "not found": "introuvable",
+  "already in the folder of %s (%s)": "déjà dans le dossier de %s (%s)",
+  "size changed while moving": "la taille a changé pendant le déplacement",
+  "not moved: %s": "non déplacé : %s"
  }
 }

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHB
                                QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from . import config, migrate
+from .gui_columns import fit_columns  # noqa: F401 - also used through gui
 from .i18n import tr
 
 
@@ -51,7 +52,7 @@ class LayoutDialog(QDialog):
             years[year].addChild(it)
             self.items[rel] = it
         self.tree.expandAll()
-        self.tree.resizeColumnToContents(0)
+        fit_columns(self.tree, (0,))          # names first (user request 2026-12-26)
         self.tree.itemChanged.connect(self._changed)
         lay.addWidget(self.tree)
 

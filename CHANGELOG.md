@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.9.8] - 2026-12-26
+
+- **Photos of another phone are left out of imports.** When you import into a phone's backup, the
+  program reads which phone model took each photo and video; those of another model are skipped
+  without stopping the import and listed at the end. Photos without a model are imported.
+- **Photos of other phones in a backup** can be found and moved into a folder of their own, named
+  after that phone model and sorted the same way (*Manage backups → Destination drives*).
+- **Whole names in the lists.** The columns share the space by themselves – the names come first.
+
 ## [0.9.9.7] - 2026-12-25
 
 - **Cable and Wi-Fi at the same time.** When the phone is on the cable and the phone app is

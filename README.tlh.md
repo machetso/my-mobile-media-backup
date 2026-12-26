@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.7**
+**Version 0.9.9.8**
 
 Android HablI'lIj mIlloghmey HaStamey je pa' De' jengva' wa' pagh law'Daq pol – Hoch ghItlh
 nIDlu', DIS jar je lanlu', Hoch polghach rInDI' QIn. Windows Linux je vaD.
@@ -290,6 +290,11 @@ yIwIv:
 
 HablI' polghach rur Hoch ghItlh nIDlu', ghItlh rap wa'logh neH pollu', 'ej 'aplo'mey ngo' laDlu'
 neH.
+
+**latlh HablI'mey mIlloghmey.** HablI' polghachDaq lIHlu'DI', latlh HablI' mIw chenmoHbogh mIlloghmey
+HaSta je lonlu' 'ej'egh – import mevbe', Qav tetlhDaq cha'lu'. **latlh HablI'mey mIlloghmey…**
+(*Daq De' jengva'mey*) polghachDaq mIlloghmey rur tu' 'ej 'aplo' nIvDaq vIHmoH – HablI' mIw pong ghaj,
+polghach retlhDaq, rap mIw nI'. mIw ghajbe'bogh mIlloghmey (Hoch jIH mIllogh, QIn mIllogh) ratlh.
 
 **polghachmey QaD (cha'DIch ghItlhqa')** – retlh ngoSDaq 'echlet Daj. cha'DIch De' jengva'Daq, **ngoq De'
 jengva'**Daq (De'wI' 'aplo' ghom; Windows: rarlu'bogh De' jengva') pagh **Google Drive**Daq

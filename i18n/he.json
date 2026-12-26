@@ -3068,6 +3068,48 @@
   "Could not tell the phone app about the connection change: %s": "לא ניתן היה להודיע לאפליקציית הטלפון על שינוי החיבור: %s",
   "The connection %s was lost – the backup continues over %s.": "החיבור %s נקטע – הגיבוי ממשיך דרך %s.",
   "%s: %s lost – continued over %s": "%s: %s נקטע – המשיך דרך %s",
-  "Speed over time (MB/s)": "מהירות לאורך זמן (MB/s)"
+  "Speed over time (MB/s)": "מהירות לאורך זמן (MB/s)",
+  "Checking which phone took the photos and videos …": "בודק איזה טלפון צילם את התמונות והסרטונים …",
+  "Checking which phone took the photos and videos … %d of %d": "בודק איזה טלפון צילם את התמונות והסרטונים … %d מתוך %d",
+  "The phone model of this backup is not in the photos – nothing is left out.": "דגם הטלפון של גיבוי זה אינו מופיע בתמונות – שום דבר לא מושמט.",
+  "%d photos/videos were made by another phone (%s) – they are left out of this import.": {
+   "one": "%d תמונה/סרטון צולמו בטלפון אחר (%s) – הם מושמטים מהייבוא הזה.",
+   "two": "%d תמונות/סרטונים צולמו בטלפון אחר (%s) – הם מושמטים מהייבוא הזה.",
+   "other": "%d תמונות/סרטונים צולמו בטלפון אחר (%s) – הם מושמטים מהייבוא הזה."
+  },
+  "Left out – made by another phone": "הושמט – צולם בטלפון אחר",
+  "%d photos/videos were made by another phone and were left out – they are still in the source folder:": {
+   "one": "%d תמונה/סרטון צולמו בטלפון אחר והושמטו – הם עדיין בתיקיית המקור:",
+   "two": "%d תמונות/סרטונים צולמו בטלפון אחר והושמטו – הם עדיין בתיקיית המקור:",
+   "other": "%d תמונות/סרטונים צולמו בטלפון אחר והושמטו – הם עדיין בתיקיית המקור:"
+  },
+  "Photos of other phones – %s": "תמונות של טלפונים אחרים – %s",
+  "Photos of other phones…": "תמונות של טלפונים אחרים…",
+  "Reads which phone model took each photo and video of this backup. Photos of another phone can be moved into a folder of their own, named after that phone model – sorted the same way. Nothing is deleted.": "קורא איזה דגם טלפון צילם כל תמונה וסרטון בגיבוי זה. תמונות של טלפון אחר ניתן להעביר לתיקייה משלהן, בשם דגם הטלפון – ממוינות באותו אופן. שום דבר לא נמחק.",
+  "These photos and videos were taken with another phone than %s. Tick the phone models whose files are moved into a folder of their own, named after the model, next to this backup – sorted the same way. The files are only moved on the same drive; nothing is copied or deleted, and they are not backed up into this backup again.": "תמונות וסרטונים אלה צולמו בטלפון אחר מ-%s. סמן את דגמי הטלפון שהקבצים שלהם יועברו לתיקייה משלהם, בשם הדגם, ליד הגיבוי הזה – ממוינים באותו אופן. הקבצים רק מועברים באותו כונן; שום דבר לא מועתק או נמחק, והם לא יגובו שוב לגיבוי הזה.",
+  "%s photos and videos read; %s of them have no phone model (for example screenshots and messenger pictures) – they stay where they are.": "%s תמונות וסרטונים נקראו; ל-%s מהם אין דגם טלפון (למשל צילומי מסך ותמונות מאפליקציות הודעות) – הם נשארים במקומם.",
+  "Move": "העבר",
+  "This works only for backups with the plan “Simple” – a Grandfather-Father-Son backup keeps its files as they are.": "זה עובד רק בגיבויים עם התוכנית „פשוט“ – גיבוי סב-אב-בן שומר את הקבצים שלו כפי שהם.",
+  "Every photo and video of this backup is opened to read which phone model took it (only the first part of each file – this is quicker than an integrity check). Nothing is changed yet: afterwards you choose what is moved.": "כל תמונה וסרטון בגיבוי זה נפתחים כדי לקרוא איזה דגם טלפון צילם אותם (רק תחילת כל קובץ – מהיר יותר מבדיקת תקינות). עדיין לא משתנה דבר: לאחר מכן תבחר מה יועבר.",
+  "Photos of other phones": "תמונות של טלפונים אחרים",
+  "Cancelled – nothing was changed.": "בוטל – שום דבר לא שונה.",
+  "The phone model of this backup could not be told – none of its photos carries the model of %s. Nothing was changed.": "לא ניתן היה לזהות את דגם הטלפון של גיבוי זה – אף אחת מתמונותיו אינה נושאת את הדגם של %s. שום דבר לא שונה.",
+  "All %s photos and videos with a phone model were taken with %s (%s without a model – for example screenshots and messenger pictures – stay where they are).": "כל %s התמונות והסרטונים עם דגם טלפון צולמו ב-%s (%s ללא דגם – למשל צילומי מסך ותמונות מאפליקציות הודעות – נשארים במקומם).",
+  "Phone model": "דגם טלפון",
+  "New folder": "תיקייה חדשה",
+  "%s on %s: %s moved to %s": "%s ב-%s: %s הועברו אל %s",
+  "A list of every move is in the Logs folder: %s": "רשימה של כל ההעברות נמצאת בתיקיית Logs: %s",
+  "Moving the files of %s on %s …": "מעביר את הקבצים של %s ב-%s …",
+  "%s files were not moved:": {
+   "one": "%s קובץ לא הועבר:",
+   "two": "%s קבצים לא הועברו:",
+   "other": "%s קבצים לא הועברו:"
+  },
+  "this backup is already the folder of %s": "גיבוי זה הוא כבר התיקייה של %s",
+  "%s is another backup (its mark differs)": "%s הוא גיבוי אחר (הסימון שלו שונה)",
+  "not found": "לא נמצא",
+  "already in the folder of %s (%s)": "כבר בתיקייה של %s (%s)",
+  "size changed while moving": "הגודל השתנה בזמן ההעברה",
+  "not moved: %s": "לא הועבר: %s"
  }
 }

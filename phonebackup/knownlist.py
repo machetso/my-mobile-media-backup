@@ -69,6 +69,10 @@ def read_list(set_dir):
             return None
         try:
             rows = db.execute("SELECT source_path, size FROM files").fetchall()
+            try:            # moved into another phone's folder (2026-12-26): still backed up
+                rows += db.execute("SELECT source_path, size FROM moved").fetchall()
+            except sqlite3.Error:
+                pass
         finally:
             db.close()
     except sqlite3.Error:

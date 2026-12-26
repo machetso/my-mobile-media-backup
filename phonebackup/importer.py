@@ -221,6 +221,8 @@ class SelectionSource:
         self.fallback_reason = None
         self.supports_phone_hash = True          # every source file is hashed separately
         self.other_files = other_files
+        self.check_model = True                  # leave out other phones' photos (2026-12-26)
+        self.left_out = []
         self.skip_text = (N_("system/temporary file") if other_files      # English, shown with tr()
                           else N_("not a photo/video file, or a system/temporary file"))
         self._info = {}
@@ -311,6 +313,18 @@ def check_selection(selections, backup_parents):
                                     root))
 
 
+class ImportResult(tuple):
+    """(status, report paths, file results, verdict) – plus .left_out: [(path, phone model)] of the
+    files made by another phone, left out of the import (user request 2026-12-26)."""
+    left_out = ()
+
+
+def _result(res, src):
+    out = ImportResult(res)
+    out.left_out = list(getattr(src, "left_out", None) or [])
+    return out
+
+
 def perform_old_phone_import(selections, phone_name, owner, dest_bases, cfg, other_files=True,
                              interactive=True, cancel=None):
     """Import the chosen folders of an old phone as a backup of its own ('Phone - Owner')."""
@@ -321,9 +335,9 @@ def perform_old_phone_import(selections, phone_name, owner, dest_bases, cfg, oth
     check_selection(selections, [Path(b) / parent_name for b in dest_bases])
     src = SelectionSource(selections, device_name=phone_name, other_files=other_files)
     _protect_kept(cfg, setfolders.key(phone_name, owner), src)
-    return perform_backup(src, phone_name, owner, [""], [Path(b) for b in dest_bases], cfg,
-                          interactive=interactive, cancel=cancel, parent_name=parent_name,
-                          mode="import", source_label=f"{phone_name} {owner}")
+    return _result(perform_backup(src, phone_name, owner, [""], [Path(b) for b in dest_bases], cfg,
+                                  interactive=interactive, cancel=cancel, parent_name=parent_name,
+                                  mode="import", source_label=f"{phone_name} {owner}"), src)
 
 
 def perform_selection_import(selections, backup_parents, cfg, other_files=False,
@@ -337,9 +351,10 @@ def perform_selection_import(selections, backup_parents, cfg, other_files=False,
     _protect_kept(cfg, setfolders.key_of(backup_parents[0]), src)
     label = src.roots[0].name if len(src.roots) == 1 else f"{len(src.roots)} folders"   # report file name: English
     parents = [Path(p) for p in backup_parents]
-    return perform_backup(src, None, None, [""], [p.parent.parent for p in parents], cfg,
-                          interactive=interactive, cancel=cancel,
-                          parent_name=setfolders.rel_of(parents[0]), mode="import", source_label=label)
+    return _result(perform_backup(src, None, None, [""], [p.parent.parent for p in parents], cfg,
+                                  interactive=interactive, cancel=cancel,
+                                  parent_name=setfolders.rel_of(parents[0]), mode="import",
+                                  source_label=label), src)
 
 
 def _protect_kept(cfg, set_name, src):

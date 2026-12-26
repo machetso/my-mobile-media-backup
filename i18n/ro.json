@@ -3069,6 +3069,48 @@
   "Could not tell the phone app about the connection change: %s": "Aplicația telefonului nu a putut fi anunțată despre schimbarea conexiunii: %s",
   "The connection %s was lost – the backup continues over %s.": "Conexiunea %s s-a pierdut – copia de rezervă continuă prin %s.",
   "%s: %s lost – continued over %s": "%s: %s pierdută – continuat prin %s",
-  "Speed over time (MB/s)": "Viteza în timp (MB/s)"
+  "Speed over time (MB/s)": "Viteza în timp (MB/s)",
+  "Checking which phone took the photos and videos …": "Se verifică ce telefon a făcut fotografiile și videoclipurile …",
+  "Checking which phone took the photos and videos … %d of %d": "Se verifică ce telefon a făcut fotografiile și videoclipurile … %d din %d",
+  "The phone model of this backup is not in the photos – nothing is left out.": "Modelul de telefon al acestei copii de rezervă nu apare în fotografii – nu se omite nimic.",
+  "%d photos/videos were made by another phone (%s) – they are left out of this import.": {
+   "one": "%d fotografie/videoclip a fost făcut cu alt telefon (%s) – este omis din acest import.",
+   "few": "%d fotografii/videoclipuri au fost făcute cu alt telefon (%s) – sunt omise din acest import.",
+   "other": "%d de fotografii/videoclipuri au fost făcute cu alt telefon (%s) – sunt omise din acest import."
+  },
+  "Left out – made by another phone": "Omis – făcut cu alt telefon",
+  "%d photos/videos were made by another phone and were left out – they are still in the source folder:": {
+   "one": "%d fotografie/videoclip a fost făcut cu alt telefon și a fost omis – este încă în dosarul sursă:",
+   "few": "%d fotografii/videoclipuri au fost făcute cu alt telefon și au fost omise – sunt încă în dosarul sursă:",
+   "other": "%d de fotografii/videoclipuri au fost făcute cu alt telefon și au fost omise – sunt încă în dosarul sursă:"
+  },
+  "Photos of other phones – %s": "Fotografii de pe alte telefoane – %s",
+  "Photos of other phones…": "Fotografii de pe alte telefoane…",
+  "Reads which phone model took each photo and video of this backup. Photos of another phone can be moved into a folder of their own, named after that phone model – sorted the same way. Nothing is deleted.": "Citește ce model de telefon a făcut fiecare fotografie și videoclip din această copie de rezervă. Fotografiile altui telefon pot fi mutate într-un dosar separat, numit după acel model – sortate la fel. Nu se șterge nimic.",
+  "These photos and videos were taken with another phone than %s. Tick the phone models whose files are moved into a folder of their own, named after the model, next to this backup – sorted the same way. The files are only moved on the same drive; nothing is copied or deleted, and they are not backed up into this backup again.": "Aceste fotografii și videoclipuri au fost făcute cu alt telefon decât %s. Bifează modelele de telefon ale căror fișiere sunt mutate într-un dosar separat, numit după model, lângă această copie de rezervă – sortate la fel. Fișierele sunt doar mutate pe aceeași unitate; nu se copiază și nu se șterge nimic, și nu mai sunt salvate în această copie de rezervă.",
+  "%s photos and videos read; %s of them have no phone model (for example screenshots and messenger pictures) – they stay where they are.": "%s fotografii și videoclipuri citite; %s dintre ele nu au model de telefon (de exemplu capturi de ecran și imagini din aplicații de mesagerie) – rămân unde sunt.",
+  "Move": "Mută",
+  "This works only for backups with the plan “Simple” – a Grandfather-Father-Son backup keeps its files as they are.": "Funcționează doar pentru copiile de rezervă cu planul „Simplu” – o copie Bunic-Tată-Fiu își păstrează fișierele așa cum sunt.",
+  "Every photo and video of this backup is opened to read which phone model took it (only the first part of each file – this is quicker than an integrity check). Nothing is changed yet: afterwards you choose what is moved.": "Fiecare fotografie și videoclip din această copie de rezervă este deschis pentru a citi ce model de telefon l-a făcut (doar începutul fiecărui fișier – mai rapid decât o verificare de integritate). Încă nu se schimbă nimic: după aceea alegi ce se mută.",
+  "Photos of other phones": "Fotografii de pe alte telefoane",
+  "Cancelled – nothing was changed.": "Anulat – nu s-a schimbat nimic.",
+  "The phone model of this backup could not be told – none of its photos carries the model of %s. Nothing was changed.": "Modelul de telefon al acestei copii de rezervă nu a putut fi recunoscut – niciuna dintre fotografiile ei nu poartă modelul %s. Nu s-a schimbat nimic.",
+  "All %s photos and videos with a phone model were taken with %s (%s without a model – for example screenshots and messenger pictures – stay where they are).": "Toate cele %s fotografii și videoclipuri cu model de telefon au fost făcute cu %s (%s fără model – de exemplu capturi de ecran și imagini din aplicații de mesagerie – rămân unde sunt).",
+  "Phone model": "Model de telefon",
+  "New folder": "Dosar nou",
+  "%s on %s: %s moved to %s": "%s pe %s: %s mutate în %s",
+  "A list of every move is in the Logs folder: %s": "O listă cu toate mutările este în dosarul Logs: %s",
+  "Moving the files of %s on %s …": "Se mută fișierele %s pe %s …",
+  "%s files were not moved:": {
+   "one": "%s fișier nu a fost mutat:",
+   "few": "%s fișiere nu au fost mutate:",
+   "other": "%s de fișiere nu au fost mutate:"
+  },
+  "this backup is already the folder of %s": "această copie de rezervă este deja dosarul lui %s",
+  "%s is another backup (its mark differs)": "%s este altă copie de rezervă (marcajul ei diferă)",
+  "not found": "negăsit",
+  "already in the folder of %s (%s)": "deja în dosarul lui %s (%s)",
+  "size changed while moving": "dimensiunea s-a schimbat în timpul mutării",
+  "not moved: %s": "nemutat: %s"
  }
 }

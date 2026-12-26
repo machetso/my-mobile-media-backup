@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (QProxyStyle, QScrollBar, QAbstractItemView, QFram
                                QVBoxLayout, QWidget)
 
 from . import APP_NAME, __version__, config, i18n, ui
+from .gui_columns import fit_columns  # noqa: F401 - also used through gui
 from .i18n import N_, tr, trp  # noqa: F401 - used throughout
 from .keepawake import KeepAwake, windows_block_shutdown
 from .backup_anim import BackupArrow, ScannerLine
@@ -1025,10 +1026,7 @@ class ImportSelectionDialog(QDialog):
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels([tr("Folder"), tr("Photos"), tr("Videos"), tr("Other files"), tr("Size"),
                                     tr("Sort as"), tr("Note")])
-        h = self.tree.header()
-        h.setSectionResizeMode(0, QHeaderView.Stretch)
-        for c in range(1, 7):
-            h.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        fit_columns(self.tree, (0,))          # names first (user request 2026-12-26)
         lay.addWidget(self.tree, 1)
         self.combos = {}
         for root, infos in scans.items():
@@ -4820,8 +4818,10 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         ui.warn(tr("Could not write the log file: %s", err))
         return None
 
-    def _finished(self, status, paths, verdict, what, good=None, extra=None):
-        """extra: (button text, function) – one more button in the result window."""
+    def _finished(self, status, paths, verdict, what, good=None, extra=None, left_out=()):
+        """extra: (button text, function) – one more button in the result window.
+        left_out: [(path, phone model)] – files of another phone an import left out, listed in a
+        scrolling box below the text (user request 2026-12-26)."""
         html_reports = [p for p in paths if str(p).endswith(".html")]
         if html_reports:
             self.last_report = str(html_reports[0])
@@ -4845,11 +4845,23 @@ class MainWindow(BackupsTabMixin, PhoneAppMixin, QMainWindow):
         st = str(status or "")                   # English status: the title says what happened (2026-11-23)
         title = (tr("%s cancelled", what_t) if st.startswith("CANCELLED") else
                  tr("%s stopped", what_t) if st.startswith("ABORTED") else tr("%s finished", what_t))
+        if left_out:
+            text += "\n\n" + trp("%d photo/video was made by another phone and was left out – it is still "
+                                  "in the source folder:",
+                                  "%d photos/videos were made by another phone and were left out – they "
+                                  "are still in the source folder:", len(left_out), len(left_out))
         box = QMessageBox(QMessageBox.Information if good else QMessageBox.Warning, title, text, parent=self)
         extra_btn = box.addButton(extra[0], QMessageBox.AcceptRole) if extra else None
         open_btn = box.addButton(tr("Open report"), QMessageBox.AcceptRole) if html_reports else None
         log_btn = box.addButton(tr("Open log file"), QMessageBox.ActionRole) if log else None
         box.addButton(QMessageBox.Close)
+        if left_out:
+            box.setDetailedText("\n".join(f"{Path(path).name}  –  {model}   ({Path(path).parent})"
+                                          for path, model in left_out))
+            mine = {b for b in (extra_btn, open_btn, log_btn) if b is not None}
+            for b in box.buttons():        # the list open at once – it scrolls inside the window
+                if box.buttonRole(b) == QMessageBox.ActionRole and b not in mine:
+                    QTimer.singleShot(0, b.click)
         if extra_btn is not None:
             box.setDefaultButton(extra_btn)
         box.exec()

@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.7**
+**Version 0.9.9.8**
 
 Backs up the photos and videos of your Android phone to one or more external drives – checked
 file by file, sorted by year and month, with a report after every backup. For Windows and Linux.
@@ -310,6 +310,12 @@ caches, thumbnails, trash and hidden folders are left out. For each folder choos
 
 Every file is checked like a phone backup, identical files are stored only once, and the old folders
 are only read.
+
+**Photos of other phones.** When you import into a phone's backup, photos and videos taken with
+another phone model are left out by themselves – the import does not stop for them, and at the end
+they are listed. **Photos of other phones…** (tab *Destination drives*) finds such photos in an
+existing backup and moves them into a folder of their own, named after that phone model, next to the
+backup and sorted the same way. Photos without a model (screenshots, messenger pictures) stay.
 
 **Secure backups (second copy)** – its own page in the side bar. Copies a backup to a second drive,
 a **network drive** (a shared folder in the file manager; Windows: a mapped drive) or to **Google

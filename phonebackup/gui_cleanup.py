@@ -8,10 +8,11 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QFont
-from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit,
+from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QLineEdit,
                                QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import APP_NAME, dedupe, ui
+from .gui_columns import fit_columns  # noqa: F401 - also used through gui
 from .i18n import N_, tr, trp
 from .gui_flow import WrapLabel, flow_row
 from .locations import detect_drives
@@ -58,10 +59,7 @@ class CleanupTab(QWidget):
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels([tr("File"), tr("What happens"), tr("Size"), tr("Changed")])
         self.tree.setSelectionMode(QAbstractItemView.SingleSelection)
-        h = self.tree.header()
-        h.setSectionResizeMode(0, QHeaderView.Stretch)
-        for c in (1, 2, 3):
-            h.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        fit_columns(self.tree, (0,))          # names first (user request 2026-12-26)
         self.tree.setMinimumHeight(220)
         self.tree.setTextElideMode(Qt.ElideMiddle)     # the start and the file name stay visible
         self.tree.itemDoubleClicked.connect(self._make_keep)
@@ -90,10 +88,7 @@ class CleanupTab(QWidget):
         same.addWidget(lab)
         self.same_tree = QTreeWidget()
         self.same_tree.setHeaderLabels([tr("File"), tr("Size"), tr("Changed")])
-        h = self.same_tree.header()
-        h.setSectionResizeMode(0, QHeaderView.Stretch)
-        for c in (1, 2):
-            h.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        fit_columns(self.same_tree, (0,))
         self.same_tree.setMinimumHeight(120)
         self.same_tree.setTextElideMode(Qt.ElideMiddle)
         same.addWidget(self.same_tree)

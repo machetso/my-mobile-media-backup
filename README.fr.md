@@ -1,6 +1,6 @@
 # My Mobile Media Backup
 
-**Version 0.9.9.7**
+**Version 0.9.9.8**
 
 Sauvegarde les photos et vidéos de ton téléphone Android sur un ou plusieurs disques externes – vérifiées
 fichier par fichier, triées par année et par mois, avec un rapport après chaque sauvegarde. Pour Windows et Linux.
@@ -311,6 +311,13 @@ caches, miniatures, corbeilles et dossiers cachés sont laissés de côté. Pour
 
 Chaque fichier est vérifié comme pour une sauvegarde de téléphone, les fichiers identiques ne sont stockés qu’une fois, et les anciens dossiers
 sont seulement lus.
+
+**Photos d’autres téléphones.** Lors d’une importation dans la sauvegarde d’un téléphone, les photos
+et vidéos prises avec un autre modèle de téléphone sont laissées de côté d’elles-mêmes – l’importation
+ne s’arrête pas pour elles et elles sont listées à la fin. **Photos d’autres téléphones…** (onglet
+*Disques de destination*) trouve ces photos dans une sauvegarde existante et les déplace dans un
+dossier à part, nommé d’après ce modèle, à côté de la sauvegarde et triées de la même façon. Les
+photos sans modèle (captures d’écran, images de messagerie) restent.
 
 **Sauvegardes sûres (deuxième copie)** – sa propre page dans la barre latérale. Copie une sauvegarde sur un deuxième disque,
 un **disque réseau** (un dossier partagé dans le gestionnaire de fichiers ; Windows : un lecteur réseau) ou sur **Google
