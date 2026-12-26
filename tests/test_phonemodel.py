@@ -14,7 +14,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from phonebackup import phonemodel  # noqa: E402
-from phonebackup.gui_columns import plan_widths  # noqa: E402
 from phonebackup.importer import CAMERA, OTHER, perform_old_phone_import, perform_selection_import  # noqa: E402
 from phonebackup.index import BackupIndex, INTERNAL_DIR  # noqa: E402
 from tests.test_all import mp4_with_date  # noqa: E402
@@ -216,6 +215,13 @@ class ExistingBackup(unittest.TestCase):
         self.assertIn(("DCIM/Camera/friend.jpg", size), _known(str(self.set_dir)))
 
 
+try:
+    from phonebackup.gui_columns import plan_widths
+except ImportError:              # no PySide6 (the CI test run without Qt)
+    plan_widths = None
+
+
+@unittest.skipIf(plan_widths is None, "PySide6 not installed")
 class ColumnWidths(unittest.TestCase):
     def test_room_for_everything_goes_to_the_name(self):
         self.assertEqual(plan_widths([200, 80, 60], 500, (0,)), [360, 80, 60])
