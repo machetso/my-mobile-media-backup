@@ -68,7 +68,7 @@ class QuickMatch(unittest.TestCase):
         self.assertEqual(self.media(), sorted(list(self.photos) + ["PXL_new.jpg"]))
         db = sqlite3.connect(str(self.parent / INTERNAL_DIR / "index.sqlite"))
         n = db.execute("SELECT COUNT(*) FROM files WHERE source_path LIKE ?",
-                       (f"import:{self.again.as_posix()}%",)).fetchone()[0]
+                       (f"import:{self.again.resolve().as_posix()}%",)).fetchone()[0]
         db.close()
         self.assertEqual(n, 6)                                     # the next import knows them at once
         self.assertEqual(self.run_import(), 0)
